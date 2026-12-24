@@ -194,7 +194,7 @@ export async function createZombies(ctx) {
   for (const z of names.map((n) => list.find((o) => o.kind === n)).filter(Boolean)) { rags.spawn({ type: types[z.type], x: z.x, y: z.y + 6, z: z.z, heading: z.h, scale: z.scale, clip: z.clip, phase: z.ph, tint: z.tint }, (px, py, pz, o) => o.set(1, 2, 0), 510); for (let k = 0; k < 12; k++) rags.update(1 / 60, cars); rags.clear(); }
 
   // ---------------------------------------------------------------- dibujo
-  const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1); const LODQ = { baja: 0.55, media: 0.8, alta: 1, ultra: 1.35 };
+  const fr = new THREE.Frustum(), pm = new THREE.Matrix4(), sph = new THREE.Sphere(new THREE.Vector3(), 1); const LODQ = { movil: 0.4, baja: 0.55, media: 0.8, alta: 1, ultra: 1.35 };
   const row = (t, c, ph) => t.rowBase + CLIPS[c].row + (CLIPS[c].once ? min(0.999, ph) : ph) * CLIPS[c].n;
   function draw() {
     const cam = ctx.camera, cp = cam.position; fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const q = (LODQ[ctx.render?.quality] ?? 1) * clamp(62 / cam.fov, 0.8, 2.5), d1 = (38 * q) ** 2, d2 = (105 * q) ** 2, d3 = (430 * q) ** 2;

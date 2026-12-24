@@ -1,6 +1,7 @@
 // Textos en inglés británico. Mismas claves que es.js (el modelo); las bromas están reescritas, no traducidas.
 export default {
-  carga: { // pantalla de carga, una línea por módulo
+  carga: {
+    antiguo: 'This browser is too old for the game. Update your system or browser; on iPhone you need iOS 16.4 or later.', // pantalla de carga, una línea por módulo
     inicio: 'Inflating rubber rings', render: 'Switching on the sun', terrain: 'Rolling out the sand', ocean: 'Filling the sea', props: 'Planting palm trees', fx: 'Loading the gunpowder',
     vehicles: 'Sharpening bumpers', zombies: 'Waking the bathers', game: 'Bribing the judges', camRig: 'Positioning cameras', ui: 'Painting the scoreboard', audio: 'Tuning engines',
     gpu: 'Warming up the GPU', fin: 'Off we go!', error: 'Failed to start: {error}',
@@ -18,15 +19,22 @@ export default {
     reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna <i>and</i>Tía Chelo <i>guest starring</i>Doctora Sal, Don Cucurucho <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
   cortina: { titulo: 'The tide is rising', consejos: [
-    'Backspace repairs the car in exchange for credits.',
-    'R calls the tow truck. It charges too.',
     'A rival in the water is worth more than one in the ditch.',
     'Chain your hits and kills: every second one raises the multiplier.',
     'Running someone over in mid-air earns more time.',
-    'Shift fires the nitro. Drifting tops it up.',
     'If a rival finishes before you, wreck them and the win is up for grabs again.',
     'Wreck a rival and their car will turn up in your garage.',
     'Accelerate just before zero and you will start with a full tank of nitro.',
+  ],
+  teclado: [
+    'Backspace repairs the car in exchange for credits.',
+    'R calls the tow truck. It charges too.',
+    'Shift fires the nitro. Drifting tops it up.',
+  ],
+  tactil: [
+    'Tap the outline of your car to fix it in exchange for credits.',
+    'The hook calls the tow truck. It charges too.',
+    'The flame fires the nitro. Drifting tops it up.',
   ] },
   garaje: {
     velocidad: 'Speed', empuje: 'Power', agarre: 'Grip', blindaje: 'Armour', peso: 'Weight',
@@ -87,7 +95,7 @@ export default {
   },
   ajustes: {
     titulo: 'Settings', bajada: 'They save themselves, which is more than the bathers managed.', idioma: 'Language',
-    calidad: 'Quality', baja: 'Low', media: 'Medium', alta: 'High', ultra: 'Ultra',
+    calidad: 'Quality', movil: 'Phone', baja: 'Low', media: 'Medium', alta: 'High', ultra: 'Ultra',
     volumen: 'Volume', musica: 'Music', efectos: 'Effects', giro: 'Steering response', marcador: 'HUD size',
   },
   controles: {
@@ -97,6 +105,12 @@ export default {
   },
   tecla: { // rótulos cortos de teclas y botones del mando
     espacio: 'Space', mayus: 'Shift', retroceso: 'Backspace', stickIzq: 'L stick', stickDer: 'R stick', atras: 'Back', menu: 'Menu',
+  },
+  tactil: {
+    bajada: 'Time runs out. Earn more by running people over, hitting rivals and passing checkpoints.', desliza: 'Slide to steer', gas: 'Gas', freno: 'Brake', derrape: 'Drift', toca: 'Tap',
+    gira: 'Turn your screen', giraSub: 'This one plays in landscape.',
+    girar: 'Steer: slide your thumb', acelera: 'Accelerate', frena: 'Brake and reverse', nitro: 'Nitro (accelerates too)', derrapa: 'Drift', repara: 'Repair (not free)', camara: 'Camera. Hold it to look back', mapa: 'Tap the map to see all of it',
+    truco: 'Keep your finger down on the gas and slide it to the flame or the drift button.', inicio: 'To play full screen: Share, then Add to Home Screen.',
   },
   pausa: {
     titulo: 'Red<br>flag', bajada: 'Race paused. The zombies will wait. They have nothing else on.',
@@ -117,7 +131,7 @@ export default {
   aviso: { // rótulos grandes (cortos) y su línea de debajo ("...Sub")
     tu: 'You', ganado: 'You win', perdido: 'You lose',
     ultima: 'Final lap', vuelta: 'Lap {n}', mejorVuelta: '{tiempo}, your best lap',
-    atajo: 'Shortcut', atajoSub: 'Allowed, but that checkpoint adds no time', saltado: 'Checkpoints missed', saltadoSub: 'Go back to the last one or press R',
+    atajo: 'Shortcut', atajoSub: 'Allowed, but that checkpoint adds no time', saltado: 'Checkpoints missed', saltadoSub: 'Go back to the last one or press R', saltadoToca: 'Go back to the last one or tap the hook',
     tambien: '{piloto} made it too', tambienSub: 'Finished so far: {n}', termina: '{piloto} has finished', terminaSub: 'Wreck their car before you finish and you win',
     blanca: 'Skint', blancaSub: 'The mechanic wants cash. Run someone over', cinta: 'Gaffer tape job', chapa: 'Bodywork and paint', chapaSub: '-{coste} credits. The next one will cost more',
     resucitado: 'Resurrected', resucitadoSub: 'Like the bathers, but insured', grua: 'Tow truck', gruaSub: '-{coste} credits', gruaGratis: 'This one\'s on the house',

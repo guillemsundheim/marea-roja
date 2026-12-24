@@ -1,13 +1,15 @@
 // Carga de los flipbooks. Cada atlas volumetrico llega en 3 webp opacos (luces A, luces B, alfa+emision) y se
 // empaqueta en 2 texturas RGBA en la GPU para gastar la mitad de lecturas por pixel.
 import * as THREE from 'three';
+import { MOVIL } from '../core/device.js';
+import { ligero } from '../core/ligero.js';
 
 // Vite solo sirve en la raiz lo que habia en public/ al arrancar; en desarrollo se pide por su ruta real
 const DIR = (import.meta.env?.DEV ? 'public/' : '') + 'textures/fx/';
 export function createTextures(ctx) {
   const loader = new THREE.TextureLoader(), all = [];
   const load = (name, mips = true) => {
-    const t = loader.load(DIR + name); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.name = 'fx.' + name;
+    const t = loader.load(ligero(DIR + name), undefined, undefined, MOVIL ? () => new THREE.ImageLoader().load(DIR + name, (im) => { t.image = im; t.needsUpdate = true; }) : undefined); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = mips; t.minFilter = mips ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.name = 'fx.' + name;
     all.push(new Promise((r) => { const w = setInterval(() => { if (t.image?.complete ?? t.image) { clearInterval(w); r(); } }, 15); setTimeout(() => { clearInterval(w); r(); }, 15000); })); return t;
   };
   const src = {}; for (const k of ['humo', 'explosion']) src[k] = ['a', 'b', 'c'].map((c) => load(`${k}_${c}.webp`, false));
@@ -27,6 +29,7 @@ export function createTextures(ctx) {
     renderer.setRenderTarget(old); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = xr; for (const k in src) src[k].forEach((t) => t.dispose()); quad.geometry.dispose(); quad.material.dispose();
     uniforms.tPuffA.value = out.humo[0]; uniforms.tPuffB.value = out.humo[1]; uniforms.tExpA.value = out.explosion[0]; uniforms.tExpB.value = out.explosion[1]; packed = true;
   };
+  if (MOVIL) ctx.events?.on('render:restored', () => { if (packed) pack(ctx.renderer); }); // los flipbooks solo existian en la GPU
   return {
     puffGrid: 6, decals, ready: Promise.all(all),
     bind(u) { uniforms = u; u.tFlame.value = flame; u.tLiquid.value = liquid; },

@@ -6,9 +6,10 @@
 // cuenta y leerlo todo dos veces alarga la carga (medido: +1,6 s).
 // Si falta un nombre no se rompe nada, solo se pierde el adelanto; si sobra, sale un 404 en la consola.
 import { getLang } from './i18n.js';
+import { ligero } from './ligero.js';
 import { colorFile } from '../world/zombies/ropa.js';
 
-const each = (dir, names, ends) => names.split(' ').flatMap((n) => ends.split(' ').map((e) => dir + n + e));
+const each = (dir, names, ends) => names.split(' ').flatMap((n) => ends.split(' ').map((e) => (e.endsWith('.webp') ? ligero(dir + n + e) : dir + n + e)));
 /** En el orden en que hacen falta. */
 export const WORLD = [
   ...each('models/props/', 'mat_a0 mat_a1 mat_b0 mat_b1 fol_c fol_a', '.webp'), ...each('models/props/', 'signs deco', getLang() === 'es' ? '.webp' : `_${getLang()}.webp`),

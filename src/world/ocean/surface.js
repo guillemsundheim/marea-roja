@@ -1,10 +1,12 @@
 // Superficie del mar: malla polar centrada en la camara (hasta el horizonte) + cinta densa pegada a la costa,
 // con un unico shader. La cinta lleva las rompientes y la resaca, que necesitan vertices cada ~40 cm.
 import * as THREE from 'three';
+import { MOVIL } from '../../core/device.js';
 import { WAVES_GLSL, NW } from './waves.js';
 import { MAP, TILE } from './bake.js';
 
-const RIB = { x0: -720, x1: 720, chunk: 72, o0: -17, o1: 74 };
+const LOW = ['movil', 'baja'];
+const RIB = { x0: -720, x1: 720, chunk: MOVIL ? 144 : 72, o0: -17, o1: 74 };
 const f = (x) => { const s = String(x); return /[.e]/.test(s) ? s : s + '.0'; };
 
 const COMMON = /* glsl */`
@@ -364,7 +366,7 @@ export function createSurface(ctx, baked, ripples) {
   const sky = ctx.render?.skyTexture;
   if (sky) { defs.SKY = sky.isCubeTexture ? 2 : 1; u.uSky.value = sky; u.uSkyMip.value = sky.generateMipmaps || sky.mipmaps?.length > 1 ? 6 : 0; }
   if (ctx.terrain) u.uWet.value.set(0.10, 0.24); // la arena del terreno ya trae su franja mojada: aqui solo lo recien lavado
-  if (ctx.render?.quality === 'baja') defs.LOWQ = 1;
+  if (LOW.includes(ctx.render?.quality)) defs.LOWQ = 1;
   if (ctx.params?.has('oceandbg')) defs.DBG = 1;
   const make = (extra) => new THREE.ShaderMaterial({
     name: 'mar', uniforms: u, defines: { ...defs, ...extra }, vertexShader: VS, fragmentShader: FS.replace('FOG_CHUNK', () => fog ?? FALLBACK_FOG).replace('SHADOW_CHUNK', () => (defs.SUN_SHADOW ? shadow : '')).replace('SKY_CHUNK', () => (defs.HAS_SKYMAP ? ctx.render.glsl.sky : '')),
@@ -375,7 +377,7 @@ export function createSurface(ctx, baked, ripples) {
 
   // malla polar: los anillos crecen en progresion geometrica hasta 60 km
   {
-    const A = 288, ratio = 1 + (2 * Math.PI) / A * 1.15, radii = [0]; for (let r = 0.6; r < 60000; r *= r > 5000 ? 1.25 : ratio) radii.push(r);
+    const A = MOVIL ? 128 : 288, ratio = 1 + (2 * Math.PI) / A * 1.15, radii = [0]; for (let r = 0.6; r < 60000; r *= r > 5000 ? 1.25 : ratio) radii.push(r);
     const R = radii.length, pos = new Float32Array(R * A * 3), idx = [];
     for (let i = 0; i < R; i++) for (let j = 0; j < A; j++) { const a = ((j + (i & 1) * 0.5) / A) * Math.PI * 2, o = (i * A + j) * 3; pos[o] = Math.cos(a) * radii[i]; pos[o + 2] = Math.sin(a) * radii[i]; }
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < A; j++) { const a = i * A + j, b = i * A + ((j + 1) % A), c = a + A, d = b + A; idx.push(a, b, c, b, d, c); }
@@ -384,7 +386,7 @@ export function createSurface(ctx, baked, ripples) {
   }
   // cinta de costa por tramos (se descartan los que no se ven)
   {
-    const os = []; for (let o = RIB.o0; o < RIB.o1;) { os.push(o); o += o < 26 ? 0.42 : Math.min(2.2, 0.42 + (o - 26) * 0.05); } os.push(RIB.o1);
+    const st = MOVIL ? 0.84 : 0.42, os = []; for (let o = RIB.o0; o < RIB.o1;) { os.push(o); o += o < 26 ? st : Math.min(MOVIL ? 3.6 : 2.2, st + (o - 26) * 0.05); } os.push(RIB.o1);
     const nx = 40, w = RIB.chunk, pos = new Float32Array((nx + 1) * os.length * 3), idx = [];
     for (let i = 0; i <= nx; i++) for (let j = 0; j < os.length; j++) { const k = (i * os.length + j) * 3; pos[k] = (i / nx) * w; pos[k + 2] = os[j]; }
     for (let i = 0; i < nx; i++) for (let j = 0; j < os.length - 1; j++) { const a = i * os.length + j, b = a + 1, c = a + os.length, d = c + 1; idx.push(a, b, c, b, d, c); }
@@ -404,7 +406,7 @@ export function createSurface(ctx, baked, ripples) {
   };
   for (const m of group.children) m.onBeforeRender = sync;
   ctx.events?.on?.('render:quality', (e) => {
-    const low = e?.quality === 'baja'; if (low === !!matFar.defines.LOWQ) return;
+    const low = LOW.includes(e?.quality); if (low === !!matFar.defines.LOWQ) return;
     for (const m of [matFar, matRib]) { if (low) m.defines.LOWQ = 1; else delete m.defines.LOWQ; m.needsUpdate = true; }
   });
   return {

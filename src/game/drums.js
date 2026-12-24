@@ -4,9 +4,16 @@ import { rng } from '../core/noise.js';
 import { TYPES } from './powerupTypes.js';
 import { drawIcon } from '../ui/icons.js';
 import { t as tr } from '../core/i18n.js';
+import { MOVIL } from '../core/device.js';
 
 const COLS = 4, ROWS = 3, CW = 512, CH = 384, R = 0.43, H = 1.16;
 
+/** La mitad de lado, promediando de cuatro en cuatro. */
+function half(d, w, h) {
+  const W = w >> 1, H2 = h >> 1, o = new Uint8ClampedArray(W * H2 * 4);
+  for (let y = 0, k = 0; y < H2; y++) for (let x = 0; x < W; x++) for (let c = 0, i = (y * 2 * w + x * 2) * 4; c < 4; c++, k++, i++) o[k] = (d[i] + d[i + 4] + d[i + w * 4] + d[i + w * 4 + 4]) / 4;
+  return [o, W, H2];
+}
 /** Atlas de serigrafías. RGB = pintura, A = cuánta pintura queda (0 = chapa vista). */
 function atlas(THREE) {
   const cv = document.createElement('canvas'); cv.width = COLS * CW; cv.height = ROWS * CH; const g = cv.getContext('2d'), r = rng(91);
@@ -27,7 +34,7 @@ function atlas(THREE) {
   for (let i = 0; i < 900; i++) scratch(r() * cv.width, r() * cv.height, 8 + r() * 60, (r() - 0.5) * 0.9 + (r() < 0.3 ? 1.5 : 0), 1 + (r() < 0.15), r() * 0.6);
   for (let i = 0; i < 2600; i++) { const x = r() * cv.width, row = (r() * ROWS) | 0, edge = r() < 0.6 ? (r() < 0.5 ? r() * r() * 34 : CH - r() * r() * 34) : [CH * 0.33, CH * 0.66][(r() * 2) | 0] + (r() - 0.5) * 14, y = row * CH + edge, s = 1 + r() * r() * 9; for (let a = -s; a <= s; a++) for (let b = -s; b <= s; b++) if (a * a + b * b < s * s * (0.5 + r() * 0.6)) { const px = (x + a) | 0, py = (y + b) | 0; if (px >= 0 && py >= 0 && px < cv.width && py < cv.height) wear[py * cv.width + px] = 0; } }
   for (let i = 0; i < n; i++) { const w = wear[i], o = i * 4, grime = 0.9 + 0.1 * r(); d[o] = d[o] * w * grime + 104 * (1 - w); d[o + 1] = d[o + 1] * w * grime + 88 * (1 - w); d[o + 2] = d[o + 2] * w * grime + 78 * (1 - w); d[o + 3] = 55 + w * 200; }
-  const tex = new THREE.DataTexture(d, cv.width, cv.height); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 8; tex.needsUpdate = true;
+  const tex = new THREE.DataTexture(...(MOVIL ? half(d, cv.width, cv.height) : [d, cv.width, cv.height])); tex.colorSpace = THREE.SRGBColorSpace; tex.flipY = false; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 8; tex.needsUpdate = true;
   return tex;
 }
 
@@ -58,7 +65,7 @@ vec4 drumTex=textureGrad(map,(vCell+dF)/dG,dFdx(dU)/dG,dFdy(dU)/dG);float dPaint
       .replace('#include <emissivemap_fragment>', 'float dRim=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);totalEmissiveRadiance+=(vTint+.04)*(dRim*(1.5+.6*sin(uDrumT*3.))+.05);');
   };
   mat.customProgramCacheKey = () => 'marea-bidon';
-  const mesh = new THREE.InstancedMesh(geo, mat, count); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0;
+  const mesh = new THREE.InstancedMesh(geo, mat, count); mesh.castShadow = !MOVIL; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0;
 
   // halo orientado a cámara + haz vertical + charco de luz en el suelo, en una sola malla instanciada (3 planos)
   const quad = (kind) => { const q = new THREE.PlaneGeometry(1, 1); q.setAttribute('aKind', new THREE.BufferAttribute(new Float32Array(4).fill(kind), 1)); return q; };

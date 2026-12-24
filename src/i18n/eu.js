@@ -1,6 +1,7 @@
 // Textos en euskera batua. Mismas claves que es.js (node tools/i18n_check.mjs eu). Los huecos {x} nunca llevan sufijo de caso: el nombre va en absolutivo o suelto.
 export default {
-  carga: { // pantalla de carga, una línea por módulo
+  carga: {
+    antiguo: 'Nabigatzaile hau zaharregia da jokorako. Eguneratu sistema edo nabigatzailea; iPhonean iOS 16.4 edo berriagoa behar da.', // pantalla de carga, una línea por módulo
     inicio: 'Flotagailuak puzten', render: 'Eguzkia pizten', terrain: 'Hondarra zabaltzen', ocean: 'Itsasoa betetzen', props: 'Palmondoak landatzen', fx: 'Bolbora kargatzen',
     vehicles: 'Paragolpeak zorrozten', zombies: 'Bainulariak esnatzen', game: 'Epaileak erosten', camRig: 'Kamerak jartzen', ui: 'Panela margotzen', audio: 'Motorrak afinatzen',
     gpu: 'GPUa berotzen', fin: 'Jolastera!', error: 'Errorea abiaraztean: {error}',
@@ -18,15 +19,22 @@ export default {
     reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna <i>eta</i>Tía Chelo <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
   cortina: { titulo: 'Marea gora dator', consejos: [
-    'Atzera teklak autoa konpontzen du, kredituen truke.',
-    'Sakatu R eta garabiak aterako zaitu. Hark ere kobratu egiten du.',
     'Aurkari batek gehiago balio du uretan bide-bazterrean baino.',
     'Kateatu kolpeak eta harrapatzeak: biderkatzailea bitik behin igotzen da.',
     'Airean zoazela norbait harrapatzeak denbora gehiago ematen du.',
-    'Maius teklak nitroa askatzen du. Irristadek berriro betetzen dute.',
     'Aurkari batek zuk baino lehen amaitzen badu, txikitu haren autoa eta helmuga zurea izango da berriro.',
     'Txikitu aurkari bat, eta haren autoa zure garajean agertuko da.',
     'Azeleratu zeroa baino lehentxeago, eta nitroa beteta abiatuko zara.',
+  ],
+  teclado: [
+    'Atzera teklak autoa konpontzen du, kredituen truke.',
+    'Sakatu R eta garabiak aterako zaitu. Hark ere kobratu egiten du.',
+    'Maius teklak nitroa askatzen du. Irristadek berriro betetzen dute.',
+  ],
+  tactil: [
+    'Ukitu zure autoaren silueta, eta konponduko duzu, kredituen truke.',
+    'Kakoak garabiari deitzen dio. Hark ere kobratu egiten du.',
+    'Sugarrak nitroa askatzen du. Irristadek berriro betetzen dute.',
   ] },
   garaje: {
     velocidad: 'Abiadura', empuje: 'Bultzada', agarre: 'Itsaspena', blindaje: 'Blindajea', peso: 'Pisua',
@@ -87,7 +95,7 @@ export default {
   },
   ajustes: {
     titulo: 'Ezarpenak', bajada: 'Beren kabuz gordetzen dira, hondarra bainujantzian bezala.', idioma: 'Hizkuntza',
-    calidad: 'Kalitatea', baja: 'Baxua', media: 'Ertaina', alta: 'Altua', ultra: 'Ultra',
+    calidad: 'Kalitatea', movil: 'Mugikorra', baja: 'Baxua', media: 'Ertaina', alta: 'Altua', ultra: 'Ultra',
     volumen: 'Bolumena', musica: 'Musika', efectos: 'Efektuak', giro: 'Bolantearen bira', marcador: 'Panelaren tamaina',
   },
   controles: {
@@ -97,6 +105,12 @@ export default {
   },
   tecla: { // rótulos cortos de teclas y botones del mando
     espacio: 'Zuriunea', mayus: 'Maius', retroceso: 'Atzera', stickIzq: 'L sticka', stickDer: 'R sticka', atras: 'Back', menu: 'Menua',
+  },
+  tactil: {
+    bajada: 'Denbora agortuz doa. Gehiago lortzeko, harrapatu jendea, jo aurkariak eta igaro kontrol-puntuak.', desliza: 'Pasatu hatza biratzeko', gas: 'Gasa', freno: 'Balazta', derrape: 'Irristada', toca: 'Ukitu',
+    gira: 'Biratu pantaila', giraSub: 'Horizontalean gidatzen da.',
+    girar: 'Biratu: pasatu erpurua', acelera: 'Azeleratu', frena: 'Balaztatu eta atzera egin', nitro: 'Nitroa (azeleratu ere bai)', derrapa: 'Irristada egin', repara: 'Konpondu (ordainduz)', camara: 'Kamera. Luze sakatuta, atzera', mapa: 'Ukitu mapa osorik ikusteko',
+    truco: 'Hatza gasetik altxatu gabe, eraman sugarrera edo irristadara.', inicio: 'Pantaila osoan ikusteko: Partekatu eta Gehitu hasierako pantailan.',
   },
   pausa: {
     titulo: 'Bandera<br>gorria', bajada: 'Lasterketa etenda dago. Zonbiak zain daude, astia badute eta.',
@@ -117,7 +131,7 @@ export default {
   aviso: { // rótulos grandes (cortos) y su línea de debajo ("...Sub")
     tu: 'Zu', ganado: 'Irabazi duzu', perdido: 'Galdu duzu',
     ultima: 'Azken itzulia', vuelta: '{n}. itzulia', mejorVuelta: '{tiempo}, zure itzulirik onena',
-    atajo: 'Lasterbidea', atajoSub: 'Balio du, baina kontrol horrek ez dakar denborarik', saltado: 'Kontrolak saltatu dituzu', saltadoSub: 'Itzuli azkenera edo sakatu R',
+    atajo: 'Lasterbidea', atajoSub: 'Balio du, baina kontrol horrek ez dakar denborarik', saltado: 'Kontrolak saltatu dituzu', saltadoSub: 'Itzuli azkenera edo sakatu R', saltadoToca: 'Itzuli azkenera edo ukitu kakoa',
     tambien: '{piloto} ere bai', tambienSub: '{n} helmugan dagoeneko', termina: '{piloto} helmugan', terminaSub: 'Iritsi aurretik txikitu haren autoa eta irabazi',
     blanca: 'Sosik gabe', blancaSub: 'Txapistak ez du zorrik nahi. Harrapatu norbait', cinta: 'Zintaz konpondua', chapa: 'Txapa eta pintura', chapaSub: '-{coste} kreditu. Hurrengoa garestiagoa izango da',
     resucitado: 'Berpiztua', resucitadoSub: 'Bainulariak bezala, baina aseguruarekin', grua: 'Garabia', gruaSub: '-{coste} kreditu', gruaGratis: 'Oraingoan, doan',

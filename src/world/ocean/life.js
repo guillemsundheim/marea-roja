@@ -3,6 +3,10 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, lerp, smoothstep, clamp } from '../../core/noise.js';
+import { MOVIL } from '../../core/device.js';
+
+/** Caras de lo redondo: en el movil, la mitad. */
+const q = (n) => (MOVIL ? Math.max(3, Math.round(n / 2)) : n);
 
 const col = new THREE.Color();
 /** Deja solo posicion/normal/color y pinta con un color o con fn(x,y,z,out Color). */
@@ -26,6 +30,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
  * Devuelve casco + cubierta hundida `well` metros.
  */
 function hull({ L, beam, sheer, keel, bulge = 0.55, well = 0.12, color, deck, rim, nz = 18, ny = 7, th = 0.07 }) {
+  nz = q(nz); ny = q(ny);
   const P = [], idx = [], geos = [];
   for (let i = 0; i <= nz; i++) for (let j = -ny; j <= ny; j++) {
     const t = i / nz, u = Math.abs(j) / ny, y = lerp(keel(t), sheer(t), Math.pow(u, 1.5)), x = Math.sign(j) * beam(t) * Math.pow(u, bulge);
@@ -50,6 +55,7 @@ function hull({ L, beam, sheer, keel, bulge = 0.55, well = 0.12, color, deck, ri
 }
 /** Vela triangular con embolsamiento. a = puno de amura, b = puno de escota, c = tope. */
 function sail(a, b, c, belly, color, n = 9, stripe) {
+  n = q(n);
   const P = [], idx = [], nrm = new THREE.Vector3().crossVectors(V(0, 0, 0).subVectors(b, a), V(0, 0, 0).subVectors(c, a)).normalize(), p = V(0, 0, 0);
   for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) {
     const u = j / n, v = i / n, uu = u * (1 - v); p.copy(a).multiplyScalar(1 - v - uu).addScaledVector(b, uu).addScaledVector(c, v);
@@ -87,8 +93,8 @@ function cargoGeo() {
 }
 
 function buoyGeo() { // boya de balizamiento de bano
-  const g = paint(new THREE.SphereGeometry(0.42, 18, 12), (x, y, z, o) => o.set(y > -0.06 && y < 0.05 ? '#9a6a08' : y < -0.12 ? '#6d6a2a' : '#f2b20c'));
-  return mergeGeometries([g, rod(V(0, 0.38, 0), V(0, 0.62, 0), 0.07, 0.05, '#c98a06', 8), paint(new THREE.TorusGeometry(0.09, 0.025, 6, 12).translate(0, 0.68, 0), '#5a5a58')]);
+  const g = paint(new THREE.SphereGeometry(0.42, q(18), q(12)), (x, y, z, o) => o.set(y > -0.06 && y < 0.05 ? '#9a6a08' : y < -0.12 ? '#6d6a2a' : '#f2b20c'));
+  return mergeGeometries([g, rod(V(0, 0.38, 0), V(0, 0.62, 0), 0.07, 0.05, '#c98a06', 8), paint(new THREE.TorusGeometry(0.09, 0.025, q(6), q(12)).translate(0, 0.68, 0), '#5a5a58')]);
 }
 function markGeo(c) { // baliza de canal
   const g = [paint(new THREE.CylinderGeometry(1.25, 1.4, 0.9, 20).translate(0, 0.15, 0), (x, y, z, o) => o.set(y < 0 ? '#3d3a2c' : c)), paint(new THREE.TorusGeometry(1.32, 0.13, 8, 24).rotateX(Math.PI / 2).translate(0, 0.42, 0), '#1b1b1b')];
@@ -100,15 +106,15 @@ function rowboatGeo(c1, c2) { // llaut pequeno
   const L = 4.9, g = hull({ L, nz: 14, ny: 6, well: 0.42, th: 0.09, beam: (t) => 0.92 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.81)), 0.75), sheer: (t) => 0.42 + 0.30 * Math.pow(Math.abs(t - 0.4) * 1.6, 2), keel: (t) => -0.22 + 0.30 * Math.pow(t, 5), color: (x, y, z, o) => o.set(y < 0.02 ? '#7c1f1c' : y > 0.36 ? c2 : c1), deck: '#8d6a43', rim: '#6d4a2a' });
   for (const z of [-1.3, 0.1, 1.35]) g.push(box(1.5, 0.05, 0.28, 0, 0.36, z, '#a47a4c'));
   for (const s of [-1, 1]) g.push(rod(V(s * 0.35, 0.44, -1.6), V(s * 0.5, 0.5, 1.4), 0.025, 0.025, '#c9a66b'), box(0.14, 0.02, 0.5, s * 0.33, 0.45, -1.85, '#c9a66b'));
-  g.push(box(0.5, 0.18, 0.4, 0.2, 0.2, -0.6, '#2b6a8a'), paint(new THREE.TorusGeometry(0.2, 0.05, 6, 16).rotateX(1.57).translate(-0.3, 0.2, 0.8), '#c9b98a')); return mergeGeometries(g);
+  g.push(box(0.5, 0.18, 0.4, 0.2, 0.2, -0.6, '#2b6a8a'), paint(new THREE.TorusGeometry(0.2, 0.05, q(6), q(16)).rotateX(1.57).translate(-0.3, 0.2, 0.8), '#c9b98a')); return mergeGeometries(g);
 }
 function pedaloGeo(c1, c2) { // patin a pedales con tobogan
   const g = [];
-  for (const s of [-1, 1]) { const h = new THREE.CapsuleGeometry(0.34, 3.1, 6, 14).rotateX(Math.PI / 2).translate(s * 0.72, 0.1, 0), p = h.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 1.2) p.setY(i, p.getY(i) + (p.getZ(i) - 1.2) ** 2 * 0.22); h.computeVertexNormals(); g.push(paint(h, (x, y, z, o) => o.set(y < -0.02 ? '#d8d2c2' : c1))); }
+  for (const s of [-1, 1]) { const h = new THREE.CapsuleGeometry(0.34, 3.1, q(6), q(14)).rotateX(Math.PI / 2).translate(s * 0.72, 0.1, 0), p = h.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 1.2) p.setY(i, p.getY(i) + (p.getZ(i) - 1.2) ** 2 * 0.22); h.computeVertexNormals(); g.push(paint(h, (x, y, z, o) => o.set(y < -0.02 ? '#d8d2c2' : c1))); }
   g.push(box(1.5, 0.09, 2.6, 0, 0.42, -0.1, '#e9e4d6'));
   for (const s of [-1, 1]) g.push(box(0.55, 0.12, 0.55, s * 0.36, 0.62, -0.25, c2), box(0.55, 0.55, 0.1, s * 0.36, 0.9, -0.52, c2), box(0.55, 0.12, 0.5, s * 0.36, 0.62, -0.85, c2));
   g.push(rod(V(-0.55, 0.62, 0.85), V(0.55, 0.62, 0.85), 0.03, 0.03, '#77797c'), rod(V(0, 0.45, 0.45), V(0, 0.85, 0.35), 0.03, 0.03, '#77797c'));
-  const sl = new THREE.PlaneGeometry(0.62, 2.5, 6, 14), p = sl.attributes.position; // tobogan
+  const sl = new THREE.PlaneGeometry(0.62, 2.5, q(6), q(14)), p = sl.attributes.position; // tobogan
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), t = p.getY(i) / 2.5 + 0.5; p.setXYZ(i, x, 0.55 + 1.35 * smoothstep(0, 1, t) + Math.pow(Math.abs(x) / 0.31, 4) * 0.16, -1.75 + t * 1.75 - 0.0); } sl.computeVertexNormals();
   const sb = sl.clone(); { const i = sb.index.array; for (let k = 0; k < i.length; k += 3) { const t = i[k]; i[k] = i[k + 1]; i[k + 1] = t; } sb.computeVertexNormals(); sb.translate(0, -0.03, 0); }
   g.push(paint(sl, c2), paint(sb, c2), rod(V(-0.28, 0.45, 0.05), V(-0.28, 1.85, 0.0), 0.03, 0.03, '#d8d8d8'), rod(V(0.28, 0.45, 0.05), V(0.28, 1.85, 0.0), 0.03, 0.03, '#d8d8d8'));
@@ -119,7 +125,7 @@ function pedaloGeo(c1, c2) { // patin a pedales con tobogan
 /** Gaviota: cuerpo torneado + alas de dos tramos que se doblan en el vertex shader (atributo aW = distancia al hombro). */
 function gullGeo() {
   const prof = [[0, -0.27], [0.03, -0.25], [0.06, -0.14], [0.075, 0], [0.066, 0.1], [0.045, 0.17], [0.043, 0.21], [0.028, 0.26], [0, 0.275]].map((p) => new THREE.Vector2(...p));
-  const body = paint(new THREE.LatheGeometry(prof, 12).rotateX(Math.PI / 2), (x, y, z, o) => o.set(z > 0.262 ? '#d99a1c' : y > 0.035 && z < 0.08 ? '#9aa3aa' : '#eceae4'));
+  const body = paint(new THREE.LatheGeometry(prof, q(12)).rotateX(Math.PI / 2), (x, y, z, o) => o.set(z > 0.262 ? '#d99a1c' : y > 0.035 && z < 0.08 ? '#9aa3aa' : '#eceae4'));
   const beak = rod(V(0, 0.0, 0.26), V(0, -0.012, 0.33), 0.014, 0.004, '#e0a21e', 5), tail = [], ti = [0, 1, 2, 2, 1, 3];
   tail.push(-0.03, 0.01, -0.2, 0.03, 0.01, -0.2, -0.085, 0.012, -0.37, 0.085, 0.012, -0.37);
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tail, 3)); tg.setIndex(ti); tg.computeVertexNormals();
@@ -144,7 +150,7 @@ export function createLife(ctx, heightAt) {
   const paintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide });
   const sailMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); sailMat.userData.translucency = 0.34;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), E = new THREE.Euler();
-  const inst = (g, m, n, shadow) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = !!shadow; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(o); return o; };
+  const inst = (g, m, n, shadow) => { const o = new THREE.InstancedMesh(g, m, n); o.frustumCulled = false; o.castShadow = !!shadow && !MOVIL; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(o); return o; };
 
   // ---- flotantes: {x, z, yaw, malla(s), i, medio-largo, medio-ancho, seguimiento de la pendiente}
   const floats = [];
@@ -164,7 +170,7 @@ export function createLife(ctx, heightAt) {
   const cargo = new THREE.Mesh(cargoGeo(), paintMat); cargo.position.set(-700, 0, 2150); cargo.rotation.y = Math.PI / 2; cargo.frustumCulled = true; group.add(cargo);
 
   // ---- gaviotas
-  const NG = 30, gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
+  const NG = MOVIL ? 14 : 30, gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
   gm.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aW; attribute vec2 aFlap;')
       .replace('#include <begin_vertex>', /* glsl */`#include <begin_vertex>
@@ -180,11 +186,15 @@ export function createLife(ctx, heightAt) {
   for (let i = 0; i < NG; i++) { const h = homes[i % homes.length]; birds.push({ cx: h[0] + (r() - 0.5) * 60, cz: h[1] + (r() - 0.5) * 30, y: h[2] + r() * 9, R: 9 + r() * 26, e: 0.55 + r() * 0.4, w: (r() < 0.5 ? -1 : 1), v: 7.5 + r() * 3.5, a: r() * 6.28, ph: r() * 6, t: r() * 8, fl: 0, s: 1.25 + r() * 0.35 }); }
 
   scene.add(group); ctx.render?.registerObject?.(group);
-  let tick = 0;
+  let tick = 0; const seen = new Map();
   return {
     group, floats,
     update(dt, t) {
       const cam = ctx.camera.position; tick++;
+      if (MOVIL && tick % 12 === 3) { // en el pueblo o en el monte no se ve ninguno: una llamada menos por cada clase
+        for (const c of seen.values()) c.d = 1e9; for (const f of floats) { const d = Math.hypot(f.x - cam.x, f.z - cam.z); for (const m of f.m) { let c = seen.get(m); if (!c) seen.set(m, (c = { d: 1e9, far: f.v ? 1500 : f.hl < 1 ? 220 : 300 })); if (d < c.d) c.d = d; } }
+        for (const [m, c] of seen) m.visible = c.d < c.far; gulls.visible = Math.min(...homes.map((h) => Math.hypot(h[0] - cam.x, h[1] - cam.z))) < 260;
+      }
       for (let n = 0; n < floats.length; n++) {
         const f = floats[n], far = Math.abs(f.x - cam.x) + Math.abs(f.z - cam.z);
         if (tick > 2 && far > 130 && (tick + n) % (far > 450 ? 9 : 3)) { if (f.v) { f.x += Math.sin(f.yaw) * f.v * dt; f.z += Math.cos(f.yaw) * f.v * dt; } continue; }

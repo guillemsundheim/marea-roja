@@ -1,6 +1,7 @@
 // Instancias por celdas con recorte y nivel de detalle en CPU. Un InstancedMesh por pieza y nivel: el bufer se rellena
 // copiando bloques contiguos de las celdas visibles, y solo cuando cambia el conjunto de bloques.
 import * as THREE from 'three';
+import { MOVIL } from '../../core/device.js';
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const _f = new THREE.Frustum(), _v = new THREE.Vector3(), _pm = new THREE.Matrix4();
@@ -24,11 +25,19 @@ export const RANGE = {
 for (const k of 'abcdef') RANGE['crowd_' + k] = [16, 330, 0];
 for (const k of ['p_win', 'p_door', 'p_glass', 'p_shop', 'p_entrance', 'p_arch', 'p_village', 'p_grille', 'p_vdoor', 'p_garage']) RANGE[k] = [58, 1500, 180];
 
+/** Movil: modelo lejano mucho antes, lo menudo se corta pronto y solo da sombra lo que de verdad la echa de menos, dentro de la unica cascada. */
+const BIG = /^(p_|b_|ferris|lighthouse|church|gantry)/, TREE = /^(palm_|pine|cypress)/, CASTS = /^(palm_|pine|cypress|lamp$|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard|ferris)/;
+const APART = /^palm_[bc]$/, LASTS = /^(arch_street|bouga_wall|agave_flor|geranium)/; // el modelo lejano de esas palmeras se nota mucho; lo otro son pocos y se les ve aparecer
+function lightRange(name, [lod, cut, shadow], radius) {
+  return [lod > 1e8 ? lod : /^[pb]_/.test(name) ? 14 : lod * (APART.test(name) ? 0.45 : 0.22), BIG.test(name) ? Math.min(cut, 700) : TREE.test(name) ? 380 : LASTS.test(name) ? Math.min(cut * 0.65, 600) : radius < 1 ? Math.min(cut * 0.25, 70) : Math.min(cut * 0.4, 260), shadow && CASTS.test(name) ? 30 : 0];
+}
+
 class Kind {
   constructor(name, model, assets, root) {
     this.name = name; this.range = RANGE[name] ?? RANGE.default; this.total = 0; this.dyn = []; this.lods = []; this.dynN = 0;
     this.radius = 0;
     for (const p of model[0]) { p.geometry.computeBoundingSphere(); const b = p.geometry.boundingSphere; this.radius = Math.max(this.radius, b.center.length() + b.radius); }
+    if (MOVIL) this.range = lightRange(name, this.range, this.radius);
     this.make = (cap) => {
       const near = model.length > 1 && this.range[0] < 1e8 ? model : [model[0]];
       this.lods = near.map((parts, l) => {
@@ -72,7 +81,7 @@ export class Field {
   build() {
     let id = 1;
     for (const c of this.cells.values()) {
-      c.center = c.min.clone().add(c.max).multiplyScalar(0.5); c.radius = c.min.distanceTo(c.max) / 2; c.h = c.max.y - c.min.y;
+      c.center = c.min.clone().add(c.max).multiplyScalar(0.5); c.radius = c.min.distanceTo(c.max) / 2; c.h = c.max.y - c.min.y; c.far = Math.max(...c.blocks.map((b) => b.kind.range[1]));
       for (const b of c.blocks) { b.m = new Float32Array(b.m); b.t = new Float32Array(b.t); b.id = id++; b.rev = 0; }
     }
     for (const k of this.kinds.values()) k.make(k.total + 24 + (k.name === 'plank' ? 80 : 0));
@@ -93,6 +102,7 @@ export class Field {
     for (const k of this.kinds.values()) for (const l of k.lods) { l.blocks.length = l.near.length = l.mid.length = 0; l.hash = 0; }
     for (const c of this.list) {
       const dx = c.center.x - cp.x, dy = c.center.y - cp.y, dz = c.center.z - cp.z, dist = Math.max(0, Math.sqrt(dx * dx + dy * dy + dz * dz) - c.radius * 0.72) * zoom;
+      if (dist > c.far) continue; // nada de esta celda llega tan lejos
       let inside = true, near = false;
       for (let i = 0; i < 6 && inside; i++) if (planes[i].distanceToPoint(c.center) < -c.radius) inside = false;
       if (!inside) { // fuera de cuadro pero su sombra puede entrar: se prueba la capsula hacia donde cae

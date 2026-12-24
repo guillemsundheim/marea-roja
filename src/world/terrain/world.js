@@ -1,13 +1,26 @@
 // Carga del mundo horneado (public/textures/terrain/mundo.bin, lo genera bake.mjs): relieve erosionado, malla del
 // suelo, hierba y rocas. Calcularlo en el arranque costaba mas de 2 s de hilo principal.
 import * as THREE from 'three';
+import { MOVIL } from '../../core/device.js';
 import { RELIEF, groundAt } from './layout.js';
 import { DIR } from './textures.js';
-import { FILE, VERSION, decode } from './pack.js';
+import { FILE, LIGHT, VERSION, decode } from './pack.js';
+
+async function open(file) {
+  const r = await fetch(DIR + file); if (!r.ok) throw new Error(`${file}: ${r.status}`);
+  const buf = await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), u8 = new Uint8Array(buf), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl)));
+  return { u8, hl, head };
+}
+/** Suelo ligero del movil (bake_movil.mjs): otros trozos sobre los mismos vertices. null si falta o es de otro mundo.bin: se dibuja el fino. */
+async function loadLight() {
+  try {
+    const { u8, hl, head } = await open(LIGHT), idx = decode(u8, 4 + hl, head.n, 4, 3, new Int32Array(head.n)), chunks = []; let a = 0;
+    for (const [len, size] of head.chunks) { chunks.push({ idx: Uint32Array.from(idx.subarray(a, a + len)), size }); a += len; } return { head, chunks };
+  } catch (e) { console.warn('[terrain] sin suelo ligero:', e.message); return null; }
+}
 
 export async function loadWorld() {
-  const r = await fetch(DIR + FILE); if (!r.ok) throw new Error(`${FILE}: ${r.status}`);
-  const buf = await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), u8 = new Uint8Array(buf), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl)));
+  const light = MOVIL ? loadLight() : null, { u8, hl, head } = await open(FILE);
   if (head.version !== VERSION) throw new Error(`${FILE} es de otra version: node src/world/terrain/bake.mjs`);
   let off = 4 + hl; const S = {}; for (const [name, n, bytes, stride] of head.sections) { S[name] = decode(u8, off, n, bytes, stride, new Int32Array(n)); off += n * bytes; }
   // --- relieve: prediccion por el gradiente de la fila anterior ya deshecha en vertical
@@ -17,9 +30,9 @@ export async function loadWorld() {
   const N = head.verts, pos = new Float32Array(N * 3), coast = new Float32Array(N), mask = Uint8Array.from(S.mask);
   for (let i = 0; i < N; i++) { pos[i * 3] = S.x[i] / 2; pos[i * 3 + 1] = S.y[i] / 1000 - 40; pos[i * 3 + 2] = S.z[i] / 2; coast[i] = S.coast[i] / 100; }
   const chunks = []; let a = 0; for (const [len, size] of head.chunks) { chunks.push({ idx: Uint32Array.from(S.idx.subarray(a, a + len)), size }); a += len; }
-  const nor = normals(pos, chunks);
+  const nor = normals(pos, chunks), l = await light, fits = l && l.head.version === VERSION && l.head.verts === N && l.head.fine === a; if (l && !fits) console.warn(`[terrain] ${LIGHT} es de otro ${FILE}: node src/world/terrain/bake_movil.mjs`);
   for (let k = 1; k <= 24; k++) { const i = Math.floor((N * k) / 25), e = Math.abs(groundAt(pos[i * 3], pos[i * 3 + 2], {}) - pos[i * 3 + 1]); if (e > 0.02) { console.warn(`[terrain] ${FILE} no corresponde al trazado actual (${e.toFixed(2)} m): node src/world/terrain/bake.mjs`); break; } }
-  return { relief: { H, n, rows, m: head.relief.m, flow: S.flow, cav: S.cav }, ground: { n: N, pos, nor, mask, coast, chunks }, turf: S.turf, rocks: S.rocks, head };
+  return { relief: { H, n, rows, m: head.relief.m, flow: S.flow, cav: S.cav }, ground: { n: N, pos, nor, mask, coast, chunks, drawn: fits ? l.chunks : chunks }, turf: S.turf, rocks: S.rocks, head };
 }
 /** Normales suaves de la malla entera. */
 function normals(pos, chunks) {
@@ -44,5 +57,7 @@ export function reliefTexture({ H, n, rows, m, flow, cav }, sunDir) {
     }
     [up, row] = [row, up];
   }
-  const t = new THREE.DataArrayTexture(d, n, rows, 2); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t;
+  const t = new THREE.DataArrayTexture(d, n, rows, 2); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
+  if (!MOVIL) t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; // en el movil se queda: hace falta si se pierde el contexto
+  return t;
 }

@@ -1,6 +1,7 @@
 // Textos en gallego (norma RAG). Mismas claves que es.js; solo con signo de cierre en ! y ?, como es habitual en gallego.
 export default {
   carga: {
+    antiguo: 'Este navegador é vello de máis para o xogo. Actualiza o sistema ou o navegador; no iPhone cómpre iOS 16.4 ou posterior.',
     inicio: 'Inchando flotadores', render: 'Acendendo o sol', terrain: 'Estendendo a area', ocean: 'Enchendo o mar', props: 'Plantando palmeiras', fx: 'Cargando a pólvora',
     vehicles: 'Afiando parachoques', zombies: 'Espertando bañistas', game: 'Subornando os xuíces', camRig: 'Colocando cámaras', ui: 'Pintando o marcador', audio: 'Afinando motores',
     gpu: 'Quentando a GPU', fin: 'A xogar!', error: 'Erro ao arrincar: {error}',
@@ -18,15 +19,22 @@ export default {
     reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna <i>e</i>Tía Chelo <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho <i>e o</i>Padre Marejada <i>centos de</i>bañistas <i>sen seguro</i>',
   },
   cortina: { titulo: 'Sobe a marea', consejos: [
-    'Retroceso repara o coche a cambio de créditos.',
-    'Con R, o guindastre vén sacarte. Tamén cobra.',
     'Un rival vale máis na auga ca na cuneta.',
     'Encadea golpes e atropelos: o multiplicador sobe cada dous.',
     'Atropelar en pleno voo dá máis tempo.',
-    'Maiús solta o nitro. Derrapar recárgao.',
     'Se un rival acaba antes ca ti, esnaquízao e a meta volve ser túa.',
     'Esnaquiza un rival e o seu coche aparecerá no teu garaxe.',
     'Acelera xusto antes do cero e sairás co nitro cheo.',
+  ],
+  teclado: [
+    'Retroceso repara o coche a cambio de créditos.',
+    'Con R, o guindastre vén sacarte. Tamén cobra.',
+    'Maiús solta o nitro. Derrapar recárgao.',
+  ],
+  tactil: [
+    'Toca a silueta do teu coche e arránxalo a cambio de créditos.',
+    'O gancho chama polo guindastre. Tamén cobra.',
+    'A chama solta o nitro. Derrapar recárgao.',
   ] },
   garaje: {
     velocidad: 'Velocidade', empuje: 'Potencia', agarre: 'Adherencia', blindaje: 'Blindaxe', peso: 'Peso',
@@ -87,7 +95,7 @@ export default {
   },
   ajustes: {
     titulo: 'Axustes', bajada: 'Gárdanse eles sós, coma a area no traxe de baño.', idioma: 'Idioma',
-    calidad: 'Calidade', baja: 'Baixa', media: 'Media', alta: 'Alta', ultra: 'Ultra',
+    calidad: 'Calidade', movil: 'Móbil', baja: 'Baixa', media: 'Media', alta: 'Alta', ultra: 'Ultra',
     volumen: 'Volume', musica: 'Música', efectos: 'Efectos', giro: 'Xiro do volante', marcador: 'Tamaño marcador',
   },
   controles: {
@@ -97,6 +105,12 @@ export default {
   },
   tecla: {
     espacio: 'Espazo', mayus: 'Maiús', retroceso: 'Retroceso', stickIzq: 'Stick esq.', stickDer: 'Stick der.', atras: 'Atrás', menu: 'Menú',
+  },
+  tactil: {
+    bajada: 'O tempo acábase. Gáñase atropelando, golpeando e pasando controis.', desliza: 'Arrastra para xirar', gas: 'Gas', freno: 'Freo', derrape: 'Derrapaxe', toca: 'Toca',
+    gira: 'Xira a pantalla', giraSub: 'Condúcese en horizontal.',
+    girar: 'Xirar: arrastra o polgar', acelera: 'Acelerar', frena: 'Frear e marcha atrás', nitro: 'Nitro (xa acelera só)', derrapa: 'Derrapar', repara: 'Reparar (custa)', camara: 'Cámara. Mantén: mirar atrás', mapa: 'Toca o mapa e velo enteiro',
+    truco: 'Sen erguer o dedo do gas, lévao á chama ou á derrapaxe.', inicio: 'Para velo a pantalla completa: Compartir e Engadir á pantalla de inicio.',
   },
   pausa: {
     titulo: 'Bandeira<br>vermella', bajada: 'Carreira en pausa. Os zombis esperan, que présa non teñen.',
@@ -117,7 +131,7 @@ export default {
   aviso: {
     tu: 'Ti', ganado: 'Gañaches', perdido: 'Perdiches',
     ultima: 'Última volta', vuelta: 'Volta {n}', mejorVuelta: '{tiempo}, a túa mellor volta',
-    atajo: 'Atallo', atajoSub: 'Vale, pero ese control non dá tempo', saltado: 'Saltaches controis', saltadoSub: 'Volve ao último ou preme R',
+    atajo: 'Atallo', atajoSub: 'Vale, pero ese control non dá tempo', saltado: 'Saltaches controis', saltadoSub: 'Volve ao último ou preme R', saltadoToca: 'Volve ao último ou toca o gancho',
     tambien: '{piloto} tamén', tambienSub: 'Xa remataron {n}', termina: '{piloto} rematou', terminaSub: 'Esnaquízalle o coche antes da meta e gañas ti',
     blanca: 'Sen un patacón', blancaSub: 'O chapista non fía. Atropela a alguén', cinta: 'Amaño con cinta', chapa: 'Chapa e pintura', chapaSub: '-{coste} créditos. A próxima sairá máis cara',
     resucitado: 'Resucitado', resucitadoSub: 'Coma os bañistas, pero con seguro', grua: 'Guindastre', gruaSub: '-{coste} créditos', gruaGratis: 'Por esta vez, de balde',

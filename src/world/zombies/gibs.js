@@ -1,8 +1,9 @@
 // Casquería: trocitos de carne y hueso instanciados que saltan, rebotan y se quedan un rato en el suelo.
 import * as THREE from 'three';
+import { MOVIL } from '../../core/device.js';
 import { rng } from '../../core/noise.js';
 
-const MAX = 160;
+const MAX = MOVIL ? 50 : 160;
 function lump(seed, bone) {
   const g = bone ? new THREE.CapsuleGeometry(0.16, 1.2, 3, 7) : new THREE.IcosahedronGeometry(0.5, 1), p = g.attributes.position, r = rng(seed), col = new Float32Array(p.count * 3), key = new Map(), v = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {

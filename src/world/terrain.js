@@ -1,10 +1,11 @@
 // Terreno, calzada, paseo, puente, tunel, quitamiedos y horizonte, con sus colisiones. API en docs/CONTRATO.md.
 import * as THREE from 'three';
 import * as T from '../core/track.js';
+import { MOVIL } from '../core/device.js';
 import { createTextures, loadLayers } from './terrain/textures.js';
 import { loadWorld, reliefTexture } from './terrain/world.js';
 import { createMaterials } from './terrain/materials.js';
-import { buildEdges, buildRoad } from './terrain/road.js';
+import { buildEdges, buildRoad, lightRoad } from './terrain/road.js';
 import { buildBridge, buildRails, buildTunnel } from './terrain/structures.js';
 import { createPhysics } from './terrain/physics.js';
 import { createRocks } from './terrain/rocks.js';
@@ -27,13 +28,13 @@ export async function createTerrain(ctx) {
   const mesh = (g, m, cast, receive = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; o.matrixAutoUpdate = false; root.add(o); return o; };
 
   const A = (a, k, norm) => new THREE.BufferAttribute(a, k, norm), G = { position: A(ground.pos, 3), normal: A(ground.nor, 4, true), aMask: A(ground.mask, 4, true), aCoast: A(ground.coast, 1) };
-  clock('suelo', () => { for (const c of ground.chunks) { // los trozos comparten los mismos buferes de vertices
+  clock('suelo', () => { for (const c of ground.drawn) { // los trozos comparten los mismos buferes de vertices
     const g = new THREE.BufferGeometry(), box = new THREE.Box3(), P = ground.pos; for (const k in G) g.setAttribute(k, G[k]); g.setIndex(A(c.idx, 1));
     for (const v of c.idx) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; if (x < box.min.x) box.min.x = x; if (x > box.max.x) box.max.x = x; if (y < box.min.y) box.min.y = y; if (y > box.max.y) box.max.y = y; if (z < box.min.z) box.min.z = z; if (z > box.max.z) box.max.z = z; }
-    g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); mesh(g, mats.ground, c.size <= 16 && box.max.y - box.min.y > 5).name = 'suelo';
+    g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere()); mesh(g, mats.ground, !MOVIL && c.size <= 16 && box.max.y - box.min.y > 5).name = 'suelo';
   } });
-  for (const r of road) mesh(r.geometry, mats.road, false).name = 'calzada';
-  for (const b of M.buckets.values()) mesh(b.geometry(), mats.built, true).name = 'obra';
+  for (const g of MOVIL ? lightRoad(road) : road.map((r) => r.geometry)) mesh(g, mats.road, false).name = 'calzada';
+  for (const b of M.buckets.values()) mesh(b.geometry(), mats.built, !MOVIL).name = 'obra';
 
   const phys = createPhysics(ctx);
   clock('fisica', () => {
@@ -43,7 +44,7 @@ export async function createTerrain(ctx) {
   });
   const rocks = clock('rocas', () => createRocks(ctx, root, mats.rocks, phys, world.rocks));
   const turf = clock('hierba', () => createTurf(ctx, root, world.turf));
-  const groundTris = ground.chunks.reduce((a, c) => a + c.idx.length / 3, 0); world = ground = null; // nada de esto hace falta ya: que no lo retengan los cierres de la API
+  const groundTris = ground.drawn.reduce((a, c) => a + c.idx.length / 3, 0); world = ground = null; // nada de esto hace falta ya: que no lo retengan los cierres de la API
   ctx.scene.add(root); ctx.render?.registerObject?.(root);
 
   const api = {
@@ -60,5 +61,6 @@ export async function createTerrain(ctx) {
     /** Salidas del paseo a la playa [{ s, w }] y pasos de cebra (s). */
     beachGaps: layout.beachGaps, crosswalks: layout.CROSSWALKS, rails: layout.rails,
   };
+  if (MOVIL) { M.buckets.clear(); M.solid.pos = M.solid.idx = null; for (const r of road) r.pos = r.idx = null; } // listas sueltas de JS: decenas de MB que los cierres de arriba retendrian
   return api;
 }

@@ -2,11 +2,12 @@
 // solo se dibujan cerca de la camara y encogen con la distancia antes de desaparecer.
 import * as THREE from 'three';
 import * as T from '../../core/track.js';
+import { MOVIL } from '../../core/device.js';
 import { fbm, rng, smoothstep } from '../../core/noise.js';
 import { groundAt, masksAt, ditchAt } from './layout.js';
 import { CellField } from './cells.js';
 
-const CELL = 40, FAR = 105;
+const CELL = 40, FAR = MOVIL ? 70 : 105;
 
 function tuftGeometry(seed, blades, H, spread) {
   const r = rng(seed), pos = [], nor = [], col = [], idx = [];
@@ -16,6 +17,17 @@ function tuftGeometry(seed, blades, H, spread) {
     pos.push(x + dx * lean * h, h * (1 - lean * 0.25), z + dz * lean * h); nor.push(dx * 0.35, 0.9, dz * 0.35); col.push(1.12 * t, 1.08 * t, 0.95 * t); idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4);
   }
   const g = new THREE.BufferGeometry(), f = (a) => new THREE.BufferAttribute(new Float32Array(a), 3); g.setAttribute('position', f(pos)); g.setAttribute('normal', f(nor)); g.setAttribute('color', f(col)); g.setIndex(idx); return g;
+}
+
+/** Mata para el movil: un triangulo por brizna, menos briznas y mas anchas. Tapa casi lo mismo con la octava parte de triangulos. */
+function lightTuft(seed, blades, H, spread) {
+  const r = rng(seed), pos = [], nor = [], col = [];
+  for (let b = 0; b < blades; b++) {
+    const a = (b + r() * 0.8) * (6.283 / blades), R = Math.sqrt(r()) * spread, x = Math.cos(a) * R, z = Math.sin(a) * R, h = H * (0.55 + 0.65 * r()), lean = 0.2 + r() * 0.5, d = a + (r() - 0.5) * 2.2, dx = Math.cos(d), dz = Math.sin(d), w = 0.014 + r() * 0.011, t = 0.75 + r() * 0.5;
+    pos.push(x + dz * w, 0, z - dx * w, x - dz * w, 0, z + dx * w, x + dx * lean * h, h * (1 - lean * 0.25), z + dz * lean * h);
+    for (let k = 0; k < 3; k++) { nor.push(dx * 0.35, 0.9, dz * 0.35); const c = (k < 2 ? 0.66 : 1.08) * t; col.push(c, c, c * 0.93); }
+  }
+  const g = new THREE.BufferGeometry(), f = (a) => new THREE.BufferAttribute(new Float32Array(a), 3); g.setAttribute('position', f(pos)); g.setAttribute('normal', f(nor)); g.setAttribute('color', f(col)); return g;
 }
 
 /** Siembra (solo bake.mjs): [x, z (2 cm), y (cm), pendiente x, z (1/64), especie * 16 + sequedad] por mata, por celdas. */
@@ -33,7 +45,7 @@ export function sowTurf() {
 }
 
 export function createTurf(ctx, root, data) {
-  const geos = [tuftGeometry(5, 26, 0.34, 0.46), tuftGeometry(6, 24, 0.24, 0.52), tuftGeometry(7, 15, 0.58, 0.26)], time = { value: 0 };
+  const geos = MOVIL ? [lightTuft(5, 14, 0.34, 0.44), lightTuft(6, 13, 0.24, 0.5), lightTuft(7, 8, 0.58, 0.24)] : [tuftGeometry(5, 26, 0.34, 0.46), tuftGeometry(6, 24, 0.24, 0.52), tuftGeometry(7, 15, 0.58, 0.26)], time = { value: 0 };
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }); mat.name = 'terrain.hierba'; mat.defines = { ...mat.defines, TRANSLUCENCY: '0.55' };
   mat.onBeforeCompile = (s) => {
     s.uniforms.uT = time; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT;').replace('#include <begin_vertex>', /* glsl */`

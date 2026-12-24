@@ -4,16 +4,22 @@ import { logoSvg, tideSvg, sharkSvg } from './logo.js';
 import { carSvg } from './silhouettes.js';
 import { carDef } from '../vehicle/carDefs.js';
 import { LANGS, getLang, t, num as n, dec } from '../core/i18n.js';
+import { MOVIL } from '../core/device.js';
+import { APPLE } from './touch.js';
+import { svgIcon } from './icons.js';
 
 const DONATE = 'https://paypal.me/gsundheim';
 
+/** iPhone o iPad fuera de su pantalla de inicio: el navegador no da la pantalla completa. */
+const boxedIn = () => MOVIL && (APPLE || !document.fullscreenEnabled) && !matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches && !navigator.standalone;
+
 const page = (cls, html) => el(`<section class="pantalla entra ${cls}">${html}</section>`);
 
-export function createScreens(ctx, nav, open) {
-  const G = () => ctx.game, S = () => G().save;
+export function createScreens(ctx, nav, open, view) {
+  const G = () => ctx.game, S = () => G().save, tide = (w, small, art) => tideSvg(view.compact ? small : w, art);
 
   function menu() {
-    const p = page('menu', `${tideSvg(690, `<g class="bicho"><g transform="translate(530 468) rotate(7) scale(1.02)">${sharkSvg()}</g></g>`)}${logoSvg()}<div class="menu-ops"></div>
+    const p = page('menu', `${tide(690, 800, `<g class="bicho"><g transform="${view.compact ? 'translate(690 420) rotate(9) scale(1.02)' : 'translate(530 468) rotate(7) scale(1.02)'}">${sharkSvg()}</g></g>`)}${logoSvg()}<div class="menu-ops"></div>
 <div class="cartela m">${t('menu.reparto')}</div>`);
     const ops = p.querySelector('.menu-ops');
     ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.rapida'), () => G().startRace({})), nav.button(t('menu.ajustes'), () => open('ajustes')), nav.button(t('menu.controles'), () => open('controles')), nav.link(t('menu.donar'), DONATE, 'dona'));
@@ -58,10 +64,10 @@ export function createScreens(ctx, nav, open) {
 
   function ajustes(from) {
     const g = G(), s = S().settings, set = (k) => (v) => g.setSetting(k, v), get = (k) => () => S().settings[k];
-    const p = page('', `${from === 'pausa' ? '<div class="velo"></div>' : ''}${tideSvg(790)}<div class="hoja"><h1 class="m gastado">${t('ajustes.titulo')}</h1><p class="bajada">${t('ajustes.bajada')}</p></div>`), h = p.querySelector('.hoja');
+    const p = page('ajustes', `${from === 'pausa' ? '<div class="velo"></div>' : ''}${tide(790, 1080)}<div class="hoja"><h1 class="m gastado">${t('ajustes.titulo')}</h1><p class="bajada">${t('ajustes.bajada')}</p></div>`), h = p.querySelector('.hoja');
     h.append(
       nav.choice(t('ajustes.idioma'), LANGS.map(([id, html]) => ({ id, html, cls: 'leng' })), getLang, set('lang')),
-      nav.choice(t('ajustes.calidad'), ['baja', 'media', 'alta', 'ultra'].map((id) => ({ id, html: t('ajustes.' + id) })), () => s.quality ?? ctx.render?.quality ?? 'alta', set('quality')),
+      nav.choice(t('ajustes.calidad'), (MOVIL ? ['movil', 'baja', 'media'] : ['baja', 'media', 'alta', 'ultra']).map((id) => ({ id, html: t('ajustes.' + id) })), () => s.quality ?? ctx.render?.quality ?? 'alta', set('quality')),
       nav.slider(t('ajustes.volumen'), 0, 1, 0.05, get('master'), set('master')), nav.slider(t('ajustes.musica'), 0, 1, 0.05, get('music'), set('music')), nav.slider(t('ajustes.efectos'), 0, 1, 0.05, get('sfx'), set('sfx')),
       nav.slider(t('ajustes.giro'), 0.5, 1.5, 0.05, get('steer'), set('steer')), nav.slider(t('ajustes.marcador'), 0.7, 1.3, 0.05, get('hud'), set('hud')));
     const pila = el('<div class="pila"></div>'); h.append(pila); const back = () => open(from === 'pausa' ? 'pausa' : 'menu'); pila.append(nav.button(t('menu.volver'), back)); nav.back = back; return p;
@@ -71,12 +77,20 @@ export function createScreens(ctx, nav, open) {
     const K = (...a) => a.map((k) => `<kbd>${k}</kbd>`).join(''), R = [
       ['acelerar', K('W', 'S'), K('RT', 'LT')], ['girar', K('A', 'D'), K(t('tecla.stickIzq'))], ['manual', K(t('tecla.espacio')), K('A')], ['nitro', K(t('tecla.mayus')), K('RB')],
       ['reparar', K(t('tecla.retroceso')), K('X')], ['grua', K('R'), K(t('tecla.atras'))], ['atras', K('B'), K(t('tecla.stickDer'))], ['camara', K('C'), K('Y')], ['claxon', K('H'), K('B')], ['mapa', K('Tab'), ''], ['esconder', K('F'), ''], ['pausa', K('Esc', 'P'), K(t('tecla.menu'))]];
+    if (ctx.input.tactil) return dedos(from);
     const p = page('', `${from === 'pausa' ? '<div class="velo"></div>' : ''}${tideSvg(840)}<div class="hoja"><h1 class="m gastado">${t('controles.titulo')}</h1><p class="bajada">${t('controles.bajada')}</p><div class="teclas"><span></span><span class="cab m">${t('controles.teclado')}</span><span class="cab m">${t('controles.mando')}</span>${R.map((r) => `<span>${t('controles.' + r[0])}</span><span>${r[1]}</span><span>${r[2]}</span>`).join('')}</div></div>`);
     const pila = el('<div class="pila" style="margin-top:3.4rem"></div>'); p.querySelector('.hoja').append(pila); const back = () => open(from === 'pausa' ? 'pausa' : 'menu'); pila.append(nav.button(t('menu.volver'), back)); nav.back = back; return p;
   }
 
+  /** Controles cuando se juega con los dedos: los mismos dibujos que en carrera. */
+  function dedos(from) {
+    const R = [['flecha', 'tactil.girar'], ['gas', 'tactil.acelera'], ['freno', 'tactil.frena'], ['nitro', 'tactil.nitro'], ['derrape', 'tactil.derrapa'], ['reparacion', 'tactil.repara'], ['gancho', 'controles.grua'], ['camara', 'tactil.camara'], ['bandera', 'tactil.mapa'], ['pausa', 'controles.pausa']];
+    const p = page('', `${from === 'pausa' ? '<div class="velo"></div>' : ''}${tide(960, 1240)}<div class="hoja ancha"><h1 class="m gastado">${t('controles.titulo')}</h1><p class="bajada">${t('tactil.bajada')}</p><div class="dedos">${R.map(([i, k]) => `<div><i>${svgIcon(i)}</i>${t(k)}</div>`).join('')}</div><p class="truco">${t('tactil.truco')}</p>${boxedIn() ? `<p class="truco">${t('tactil.inicio')}</p>` : ''}<div class="pila"></div></div>`);
+    const back = () => open(from === 'pausa' ? 'pausa' : 'menu'); p.querySelector('.pila').append(nav.button(t('menu.volver'), back)); nav.back = back; return p;
+  }
+
   function pausa() {
-    const g = G(), p = page('', `<div class="velo"></div>${tideSvg(620)}<div class="hoja"><h1 class="m gordo gastado">${t('pausa.titulo')}</h1><p class="bajada">${t('pausa.bajada')}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
+    const g = G(), p = page('', `<div class="velo"></div>${tide(620, 800)}<div class="hoja"><h1 class="m gordo gastado">${t('pausa.titulo')}</h1><p class="bajada">${t('pausa.bajada')}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
     pila.append(nav.button(t('pausa.seguir'), () => g.pause(false)), nav.sure(t('pausa.reiniciar'), () => g.restart()), nav.button(t('menu.ajustes'), () => open('ajustes', 'pausa')), nav.button(t('menu.controles'), () => open('controles', 'pausa')), nav.sure(t('pausa.abandonar'), () => g.toMenu()));
     nav.back = () => g.pause(false); return p;
   }
@@ -88,7 +102,7 @@ export function createScreens(ctx, nav, open) {
     const news = [r.news.time && t('cuenta.recCarrera'), r.news.lap && t('cuenta.recVuelta'), r.news.credits && r.credits > base && t('cuenta.recCreditos'), ...r.unlocked.map((id) => t('cuenta.tuyo', { coche: t(`coche.${id}.nombre`) }))].filter(Boolean);
     const marks = [r.zombies.total && t('cuenta.banistas', { n: r.zombies.killed, total: r.zombies.total }), r.rivals.total && t('cuenta.rivales', { n: r.rivals.down, total: r.rivals.total })].filter(Boolean);
     const sello = t(r.win ? 'cuenta.pagado' : 'cuenta.moroso');
-    const p = page('fin', `${tideSvg(680)}<div class="hoja"><h1 class="m gastado">${r.title}</h1><p class="bajada">${r.phrase}</p>${news.map((x) => `<p class="aviso-r m">${x}</p>`).join('')}<div class="pila"></div></div>
+    const p = page('fin', `${tide(680, 800)}<div class="hoja"><h1 class="m gastado">${r.title}</h1><p class="bajada">${r.phrase}</p>${news.map((x) => `<p class="aviso-r m">${x}</p>`).join('')}<div class="pila"></div></div>
 <div class="papel cuenta"><h2 class="m">${t('cuenta.local')}</h2><p class="dir">${t('cuenta.mesa', { puesto: r.position, dificultad: r.difficulty, vueltas: t(r.laps === 1 ? 'cuenta.vuelta1' : 'cuenta.vueltasN', { n: r.laps }) })}${marks.length ? ` ${marks.join(', ')}.` : ''}</p>
 ${lines.map((l) => `<div class="linea m ${l[2] < 0 ? 'menos' : ''}"><span>${t('cuenta.' + l[0])}</span>${l[1] !== '' ? `<small>${typeof l[1] === 'number' ? '×' : ''}${l[1]}</small>` : ''}<u></u><b data-n="${l[2]}" style="font-weight:400">0</b></div>`).join('')}
 <div class="linea total m"><span>${t('cuenta.total')}</span><u style="border:0"></u><b data-n="${r.credits}" style="font-weight:400">0</b></div><div class="extras">${X.map(([a, b]) => `<span>${t('cuenta.' + a)}<b>${b}</b></span>`).join('')}</div><div class="sello m gastado2 ${sello.length > 7 ? 'largo' : ''}">${sello}</div></div>`);

@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { unpack } from '../../core/pack.js';
 import { ROPA, colorFile } from './ropa.js';
+import { MOVIL } from '../../core/device.js';
+import { ligero } from '../../core/ligero.js';
 
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'accA', 'accB', 'jaw'];
 export const B = Object.fromEntries(BONES.map((n, i) => [n, i]));
@@ -21,7 +23,8 @@ async function findBase() {
 export async function loadAssets() {
   const [BASE, js] = await findBase(), bin = await fetch(BASE + 'zombies.bin').then((r) => r.arrayBuffer()).then(unpack);
   const loader = new THREE.TextureLoader();
-  const tex = (n, srgb) => loader.loadAsync(BASE + n).then((t) => {
+  const LITE = (import.meta.env?.DEV ? 'public/' : '') + 'models/zombies/'; // en desarrollo los nuevos solo estan por su ruta real
+  const tex = (n, srgb) => (MOVIL ? loader.loadAsync(ligero(LITE + n)).catch(() => loader.loadAsync(BASE + n)) : loader.loadAsync(BASE + n)).then((t) => {
     t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
   const color = (n) => tex(colorFile(n), true).catch(() => tex(n + '_color.webp', true)); // si falta la de la lengua, la española

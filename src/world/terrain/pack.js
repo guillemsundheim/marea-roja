@@ -1,6 +1,6 @@
 // Formato de mundo.bin: [u32 largo de la cabecera][cabecera JSON][secciones], todo comprimido con deflate.
 // Cada seccion es un vector de enteros en diferencias y con los bytes separados por planos (comprime ~4x mejor).
-export const FILE = 'mundo.bin', VERSION = 1;
+export const FILE = 'mundo.bin', VERSION = 1, LIGHT = 'movil/suelo.bin'; // LIGHT: triangulos del suelo para el movil (bake_movil.mjs)
 
 /** Enteros (cualquier vector indexable) -> bytes. bytes: 1..4 por valor; stride: diferencia con el valor i - stride. */
 export function encode(v, bytes, stride = 1) {

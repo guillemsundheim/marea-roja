@@ -11,7 +11,11 @@ export class Nav {
   add(row) {
     this.rows.push(row); const k = this.rows.length - 1;
     row.el.addEventListener('pointermove', () => { if (this.i !== k) { this.focus(k); } });
-    if (row.pick) row.el.addEventListener('click', () => { this.focus(k); this.events.emit('ui:pick'); row.pick(); });
+    if (row.pick) {
+      const act = () => { this.focus(k); this.events.emit('ui:pick'); row.pick(); }; let second = 0; row.el.addEventListener('click', act);
+      // con otro dedo aun apoyado (el del volante, al pausar) el navegador no manda 'click'
+      row.el.addEventListener('pointerdown', (e) => { second = e.pointerType === 'touch' && !e.isPrimary ? e.pointerId : 0; }); row.el.addEventListener('pointerup', (e) => { if (second && second === e.pointerId) { second = 0; if (row.el.contains(document.elementFromPoint(e.clientX, e.clientY))) act(); } });
+    }
     return row.el;
   }
   focus(k, quiet) { const n = this.rows.length; if (!n) return; this.i = ((k % n) + n) % n; this.rows.forEach((r, j) => { r.el.classList.toggle('on', j === this.i); if (j !== this.i) r.off?.(); }); if (!quiet) this.events.emit('ui:move'); }
@@ -52,7 +56,9 @@ export class Nav {
     const show = () => { i.style.transform = `scaleX(${(0.03 + 0.97 * (get() - min)) / (max - min)})`; };
     const put = (v) => { set(Math.round(Math.min(max, Math.max(min, v)) / step) * step); show(); };
     const at = (e) => { const r = bar.getBoundingClientRect(); put(min + ((e.clientX - r.left) / r.width) * (max - min)); };
-    bar.addEventListener('pointerdown', (e) => { at(e); bar.setPointerCapture(e.pointerId); }); bar.addEventListener('pointermove', (e) => { if (e.buttons) at(e); });
+    // el dedo puede apoyarse en toda la altura de la fila, no solo en la barra
+    const near = (e) => { if (bar.contains(e.target)) return true; const r = bar.getBoundingClientRect(); return e.pointerType === 'touch' && e.clientX > r.left - 14 && e.clientX < r.right + 14; }; let held = 0;
+    row.addEventListener('pointerdown', (e) => { if (!near(e)) { held = 0; return; } at(e); held = e.pointerId; row.setPointerCapture(held); }); row.addEventListener('pointermove', (e) => { if (e.buttons && held === e.pointerId) at(e); });
     show(); return this.add({ el: row, side: (s) => put(get() + s * step) });
   }
 }

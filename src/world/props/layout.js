@@ -5,6 +5,7 @@ import { GeoBuilder } from './instancer.js';
 import { LAYER as L, TILE } from './assets.js';
 import { Buildings } from './buildings.js';
 import { SPEC } from './destruct.js';
+import { MOVIL } from '../../core/device.js';
 
 // solidos: 'cyl', radio, alto  |  'box', hx, hy, hz (semiejes)
 const SOLID = {
@@ -63,12 +64,14 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
   // portico de salida y gradas
   { const p = T.sample(S0, 0, {}), ry = p.heading; put('gantry', p.x, p.z, { ry, y: p.y, soft: true }); for (const s of [-1, 1]) { const q = T.sample(S0, s * 10.6, {}); solids.box(q.x, q.y + 3, q.z, 0.5, 3.2, 0.7, ry, 'static', 'gantry'); take(q.x, q.z, 1.4); } }
   // publico: ~36 por grada, de pie o sentados segun la postura del modelo; botan con el shader (aTint.a = 2 de pie, 3 sentado)
+  let nadie = 0; const NADA = { add() {} };
   const gente = []; const publico = (gx, gy, gz, ry) => {
     const c = Math.cos(ry), q = Math.sin(ry), W = (a, b) => [gx + c * a + q * b, gz - q * a + c * b]; gente.push({ x: gx, y: gy + 2, z: gz });
     for (let row = 0; row < 6; row++) for (let j = 0; j < 20; j++) {
       if (r() > (row === 0 ? 0.2 : 0.36)) continue; const k = 'abcdef'[Math.floor(r() * 6)], sit = k === 'd' || k === 'f', y = gy + 0.7 + row * 0.45, z = 2.4 - row * 0.82, a = -5.55 + j * 0.584, [x, zz] = W(a, sit ? z - 0.12 : z + 0.2);
-      field.add('crowd_' + k, x, y + (sit ? 0.05 : 0), zz, { ry: ry + rnd(-0.4, 0.4), s: rnd(0.93, 1.05), a: sit ? 3 : 2, tint: pick(['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']) });
-      if (!sit && r() < 0.16 && j > 1 && j < 18) { const [px, pz] = W(a, z + 0.52); field.add('pancarta', px, y + 1.72, pz, { ry: ry + rnd(-0.1, 0.1), rz: rnd(-0.07, 0.07), a: Math.floor(r() * 8) }); }
+      const here = !MOVIL || nadie++ % 5 < 3; // en el movil, tres de cada cinco; los sorteos son los mismos para que lo demas no cambie de sitio
+      (here ? field : NADA).add('crowd_' + k, x, y + (sit ? 0.05 : 0), zz, { ry: ry + rnd(-0.4, 0.4), s: rnd(0.93, 1.05), a: sit ? 3 : 2, tint: pick(['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']) });
+      if (!sit && r() < 0.16 && j > 1 && j < 18) { const [px, pz] = W(a, z + 0.52); (here ? field : NADA).add('pancarta', px, y + 1.72, pz, { ry: ry + rnd(-0.1, 0.1), rz: rnd(-0.07, 0.07), a: Math.floor(r() * 8) }); }
     }
   };
   const graderio = []; for (let i = -2; i <= 1; i++) { const s = S0 - 16 + i * 14.2; graderio.push(s); const p = T.sample(wrap(s), -16.6, {}), x = p.x, z = p.z; put('grandstand', x, z, { ry: face(wrap(s), 1), y: T.sample(wrap(s), 0, {}).y + 0.05, rad: 6 }); publico(x, T.sample(wrap(s), 0, {}).y + 0.05, z, face(wrap(s), 1)); }

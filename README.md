@@ -37,6 +37,14 @@ Y abre http://localhost:8322. En Windows basta con doble clic en `jugar.bat`.
 
 También se puede jugar con mando.
 
+## En el móvil
+
+La misma página sirve para teléfonos y tabletas, con la pantalla en horizontal. El pulgar izquierdo gira deslizándose; el derecho lleva gas, freno, nitro y derrape, y puede pasar de uno a otro sin levantarse. Para reparar se toca la silueta del coche; para la grúa, el gancho. Menú > Controles lo enseña con dibujos.
+
+En el móvil se cargan solos unos gráficos más ligeros (unos 19 MB en vez de 37) y se puede subir la calidad en Ajustes. Hace falta un teléfono más o menos reciente.
+
+En el iPhone y el iPad, para verlo a pantalla completa: Compartir y «Añadir a pantalla de inicio».
+
 ## Desarrollo
 
 - `npm run dev`: servidor de desarrollo en http://localhost:8321

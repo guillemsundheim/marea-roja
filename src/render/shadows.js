@@ -2,11 +2,12 @@
 // por cascada llegan a TODOS los materiales como uniforms de luces), con chunks propios (ver chunks.js).
 // Ajuste por esferas + enganche al texel = sin parpadeos; las cascadas 2 y 3 se refrescan en fotogramas alternos.
 import * as THREE from 'three';
+import { MOVIL } from '../core/device.js';
 
 export const CASCADES = 4;
 const ROW = [1, 2, 0, 3];              // fila del atlas de cada cascada: {2,0,1} y {0,1,3} son contiguas (un solo scissor)
 /** Cascadas que se refrescan en fotogramas pares e impares, segun cuantas haya. */
-const ACTIVE = { 2: [[0], [0, 1]], 3: [[0, 1], [0, 1, 2]], 4: [[0, 1, 2], [0, 1, 3]] };
+const ACTIVE = { 1: [[0], [0]], 2: [[0], [0, 1]], 3: [[0, 1], [0, 1, 2]], 4: [[0, 1, 2], [0, 1, 3]] };
 const ALL = [0, 1, 2, 3];
 const MIN_RADIUS = [0.02, 0.06, 0.3, 0.9]; // objetos mas pequenos no proyectan en esa cascada
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _zero = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
@@ -28,7 +29,7 @@ class CascadeShadow extends THREE.LightShadow {
     this._viewports = ALL.map((i) => new THREE.Vector4(0, ROW[i], 1, 1));
     /** x: texel (m), y: 1/rango de profundidad, z: fila del atlas (+4 en la ultima cascada), w: 1/lado de la cascada (m) */
     this._cascadeData = ALL.map((i) => new THREE.Vector4(1, 1, ROW[i], 1));
-    this.radii = [0, 0, 0, 0];
+    this.radii = [0, 0, 0, 0]; this.rows = CASCADES;
     this.count = CASCADES; this.all = ALL; this.active = ALL; this.rendering = false; this.tick = 0; this.forceAll = true;
   }
   // Durante el pase de sombras las "caras" son las cascadas activas; para los uniforms, siempre las 4.
@@ -38,25 +39,30 @@ class CascadeShadow extends THREE.LightShadow {
   getFrustum(k = 0) { return this.frustums[this._i(k)]; }
   getViewport(k) { return this._viewports[this._i(k)]; }
   getMatrix(k = 0) { return this.matrices[k]; }
+  /** Fila del atlas. En el movil, con una sola cascada, el atlas es de una fila: cuatro veces menos memoria. */
+  _row(i) { return this.rows === 1 ? 0 : ROW[i]; }
 
-  /** splits: limites de las cascadas (2 a 4 tramos). Las que sobran quedan fuera del atlas: el shader las salta sin recompilar. */
+  /** splits: limites de las cascadas (1 a 4 tramos). Las que sobran quedan fuera del atlas: el shader las salta sin recompilar. */
   setCascades(splits, minRadius = 1) {
     this.splits = splits; this.count = splits.length - 1; this.all = this.active = ALL.slice(0, this.count); this.forceAll = true;
+    this.rows = MOVIL && this.count === 1 ? 1 : CASCADES; this._frameExtents.set(1, this.rows); for (const i of ALL) this._viewports[i].y = this._row(i);
     for (const i of ALL) { this.frustums[i].minRadius = MIN_RADIUS[i] * minRadius; if (i >= this.count) { this.matrices[i].makeScale(0, 0, 0).setPosition(9, 9, 9); this._cascadeData[i].set(1, 1, ROW[i], 1); } }
   }
 
+  /** Si el atlas actual vale para ese lado y las filas de ahora. */
+  fits(s) { return this.map?.width === s && this.map.height === s * this.rows; }
   setSize(s) {
     this.mapSize.set(s, s); this.map?.dispose(); this.map?.depthTexture?.dispose();
-    const d = new THREE.DepthTexture(s, s * CASCADES, THREE.UnsignedIntType);
+    const d = new THREE.DepthTexture(s, s * this.rows, THREE.UnsignedIntType);
     d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.name = 'sol.sombras';
     // three solo usa la profundidad: color minimo de 1 canal
-    this.map = new THREE.WebGLRenderTarget(s, s * CASCADES, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d });
+    this.map = new THREE.WebGLRenderTarget(s, s * this.rows, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: d });
     this.map.scissorTest = true; this.forceAll = true;
   }
 
   updateMatrices(light, view) {
     if (!view) return;
-    const s = this.mapSize.x, first = Math.min(...this.active.map((i) => ROW[i]));
+    const s = this.mapSize.x, first = Math.min(...this.active.map((i) => this._row(i)));
     this.map.scissor.set(0, first * s, s, this.active.length * s);
     _d.setFromMatrixPosition(light.matrixWorld).normalize();
     _r.lookAt(_d, _zero, _up); // base de la luz: +Z hacia el sol
@@ -78,7 +84,7 @@ class CascadeShadow extends THREE.LightShadow {
       cam.left = cam.bottom = -r; cam.right = cam.top = r; cam.near = 0; cam.far = back + r + 60;
       cam.updateProjectionMatrix(); cam.updateMatrixWorld();
       this._updateMatrix(cam, this.matrices[i], this.frustums[i]); // UV local 0..1 dentro de la cascada
-      this._cascadeData[i].set(texel, 1 / cam.far, ROW[i] + (i === this.count - 1 ? 4 : 0), 1 / (2 * r));
+      this._cascadeData[i].set(texel, 1 / cam.far, this._row(i) + (i === this.count - 1 ? 4 : 0), 1 / (2 * r));
     }
     this.forceAll = false; this.tick++;
   }
@@ -110,7 +116,7 @@ export const shadowGLSL = ({ map, mats, casc, size, taps = '8', pcss = 'true', n
 float ${name}_ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float ${name}_tap(vec2 uv, float row, float z){
   uv = clamp(uv, vec2(0.0015), vec2(0.9985));
-  return texture(${map}, vec3(uv.x, (uv.y + row) * ${(1 / CASCADES).toFixed(4)}, z));
+  return texture(${map}, vec3(uv.x, (uv.y + row) * ${MOVIL ? `(float(textureSize(${map}, 0).x) / float(textureSize(${map}, 0).y))` : (1 / CASCADES).toFixed(4)}, z));
 }
 // wp: posicion mundo, N: normal mundo (o 0), noise: 0..1 por pixel
 float ${name}(vec3 wp, vec3 N, float noise){
@@ -120,7 +126,7 @@ float ${name}(vec3 wp, vec3 N, float noise){
     vec3 p = (${mats}[i] * vec4(wp + N * (0.012 + c.x * 1.6), 1.0)).xyz;
     vec2 e = abs(p.xy - 0.5) * 2.0; float m = max(e.x, e.y);
     // transicion entre cascadas con tramado (el TAA lo disuelve)
-    if (m > (last ? 0.985 : 0.985 - 0.12 * fract(noise * 7.31))) continue;
+    if (m > (last ? 0.985 : 0.985 - 0.12 * fract(noise * 7.31))) ${MOVIL ? '{ if (last) break; continue; }' : 'continue;'}
     float z = p.z - (c.x * 0.9 + 0.01) * c.y, inv = c.w;
     float phi = noise * 6.2831853, s = 0.0;
     float r = max(0.022, c.x * 1.25);

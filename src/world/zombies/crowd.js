@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { createMaterials } from './material.js';
 import { FULL } from './assets.js';
+import { MOVIL } from '../../core/device.js';
 
-const LOD_CAP = [150, 220, 340];
+const LOD_CAP = MOVIL ? [60, 110, 165] : [150, 220, 340];
 export class Batches {
   constructor(ctx, types, U) {
     this.group = new THREE.Group(); this.group.name = 'zombis'; this.b = [];
@@ -12,7 +13,7 @@ export class Batches {
       const mats = createMaterials(t, U);
       for (let l = 0; l < 3; l++) {
         const g = t.geos[l], n = LOD_CAP[l], m = new THREE.InstancedMesh(g, mats.lit[l], n), at = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
-        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = mats.depth[l]; m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.name = `zombi.${t.name}.${l}`;
+        m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = mats.depth[l]; m.castShadow = !MOVIL || l < 2; m.receiveShadow = true; m.frustumCulled = false; m.name = `zombi.${t.name}.${l}`;
         const e = { m, n: 0, cap: n, M: m.instanceMatrix, A: at('iA', 4), B: at('iB', 4), C: at('iC', 2) }; m.count = 1; m.setMatrixAt(0, zero); e.A.array[3] = -1; e.C.array[0] = FULL; this.b.push(e); this.group.add(m);
       }
     }

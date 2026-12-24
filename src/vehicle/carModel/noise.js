@@ -1,6 +1,7 @@
 // Texturas procedurales compartidas por todos los coches: ruido teselable y neumatico.
 import * as THREE from 'three';
 import { rng } from '../../core/noise.js';
+import { MOVIL } from '../../core/device.js';
 
 /** RGBA teselable: R manchas suaves (fbm), G grano fino, B aranazos finos, A salpicaduras/celulas. */
 export function makeNoise(size = 512) {
@@ -33,7 +34,7 @@ export function makeNoise(size = 512) {
 
 /** Neumatico: banda con dibujo y flancos con rotulo en relieve. uv.y: 0-.3 flanco exterior, .3-.7 banda, .7-1 flanco interior. */
 export function makeTire(kind = 'road') {
-  const W = 2048, H = 512, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d', { willReadFrequently: true });
+  const W = 2048, H = 512, k = MOVIL ? 0.5 : 1, w1 = W * k, h1 = H * k, cv = document.createElement('canvas'); cv.width = w1; cv.height = h1; const g = cv.getContext('2d', { willReadFrequently: true }); if (MOVIL) g.scale(k, k);
   // canvas de altura (rojo) y de tinta blanca (verde)
   const Y = (v) => v * H; g.fillStyle = 'rgb(120,0,0)'; g.fillRect(0, 0, W, H);
   // banda
@@ -49,13 +50,13 @@ export function makeTire(kind = 'road') {
   g.textBaseline = 'middle'; g.textAlign = 'center'; g.font = '900 74px Impact, "Arial Black", sans-serif';
   const words = ['SALITRE', 'GT-13', 'SALITRE', 'RADIAL'];
   words.forEach((w, i) => { g.save(); g.translate((i + 0.5) * W / 4, Y(0.142)); g.scale(-1, -1); g.scale(1.25, 1); g.fillStyle = w === 'SALITRE' ? 'rgb(235,255,0)' : 'rgb(215,0,0)'; g.fillText(w, 0, 0); g.restore(); });
-  const src = g.getImageData(0, 0, W, H).data, nrm = new Uint8Array(W * H * 4), col = new Uint8Array(W * H * 4), h = (x, y) => src[(((y + H) % H) * W + ((x + W) % W)) * 4];
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const o = (y * W + x) * 4; let nx = (h(x - 1, y) - h(x + 1, y)) / 90, ny = (h(x, y - 1) - h(x, y + 1)) / 90; const l = Math.hypot(nx, ny, 1);
+  const src = g.getImageData(0, 0, w1, h1).data, nrm = new Uint8Array(w1 * h1 * 4), col = new Uint8Array(w1 * h1 * 4), h = (x, y) => src[(((y + h1) % h1) * w1 + ((x + w1) % w1)) * 4];
+  for (let y = 0; y < h1; y++) for (let x = 0; x < w1; x++) {
+    const o = (y * w1 + x) * 4; let nx = (h(x - 1, y) - h(x + 1, y)) / 90, ny = (h(x, y - 1) - h(x, y + 1)) / 90; const l = Math.hypot(nx, ny, 1);
     nrm[o] = (nx / l * 0.5 + 0.5) * 255; nrm[o + 1] = (ny / l * 0.5 + 0.5) * 255; nrm[o + 2] = (1 / l * 0.5 + 0.5) * 255; nrm[o + 3] = 255;
     const w = src[o + 1] / 255, gr = src[o] < 60 ? 0.35 : 1; col[o] = lerp(9 * gr, 170, w); col[o + 1] = lerp(9 * gr, 165, w); col[o + 2] = lerp(9.5 * gr, 150, w); col[o + 3] = 255;
   }
-  const mk = (d) => { const t = new THREE.DataTexture(d, W, H); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
+  const mk = (d) => { const t = new THREE.DataTexture(d, w1, h1); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
   return { map: mk(col), normalMap: mk(nrm) };
 }
 const lerp = (a, b, t) => a + (b - a) * t;

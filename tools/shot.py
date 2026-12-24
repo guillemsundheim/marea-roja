@@ -1,6 +1,7 @@
 """Prueba paginas del juego en Edge headless con GPU real (solo stdlib, via CDP).
 
-python tools/shot.py URL [--size 1600x900] [--uncapped] [--quiet] [-a ACCION ...]
+python tools/shot.py URL [--size 1600x900] [--uncapped] [--quiet] [--movil [DPR]] [-a ACCION ...]
+--movil emula un telefono: puntero de dedo, pantalla DPR (2 por defecto) y agente de Android; --size va en px CSS (844x390)
 ACCIONES (en orden):
   wait:EXPR[@SEG]     espera a que EXPR sea truthy (90 s por defecto)
                       (corta al instante si un <script>/modulo devuelve error HTTP)
@@ -10,6 +11,11 @@ ACCIONES (en orden):
   evalfile:RUTA.js    igual, leyendo el JS de un fichero
   down:Code / up:Code / key:Code:SEG   teclado real (KeyW, ArrowLeft, Space, ShiftLeft...)
   click:X,Y
+  touch:ID,X,Y        apoya (o mueve) el dedo ID; varios a la vez, los demas siguen apoyados
+  lift:ID             levanta el dedo ID
+  tap:X,Y             toque corto
+  throttle:N          CPU N veces mas lenta (1 = normal)
+  size:WxH            cambia el tamano en marcha (girar el telefono)
   fps:SEG             mide FPS y ms/frame (p50/p95/p99) durante SEG segundos
 Imprime errores de consola, excepciones y peticiones fallidas. Sale con 1 si hubo excepciones.
 """
@@ -67,7 +73,7 @@ class WS:
 
 
 class Page:
-    def __init__(self, size, uncapped):
+    def __init__(self, size, uncapped, movil=0):
         self.dir = tempfile.mkdtemp(prefix="edge_")
         w, h = size
         flags = [EDGE, "--headless=new", f"--user-data-dir={self.dir}", "--remote-debugging-port=0", f"--window-size={w},{h}",
@@ -89,8 +95,23 @@ class Page:
             time.sleep(0.1)
         self.ws = WS(tabs[0]["webSocketDebuggerUrl"]); self.id = 0; self.errors = 0; self.quiet = False; self.reqs = {}; self.fatal = False
         for m in ("Runtime.enable", "Page.enable", "Network.enable", "Log.enable"): self.call(m)
-        self.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=1, mobile=False)
+        self.movil = movil; self.fingers = {}; self.metrics(w, h)
+        if movil:
+            self.call("Emulation.setTouchEmulationEnabled", enabled=True, maxTouchPoints=5)
+            self.call("Emulation.setUserAgentOverride", userAgent="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36", platform="Linux armv8l")
         self.call("Emulation.setFocusEmulationEnabled", enabled=True)
+
+    def metrics(self, w, h):
+        self.call("Emulation.setDeviceMetricsOverride", width=w, height=h, deviceScaleFactor=self.movil or 1, mobile=bool(self.movil))
+
+    def touch(self, i, x=None, y=None):
+        new = i not in self.fingers
+        if x is None:  # en touchEnd van los dedos que se levantan, no los que quedan
+            p = self.fingers.pop(i, None)
+            if p: self.call("Input.dispatchTouchEvent", type="touchEnd", touchPoints=[{"id": i, "x": p[0], "y": p[1]}])
+            return
+        self.fingers[i] = (x, y); typ = "touchStart" if new else "touchMove"
+        self.call("Input.dispatchTouchEvent", type=typ, touchPoints=[{"id": k, "x": a, "y": b} for k, (a, b) in self.fingers.items()])
 
     def event(self, m):
         k, p = m.get("method"), m.get("params", {})
@@ -153,10 +174,11 @@ r({frames:a.length,fps:+(1000*a.length/a.reduce((x,y)=>x+y,0)).toFixed(1),p50:q(
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("url"); ap.add_argument("--size", default="1600x900")
     ap.add_argument("--uncapped", action="store_true"); ap.add_argument("--quiet", action="store_true")
+    ap.add_argument("--movil", nargs="?", type=float, const=2, default=0)
     ap.add_argument("-a", action="append", default=[])
     o = ap.parse_args(); url = o.url if "://" in o.url else "http://localhost:8321/" + o.url.lstrip("/")
     sys.stdout.reconfigure(encoding="utf8", errors="replace")
-    pg = Page([int(x) for x in o.size.split("x")], o.uncapped); pg.quiet = o.quiet; bad = False
+    pg = Page([int(x) for x in o.size.split("x")], o.uncapped, o.movil); pg.quiet = o.quiet; bad = False
     try:
         pg.call("Page.navigate", url=url)
         for a in o.a:
@@ -185,6 +207,11 @@ def main():
                 x, y = map(float, v.split(","))
                 for t in ("mouseMoved", "mousePressed", "mouseReleased"):
                     pg.call("Input.dispatchMouseEvent", type=t, x=x, y=y, button="none" if t == "mouseMoved" else "left", clickCount=0 if t == "mouseMoved" else 1)
+            elif k == "touch": i, x, y = v.split(","); pg.touch(int(i), float(x), float(y))
+            elif k == "lift": pg.touch(int(v))
+            elif k == "tap": x, y = map(float, v.split(",")); pg.touch(9, x, y); pg.pump(0.06); pg.touch(9)
+            elif k == "throttle": pg.call("Emulation.setCPUThrottlingRate", rate=float(v))
+            elif k == "size": pg.metrics(*[int(x) for x in v.split("x")])
             elif k == "fps": print("[fps]", json.dumps(pg.eval(FPS_JS % int(float(v) * 1000))))
             else: print("accion desconocida:", a); bad = True
         pg.pump(0.1)

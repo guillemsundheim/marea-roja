@@ -2,8 +2,9 @@
 // troceadas por s para el recorte por camara. Cada vertice lleva capa de textura, efecto, arena y tinte.
 import * as THREE from 'three';
 import * as T from '../../core/track.js';
+import { MOVIL } from '../../core/device.js';
 
-const CH = 96; // m de circuito por trozo
+const CH = MOVIL ? 288 : 96; // m de circuito por trozo (solo lo que se dibuja; en el movil cuesta mas cada llamada que los triangulos de sobra)
 const _a = {}, V = () => new THREE.Vector3();
 const e1 = V(), e2 = V(), nn = V();
 

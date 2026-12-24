@@ -1,6 +1,9 @@
 // Interfaz: cartel de serie B + pegatina de surf. Solo lee ctx.game y llama a sus métodos.
 import { gamepad } from '../core/input.js';
+import { MOVIL } from '../core/device.js';
 import { CSS } from './css.js';
+import { CSS_MOVIL } from './cssMovil.js';
+import { createTouch, fullscreen } from './touch.js';
 import { loadFont } from './font.js';
 import { installTextures } from './textures.js';
 import { curtainSvg, sharkSvg } from './logo.js';
@@ -12,15 +15,17 @@ import { t as tr } from '../core/i18n.js';
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 
 export async function createUi(ctx) {
-  const { events } = ctx, style = document.createElement('style'); style.textContent = CSS; document.head.append(style);
+  const { events } = ctx, style = document.createElement('style'); style.textContent = CSS + CSS_MOVIL; document.head.append(style);
   const root = el('<div id="ui"></div>'), layer = el('<div></div>'), curtain = el(`<div class="cortina">${curtainSvg()}<svg class="fondo" viewBox="-260 -20 520 560" aria-hidden="true">${sharkSvg(true)}</svg><p><b class="m"></b><span></span></p></div>`);
   document.getElementById('ui')?.remove(); await loadFont(); installTextures(root);
   const hud = createHud(ctx, root); root.append(layer, curtain); document.body.append(root);
+  const touch = createTouch(ctx, root, root.querySelector('.hud')), turn = el(`<div class="gira"><svg viewBox="0 0 100 100" aria-hidden="true"><g><path d="M29 6 70 3 73 95 31 97Z" fill="#0b2f36"/><path d="M34 14 66 12 68 84 36 86Z" fill="#f3e3c3"/><path d="M40 78C42 60 48 46 62 40 57 52 57 66 62 78Z" fill="#c4161c"/></g></svg><b class="m"></b><span></span></div>`);
+  root.append(turn); turn.addEventListener('click', fullscreen);
   const nav = new Nav(events), G = () => ctx.game, busy = () => covered || !!G()?.loading; // con la marea subiendo no se toca nada
   for (const t of ['click', 'pointerdown', 'pointermove']) layer.addEventListener(t, (e) => { if (busy()) { e.stopPropagation(); e.preventDefault(); } }, true);
   let screen = null, name = '', shown = null, stamp = 0, covered = false, padT = 0, padDir = '';
 
-  const screens = createScreens(ctx, nav, open);
+  const view = { get compact() { return root.classList.contains('compacto'); } }, screens = createScreens(ctx, nav, open, view);
   /** open('garaje') y open('menu') pasan por los estados del juego; el resto son subpantallas. */
   function open(to, from) {
     if (to === 'garaje' && G().state !== 'garage') { G().toGarage(); return; }
@@ -42,7 +47,10 @@ export async function createUi(ctx) {
     else if (ctx.camera) { ctx.camera.filmOffset = s === 'garage' ? -3.4 : 0; ctx.camera.updateProjectionMatrix(); }
   }
   events.on('game:state', sync);
-  events.on('lang', () => { if (!screen) return; const row = nav.i; render(name, cameFrom); screen.classList.remove('entra'); nav.focus(row, true); }); // la misma pantalla, en la otra lengua y sin volver a entrar
+  const again = () => { if (!screen || name === 'resultados') return; const row = nav.i; render(name, cameFrom); screen.classList.remove('entra'); nav.focus(row, true); }; // la misma pantalla sin volver a entrar
+  const signs = () => { turn.querySelector('b').textContent = tr('tactil.gira'); turn.querySelector('span').textContent = tr('tactil.giraSub'); }; signs();
+  events.on('lang', () => { signs(); again(); }); events.on('ui:tactil', () => { hud.refit(); if (name === 'controles') again(); });
+  layer.addEventListener('click', (e) => { if (!e.target.closest('a')) fullscreen(); }, true); // el navegador solo la concede desde un toque
 
   const fresh = () => performance.now() - stamp < 60; // el mismo toque que abre una pantalla no la maneja
   events.on('key', (c) => { if (!screen || busy() || fresh()) return; if (KEYS[c]) nav.dir(KEYS[c]); else if (c === 'Space') nav.pick(); });
@@ -55,21 +63,25 @@ export async function createUi(ctx) {
     const [x, y] = pad.axes, d = Math.abs(y) > 0.55 ? (y < 0 ? 'up' : 'down') : Math.abs(x) > 0.55 ? (x < 0 ? 'left' : 'right') : '';
     if (d !== padDir) { padDir = d; padT = 0.42; if (d) nav.dir(d); } else if (d && (padT -= dt) <= 0) { padT = 0.14; nav.dir(d); }
   }
-  let hudScale = 1;
+  let hudScale = 1, upright = false;
   function resize() {
-    const s = Math.min(innerWidth / 1600, innerHeight / 900); hudScale = G()?.save?.settings.hud ?? 1;
-    document.documentElement.style.fontSize = `${(10 * s).toFixed(3)}px`; root.querySelector('.hud').style.zoom = String(hudScale);
-    root.style.setProperty('--ancho', innerWidth / (10 * s)); hud.refit();
+    const W = innerWidth, H = innerHeight, small = MOVIL && Math.min(W, H) < 600, was = view.compact; // telefono: letra grande y menus propios
+    const s = small ? Math.min(W / 1000, H / 600) : Math.min(W / 1600, H / 900), wide = W / (10 * s); hudScale = G()?.save?.settings.hud ?? 1;
+    const z = MOVIL ? Math.min(hudScale * (small ? 0.78 : 1), wide / 128) : hudScale; // tope: que la vuelta no pise el reloj
+    document.documentElement.style.fontSize = `${(10 * s).toFixed(3)}px`; root.querySelector('.hud').style.zoom = String(z);
+    root.style.setProperty('--ancho', wide); root.style.setProperty('--z', String(z)); root.classList.toggle('compacto', small); root.classList.toggle('dedo', MOVIL && !small); hud.refit(); touch.resize();
+    if (was !== small) again();
+    turn.classList.toggle('ver', upright = MOVIL && H > W);
   }
   resize(); sync();
   return {
-    root, hud, open,
+    root, hud, open, touch,
     resize,
     update() {
-      const dt = ctx.time.realDt || 0; if (!G()) return; sync();
+      const dt = ctx.time.realDt || 0; if (!G()) return; if (upright && !G().ending) G().pause?.(true); sync(); // de pie no se puede conducir, tampoco si se giro mientras cargaba
       if ((G().save?.settings.hud ?? 1) !== hudScale) resize();
-      if (G().loading !== covered) { covered = G().loading; if (covered) { const tips = tr('cortina.consejos'); curtain.querySelector('b').textContent = tr('cortina.titulo'); curtain.querySelector('span').textContent = tips[(Math.random() * tips.length) | 0]; } curtain.className = covered ? 'cortina tapa' : 'cortina sale'; if (!covered) setTimeout(() => { if (!covered) curtain.className = 'cortina'; }, 700); }
-      stick(dt); if (!ctx.paused) hud.update(dt); screen?.tick?.(dt);
+      if (G().loading !== covered) { covered = G().loading; if (covered) { const tips = [...tr('cortina.consejos'), ...tr(ctx.input.tactil ? 'cortina.tactil' : 'cortina.teclado')]; curtain.querySelector('b').textContent = tr('cortina.titulo'); curtain.querySelector('span').textContent = tips[(Math.random() * tips.length) | 0]; } curtain.className = covered ? 'cortina tapa' : 'cortina sale'; if (!covered) setTimeout(() => { if (!covered) curtain.className = 'cortina'; }, 700); }
+      stick(dt); touch.update(dt); if (!ctx.paused) hud.update(dt); screen?.tick?.(dt);
     },
   };
 }

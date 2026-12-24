@@ -1,10 +1,11 @@
 // Reparto de la horda por el mapa: grupos en la arena, el paseo, los pasos de cebra, el pueblo, el puente y las rampas.
 import * as T from '../../core/track.js';
 import { rng } from '../../core/noise.js';
+import { MOVIL } from '../../core/device.js';
 import { groundY, pushOut } from './ground.js';
 
 const CROSS = [118, 262, 418, 560, 1868, 1990, 2130]; // respaldo si terrain no publica los suyos
-const MAX = 340; // la extincion total debe ser posible en una carrera
+const MAX = MOVIL ? 165 : 340; // la extincion total debe ser posible en una carrera
 const MIX = { // pesos por zona: turista, flotador, socorrista, pamela, surfista, heladero
   playa: [2, 4, 2.4, 2.4, 3, 1], paseo: [4, 1.2, 0.8, 3, 1, 2], pueblo: [4, 0.8, 0.5, 4, 0.6, 1.8], puente: [3, 1, 1, 2, 2, 0.5],
 };

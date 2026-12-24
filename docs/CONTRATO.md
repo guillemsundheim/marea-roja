@@ -72,7 +72,19 @@ Emite vehicles: `impact {car, otherCar?, kind: 'car'|'wall'|'rail'|'static'|'pro
 Emite zombies: `zombie:killed {car, position, velocity, kind, points}` · `zombie:hit`
 Emite props: `prop:broken {kind, position, velocity, car}` · `explosion {position, power, car}` (quien explota; vehicles, zombies y fx reaccionan)
 Emite game: `game:state {from, to}` · `race:countdown {n}` (3,2,1,0) · `race:lap {car, lap, time}` · `race:checkpoint {car, index, bonus}` · `race:end {result: 'vueltas'|'destruccion'|'exterminio'|'derrota', reason}` · `credits {amount, total, reason}` · `time {amount, reason}` · `announce {text, sub?, style: 'kill'|'crash'|'info'|'big'|'bad'}` · `pickup {car, type, position}`
-Entrada: `action:camera|recover|repair|horn|pause|confirm|mute|photo|map|up|down|left|right`.
+Entrada: `action:camera|recover|repair|horn|pause|confirm|mute|photo|map|up|down|left|right`. `ui:tactil (bool)`: se pasa a jugar con los dedos o se deja.
+
+## Móvil
+- `src/core/device.js` → `MOVIL`: teléfono o tableta (el puntero principal es el dedo). Se decide al cargar; `?movil=1` y `?movil=0` mandan. Solo se usa para lo que no puede cambiar en marcha (ficheros, calidades, tamaño de los menús).
+- `ctx.input.tactil`: ahora mismo se juega con los dedos. Manda lo último que se usó: tocar la pantalla enseña los mandos (también en un portátil táctil) y una tecla o el mando los esconden. Los textos que nombran teclas tienen su pareja: `cortina.teclado`/`cortina.tactil`, `aviso.saltadoSub`/`saltadoToca`.
+- `src/ui/touch.js` escribe en `ctx.input.touch` (se mezcla en `input.update()`) y emite las mismas `action:*` que el teclado. El mapa, la chapa, el gancho y el cartel de reparar solo cuentan con un toque limpio (corto y sin arrastrar): si el dedo se desliza es volante, porque ahí se apoya el pulgar y cuestan dinero. En iPhone y iPad (`APPLE`) no se pide pantalla completa.
+- `src/ui/cssMovil.js`: `#ui.tactil` recoloca el marcador para dejar libres las esquinas de los pulgares; `#ui.compacto` (teléfono) rehace los menús con 1rem = 1/60 del alto. De pie se pide girar la pantalla y la carrera se pausa.
+- Pruebas: `tools/shot.py --movil 2.6 --size 844x390` con `touch:`, `lift:`, `tap:` y `size:`. No sustituye a un teléfono de verdad: ni Safari, ni la pantalla completa, ni el rendimiento.
+- Calidad `'movil'`, por debajo de `'baja'`: solo existe con `MOVIL` (en escritorio `ctx.render.qualities` no la ofrece) y es la que sale si no hay `?q=` ni una guardada. Imagen de 1,2 MP como mucho, dibujada al 71 % y con resolución dinámica hasta el 39 %. Sin temporizador de GPU (iPhone) las subidas se hacen a prueba y se deshacen si cuestan fotogramas.
+- Ficheros ligeros: `ligero(url)` (`src/core/ligero.js`) lleva `x/a.webp` a `x/movil/a.webp`. Son copias a la mitad de `textures/terrain`, `textures/fx`, `models/props` y `models/zombies`; si falta una se usa la original. **Al cambiar una textura hay que rehacerlas**: `blender -b --factory-startup -P tools/blender/movil_texturas.py`. El suelo que se dibuja sale de `node src/world/terrain/bake_movil.mjs`, siempre después de `bake.mjs`; la física usa el suelo fino en todas partes.
+- Límites con `MOVIL`: 165 bañistas (el exterminio cuenta con `zombies.total`), 10 cuerpos blandos a la vez, un tercio de partículas y marcas, sombras hasta 36 m en una cascada, detalle y corte de los objetos mucho más cerca.
+- `render:restored` (lo emite render al recuperar el contexto WebGL): quien suelte los datos de una textura tras subirla, o la genere en la GPU, tiene que rehacerla aquí. Si tarda, `e.until(promesa)`: el aviso de «recuperando» no se quita hasta que acaben todas (10 s como mucho).
+- Presupuesto: ≤ 400 llamadas y ≤ 1,6 M triángulos con sombras, ≤ 300 MB de texturas, y el JS de un fotograma en menos de 33 ms con la CPU frenada a la cuarta parte.
 
 ## Presupuesto (total: 60 fps a 2560×1440 en una gama media-alta, calidad 'alta')
 Triángulos visibles ≤ 3,5 M; draw calls ≤ 900 en el pase principal; CPU de JS ≤ 6 ms/frame en total. Usa instancing, LOD por distancia y `frustumCulled` correcto; `castShadow` solo donde se note.

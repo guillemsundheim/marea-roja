@@ -1,5 +1,6 @@
 // Marcador en carrera. Solo lee ctx.game / ctx.vehicles / ctx.zombies y toca el DOM cuando algo cambia.
 import { gamepad } from '../core/input.js';
+import { MOVIL } from '../core/device.js';
 import { el } from './nav.js';
 import { svgIcon } from './icons.js';
 import { createDash, createBodywork } from './dials.js';
@@ -9,7 +10,7 @@ import { TYPE } from '../game/powerupTypes.js';
 import { RULES } from '../game/config.js';
 import { t as tr, num as n, dec, ordinal } from '../core/i18n.js';
 
-const GAP = 1 / 62, MAP_GAP = 1 / 40; // topes de redibujado de cuadro y minimapa; en fotogramas distintos cuando hay margen
+const GAP = MOVIL ? 1 / 30 : 1 / 62, MAP_GAP = MOVIL ? 1 / 20 : 1 / 40; // topes de redibujado de cuadro y minimapa; en fotogramas distintos cuando hay margen
 const RANK = { kill: 1, info: 2, crash: 2, bad: 4, big: 4 }, SIZE = { kill: 5.6, crash: 6.2, info: 5.2, big: 7.6, bad: 7 };
 
 export function createHud(ctx, root) {
@@ -60,7 +61,7 @@ export function createHud(ctx, root) {
   events.on('race:reset', rebuild); // coches nuevos: los marcadores de antes ya no valen
   function setReviving(v) {
     reviving = v; revive.classList.toggle('ver', v); if (!v) return;
-    queue = []; cur = null; grito.replaceChildren(); revC.textContent = n(ctx.game.revive.cost); revK.textContent = gamepad() ? 'X' : tr('tecla.retroceso');
+    queue = []; cur = null; grito.replaceChildren(); revC.textContent = n(ctx.game.revive.cost); revK.textContent = ctx.input.tactil ? tr('tactil.toca') : gamepad() ? 'X' : tr('tecla.retroceso');
   }
 
   return {
@@ -99,7 +100,7 @@ export function createHud(ctx, root) {
       // rival pegado detrás
       let best = null, bd = 32 * 32; const f = me.forward, p = me.position; for (const o of ctx.vehicles.list) { if (o === me || o.wrecked) continue; const dx = o.position.x - p.x, dz = o.position.z - p.z, d2 = dx * dx + dz * dz; if (d2 < bd && dx * f.x + dz * f.z < -2.2) { bd = d2; best = o; } }
       detras.classList.toggle('ver', !!best);
-      if (best) { const dx = best.position.x - p.x, dz = best.position.z - p.z, right = -dx * f.z + dz * f.x, back = -(dx * f.x + dz * f.z); detIn.style.left = `${Math.max(-26, Math.min(26, (right / Math.max(4, back)) * 26)).toFixed(1)}rem`; put(detT, `${best.name}  ${Math.round(Math.sqrt(bd))} m`); detIn.style.setProperty('--c', best.def?.color === '#15161a' ? '#b8b2a4' : best.def?.color ?? '#fff'); }
+      if (best) { const dx = best.position.x - p.x, dz = best.position.z - p.z, right = -dx * f.z + dz * f.x, back = -(dx * f.x + dz * f.z); detIn.style.left = `${Math.max(ctx.input.tactil ? -2 : -26, Math.min(ctx.input.tactil ? 15 : 26, (right / Math.max(4, back)) * 26)).toFixed(1)}rem`; put(detT, `${best.name}  ${Math.round(Math.sqrt(bd))} m`); detIn.style.setProperty('--c', best.def?.color === '#15161a' ? '#b8b2a4' : best.def?.color ?? '#fff'); }
     },
   };
 }

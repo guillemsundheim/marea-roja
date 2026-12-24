@@ -1,10 +1,11 @@
 // Ragdolls baratos (Verlet, 22 particulas) con desmembramiento, choque contra coches y accesorios como solidos rigidos.
 import * as THREE from 'three';
+import { MOVIL } from '../../core/device.js';
 import { B, NB, FULL } from './assets.js';
 import { writeBone } from './anim.js';
 import { pushOut } from './ground.js';
 
-export const ROWS = 48; const NP = 22, ITER = 6, ACTIVE = 24, H = 1 / 60; export const VUP = 15; // tope de subida (m/s): unos 11 m, que no se pierdan de vista
+export const ROWS = MOVIL ? 24 : 48; const NP = 22, ITER = MOVIL ? 4 : 6, ACTIVE = MOVIL ? 10 : 24, H = 1 / 60; export const VUP = 15; // tope de subida (m/s): unos 11 m, que no se pierdan de vista
 const [PEL, WL, WU, NK, HD, SL, EL, AL, SR, ER, AR, HL, KL, FL, HR, KR, FR, CN, CSL, CSR, CHL, CHR] = Array.from({ length: NP }, (_, i) => i);
 // particula -> [hueso que la lleva, articulacion, desplazamiento]
 const DEF = [[B.hips, 0], [B.hips, B.spine, 0.03], [B.chest, B.spine, -0.02], [B.chest, B.neck], [B.head, B.head, 0.15], [B.chest, B.uarmL], [B.uarmL, B.farmL], [B.farmL, B.handL], [B.chest, B.uarmR], [B.uarmR, B.farmR], [B.farmR, B.handR],

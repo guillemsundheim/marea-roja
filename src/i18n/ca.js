@@ -1,6 +1,7 @@
 // Textos en catalán (estándar central, ortografía IEC). Mismas claves que es.js; las bromas están adaptadas, no traducidas al pie de la letra.
 export default {
   carga: {
+    antiguo: 'Aquest navegador és massa antic per al joc. Actualitza el sistema o el navegador; a l\'iPhone cal iOS 16.4 o posterior.',
     inicio: 'Inflant flotadors', render: 'Encenent el sol', terrain: 'Estenent la sorra', ocean: 'Omplint el mar', props: 'Plantant palmeres', fx: 'Carregant la pólvora',
     vehicles: 'Esmolant para-xocs', zombies: 'Despertant banyistes', game: 'Subornant els jutges', camRig: 'Col·locant càmeres', ui: 'Pintant el marcador', audio: 'Afinant motors',
     gpu: 'Escalfant la GPU', fin: 'A jugar!', error: 'Error en arrencar: {error}',
@@ -18,15 +19,22 @@ export default {
     reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna <i>i</i>Tía Chelo <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho <i>i el</i>Padre Marejada <i>centenars de</i>banyistes <i>sense assegurança</i>',
   },
   cortina: { titulo: 'Puja la marea', consejos: [
-    'Retrocés repara el cotxe a canvi de crèdits.',
-    'Amb la R et treu la grua. També cobra.',
     'Un rival a l\'aigua val més que a la cuneta.',
     'Encadena cops i atropellaments: el multiplicador puja cada dos.',
     'Atropellar en ple vol dona més temps.',
-    'Maj deixa anar el nitro. Derrapar el recarrega.',
     'Si un rival acaba abans que tu, destrossa\'l i la meta torna a ser teva.',
     'Destrossa un rival i el seu cotxe apareixerà al teu garatge.',
     'Accelera just abans del zero i sortiràs amb el nitro ple.',
+  ],
+  teclado: [
+    'Retrocés repara el cotxe a canvi de crèdits.',
+    'Amb la R et treu la grua. També cobra.',
+    'Maj deixa anar el nitro. Derrapar el recarrega.',
+  ],
+  tactil: [
+    'Toca la silueta del teu cotxe i l\'arregles a canvi de crèdits.',
+    'El ganxo crida la grua. També cobra.',
+    'La flama deixa anar el nitro. Derrapar el recarrega.',
   ] },
   garaje: {
     velocidad: 'Velocitat', empuje: 'Empenta', agarre: 'Adherència', blindaje: 'Blindatge', peso: 'Pes',
@@ -87,7 +95,7 @@ export default {
   },
   ajustes: {
     titulo: 'Opcions', bajada: 'Es desen soles, com la sorra dins del banyador.', idioma: 'Idioma',
-    calidad: 'Qualitat', baja: 'Baixa', media: 'Mitjana', alta: 'Alta', ultra: 'Ultra',
+    calidad: 'Qualitat', movil: 'Mòbil', baja: 'Baixa', media: 'Mitjana', alta: 'Alta', ultra: 'Ultra',
     volumen: 'Volum', musica: 'Música', efectos: 'Efectes', giro: 'Gir del volant', marcador: 'Mida del marcador',
   },
   controles: {
@@ -97,6 +105,12 @@ export default {
   },
   tecla: {
     espacio: 'Espai', mayus: 'Maj', retroceso: 'Retrocés', stickIzq: 'Stick esq.', stickDer: 'Stick dret', atras: 'Enrere', menu: 'Menú',
+  },
+  tactil: {
+    bajada: 'El temps s\'acaba. Se\'n guanya atropellant, clavant cops i passant controls.', desliza: 'Llisca per girar', gas: 'Gas', freno: 'Fre', derrape: 'Derrapa', toca: 'Toca',
+    gira: 'Gira la pantalla', giraSub: 'Es condueix en horitzontal.',
+    girar: 'Girar: fes lliscar el polze', acelera: 'Accelerar', frena: 'Frenar i marxa enrere', nitro: 'Nitro (ja accelera sol)', derrapa: 'Derrapar', repara: 'Reparar (es paga)', camara: 'Càmera. Mantén: mirar enrere', mapa: 'Toca el mapa i el veus sencer',
+    truco: 'Sense aixecar el dit del gas, porta\'l a la flama o al derrapatge.', inicio: 'Per veure\'l a pantalla completa: Comparteix i Afegeix a la pantalla d\'inici.',
   },
   pausa: {
     titulo: 'Bandera<br>vermella', bajada: 'Cursa en pausa. Els zombis s\'esperen: tenen temps per donar i per vendre.',
@@ -117,7 +131,7 @@ export default {
   aviso: {
     tu: 'Tu', ganado: 'Has guanyat', perdido: 'Has perdut',
     ultima: 'Última volta', vuelta: 'Volta {n}', mejorVuelta: '{tiempo}, la teva millor volta',
-    atajo: 'Drecera', atajoSub: 'D\'acord, però aquest control no dona temps', saltado: 'T\'has saltat controls', saltadoSub: 'Torna a l\'últim o prem la R',
+    atajo: 'Drecera', atajoSub: 'D\'acord, però aquest control no dona temps', saltado: 'T\'has saltat controls', saltadoSub: 'Torna a l\'últim o prem la R', saltadoToca: 'Torna a l\'últim o toca el ganxo',
     tambien: '{piloto} també', tambienSub: 'Ja n\'han acabat {n}', termina: '{piloto} ha acabat', terminaSub: 'Destrossa-li el cotxe abans de la meta i guanyes',
     blanca: 'Sense un ral', blancaSub: 'El planxista no fia. Atropella algú', cinta: 'Nyap amb cinta', chapa: 'Planxa i pintura', chapaSub: '-{coste} crèdits. La pròxima sortirà més cara',
     resucitado: 'Ressuscitat', resucitadoSub: 'Com els banyistes, però amb assegurança', grua: 'Grua', gruaSub: '-{coste} crèdits', gruaGratis: 'Per aquest cop, de franc',

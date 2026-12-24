@@ -1,12 +1,15 @@
 // Malla del terreno: quadtree estatico (1 m junto a la pista, 64 m en el horizonte), cosido sin grietas y troceado.
-// Solo lo usa bake.mjs. Todos los trozos comparten una unica tabla de vertices.
+// Solo lo usan bake.mjs y bake_movil.mjs. Todos los trozos comparten una unica tabla de vertices.
 import * as T from '../../core/track.js';
 import { groundAt, masksAt } from './layout.js';
 
 const HALF = 4096, W = 8193;
-const target = (d) => (d < 27 ? 1 : d < 54 ? 2 : d < 104 ? 4 : d < 400 ? 8 : d < 950 ? 16 : d < 2300 ? 32 : 64);
+export const TARGET = (d) => (d < 27 ? 1 : d < 54 ? 2 : d < 104 ? 4 : d < 400 ? 8 : d < 950 ? 16 : d < 2300 ? 32 : 64);
 
-export function buildGround() {
+/** even: parte las celdas que tocan otra de menos de la mitad de lado (el cosido solo sabe salvar un nivel).
+ *  target(d, x, z, lado): lado maximo de la celda de centro (x, z) que queda a d metros de la pista; piece(s): lado del trozo para celdas de lado s. */
+const PIECE = (s) => (s <= 4 ? 160 : s <= 16 ? 512 : 2048);
+export function buildGround({ target = TARGET, piece = PIECE, even = false } = {}) {
   // --- hojas del quadtree
   const S = T.S, coarse = []; for (let i = 0; i < T.N; i += 12) coarse.push(S.x[i], S.z[i]);
   const p = {}, B = T.BOUNDS, leaves = [];
@@ -16,12 +19,23 @@ export function buildGround() {
   };
   const split = (x, z, size) => {
     const h = size / 2, d = Math.max(0, dist(x + h, z + h, size) - size * 0.7072);
-    if (size > 256 || size > target(d)) { split(x, z, h); split(x + h, z, h); split(x, z + h, h); split(x + h, z + h, h); return; }
+    if (size > 256 || size > target(d, x + h, z + h, size)) { split(x, z, h); split(x + h, z, h); split(x, z + h, h); split(x + h, z + h, h); return; }
     if (Math.hypot(x + h, z + h) > 3900) return;
     const off = z - T.coastZ(x + h); if (off > (Math.abs(x + h) > 860 ? 700 : 190)) return; // mar abierto: lo tapa el oceano
     leaves.push(x, z, size, d);
   };
   split(-HALF, -HALF, HALF * 2);
+  if (even) {
+    const cells = new Map(), id = (x, z, s) => `${s}|${x}|${z}`, todo = []; for (let i = 0; i < leaves.length; i += 4) { const c = leaves.slice(i, i + 4); cells.set(id(c[0], c[1], c[2]), c); todo.push(c); }
+    const over = (x, z, s) => { for (; s <= 256; s *= 2) { const c = cells.get(id(Math.floor(x / s) * s, Math.floor(z / s) * s, s)); if (c) return c; } };
+    while (todo.length) {
+      const [x, z, s] = todo.pop(); if (!cells.has(id(x, z, s))) continue;
+      for (const [a, b] of [[x - 0.25, z], [x + s + 0.25, z], [x, z - 0.25], [x, z + s + 0.25]]) for (let c; (c = over(a, b, s * 4));) {
+        const [cx, cz, cs, d] = c, h = cs / 2; cells.delete(id(cx, cz, cs)); for (const [u, v] of [[0, 0], [h, 0], [0, h], [h, h]]) { const k = [cx + u, cz + v, h, d]; cells.set(id(k[0], k[1], h), k); todo.push(k); }
+      }
+    }
+    leaves.length = 0; for (const c of cells.values()) leaves.push(...c);
+  }
 
   // --- vertices compartidos
   const map = new Map(), px = [], py = [], pz = [], mask = [], coast = [], flag = [], g = {}, m = [0, 0, 0, 0, 0];
@@ -48,7 +62,7 @@ export function buildGround() {
     c.idx.push(a, b, d);
   };
   for (let i = 0; i < nl; i++) {
-    const x = leaves[i * 4], z = leaves[i * 4 + 1], s = leaves[i * 4 + 2], ks = s <= 4 ? 160 : s <= 16 ? 512 : 2048;
+    const x = leaves[i * 4], z = leaves[i * 4 + 1], s = leaves[i * 4 + 2], ks = piece(s);
     const key = `${s <= 4 ? 0 : s <= 16 ? 1 : 2}|${Math.floor(x / ks)}|${Math.floor(z / ks)}`; let c = chunks.get(key); if (!c) chunks.set(key, (c = { idx: [], size: s }));
     const [a, b, d, e] = corner.subarray(i * 4, i * 4 + 4), h = s / 2; // a(x,z) b(x+s,z) d(x+s,z+s) e(x,z+s)
     const m0 = s > 1 ? has(x + h, z) : undefined, m1 = s > 1 ? has(x + s, z + h) : undefined, m2 = s > 1 ? has(x + h, z + s) : undefined, m3 = s > 1 ? has(x, z + h) : undefined;

@@ -1,9 +1,10 @@
 // Cielo de hora dorada: dispersion Rayleigh/Mie integrada + cumulos volumetricos + cirros, horneado al arrancar.
 import * as THREE from 'three';
+import { MOVIL } from '../core/device.js';
 import { FullPass } from './pass.js';
 import { LOOK, skyBakeGLSL, fitHorizon, v3 } from './atmosphere.js';
 
-export const SKY_SIZE = { baja: [4096, 1280], media: [4096, 1280], alta: [6144, 1664], ultra: [8192, 2048] };
+export const SKY_SIZE = { movil: [2560, 800], baja: [4096, 1280], media: [4096, 1280], alta: [6144, 1664], ultra: [8192, 2048] };
 /** direccion <-> uv del domo horneado: mas resolucion cerca del horizonte. v=0 -> 3 grados bajo el horizonte. */
 export const skyMapGLSL = /* glsl */`
 vec2 mrSkyUv(vec3 d){
@@ -135,7 +136,7 @@ export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm
   const HF = THREE.HalfFloatType, LIN = THREE.LinearFilter;
   const sky = new THREE.WebGLRenderTarget(SKY_W, SKY_H, { type: HF, depthBuffer: false, minFilter: LIN, magFilter: LIN });
   sky.texture.wrapS = THREE.RepeatWrapping; sky.texture.name = 'cielo';
-  const equi = new THREE.WebGLRenderTarget(2048, 1024, { type: HF, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: LIN });
+  const equi = new THREE.WebGLRenderTarget(MOVIL ? 1024 : 2048, MOVIL ? 512 : 1024, { type: HF, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: LIN });
   equi.texture.mapping = THREE.EquirectangularReflectionMapping; equi.texture.wrapS = THREE.RepeatWrapping; equi.texture.name = 'cielo.equirect';
   const out = { texture: sky.texture, equirect: equi.texture, env: null, horizon: null, avg: null, dome: null, bake };
   const ground = new THREE.Vector3(), W = 128; let envRT = null;
@@ -184,7 +185,7 @@ export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm
   const dome = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3, uniforms, depthWrite: false, depthFunc: THREE.LessEqualDepth, name: 'cielo',
     vertexShader: 'in vec3 position; uniform mat4 uInv; out vec3 vD; void main(){ vec4 a = uInv*vec4(position.xy, 1.0, 1.0); vD = a.xyz/a.w; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-    fragmentShader: /* glsl */`precision highp float; in vec3 vD; out vec4 o; uniform sampler2D tSky; uniform vec3 uSun, uSunC;
+    fragmentShader: /* glsl */`precision highp float; in vec3 vD; out vec4 o; uniform highp sampler2D tSky; uniform vec3 uSun, uSunC;
       ${skyMapGLSL}
       void main(){
         vec3 d = normalize(vD); vec2 uv = mrSkyUv(d);

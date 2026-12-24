@@ -1,5 +1,6 @@
 // Calzada, bordillos, pianos, cunetas, aceras, paseo con murete y rampas a la playa.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from '../../core/track.js';
 import { clamp, fbm, lerp, smoothstep } from '../../core/noise.js';
 import { L } from './textures.js';
@@ -28,6 +29,17 @@ export function buildRoad() {
     g.setAttribute('position', f(pos, 3)); g.setAttribute('normal', f(nor, 3)); g.setAttribute('aR', f(aR, 4)); g.setAttribute('aQ', f(aQ, 4)); g.setIndex(idx); g.computeBoundingSphere();
     out.push({ geometry: g, pos, idx });
   }
+  return out;
+}
+
+/** Calzada para el movil: una fila de cada dos (2 m; en la curva mas cerrada se separa 1-2 cm) y los trozos de cinco en cinco. Solo lo que se dibuja: la fisica usa pos e idx. */
+export function lightRoad(road) {
+  const K = 11, out = [];
+  for (const { geometry, pos } of road) {
+    const n = pos.length / 3 / K - 1, idx = []; for (let i = 0; i < n; i += 2) for (let j = 0; j < K - 1; j++) { const a = i * K + j, b = Math.min(n, i + 2) * K + j; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    geometry.setIndex(idx);
+  }
+  for (let i = 0; i < road.length; i += 5) { const g = mergeGeometries(road.slice(i, i + 5).map((r) => r.geometry)); g.computeBoundingSphere(); out.push(g); }
   return out;
 }
 

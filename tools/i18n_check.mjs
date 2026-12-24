@@ -5,9 +5,9 @@ import { CHARS } from '../src/ui/glyphs.js';
 import es from '../src/i18n/es.js';
 
 const langs = process.argv.length > 2 ? process.argv.slice(2) : ['en', 'ca', 'eu', 'gl'];
-const BODY = /^(rotulo|fallo|carga|pausa\.bajada|cortina\.consejos|ajustes\.bajada|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
-const MAX = [[/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
-  [/^controles\.(?!titulo|bajada)/, 23], [/^tecla\./, 11], [/^menu\.(?!seguro|reparto)/, 17], [/^bidon\.\w+\.nombre$/, 24], [/^frases\./, 42], [/^coche\.\w+\.nombre$/, 17], [/^aviso\.\w+Sub$/, 50], [/^cuenta\.(pagado|moroso)$/, 10], [/^hud\.ya$/, 12]];
+const BODY = /^(rotulo|fallo|carga|pausa\.bajada|cortina\.(consejos|teclado|tactil)|tactil\.(?!desliza|gas|freno|derrape|toca|gira$)|ajustes\.bajada|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
+const MAX = [[/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(movil|baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
+  [/^controles\.(?!titulo|bajada)/, 23], [/^tecla\./, 11], [/^tactil\.(gas|freno|derrape|toca)$/, 9], [/^tactil\.(girar|acelera|frena|nitro|derrapa|repara|camara|mapa)$/, 32], [/^menu\.(?!seguro|reparto)/, 17], [/^bidon\.\w+\.nombre$/, 24], [/^frases\./, 42], [/^coche\.\w+\.nombre$/, 17], [/^aviso\.\w+Sub$/, 50], [/^cuenta\.(pagado|moroso)$/, 10], [/^hud\.ya$/, 12]];
 const known = new Set(CHARS.flatMap((c) => [c, c.toLocaleLowerCase('es')]).concat(' '));
 const holes = (s) => (s.match(/\{\w+\}|<[^>]+>/g) ?? []).sort().join(' ');
 let bad = 0; const err = (...a) => { bad++; console.log('ERROR', ...a); }, warn = (...a) => console.log('largo', ...a);
@@ -48,6 +48,6 @@ for (const [tipo, k] of [['socorrista', 'camiseta'], ['heladero', 'helados']]) f
 
 // claves escritas tal cual en el código que no existan en es.js
 const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js') && !/i18n/.test(f)); let used = 0;
-for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|pausa|cuenta|hud|aviso|golpe|bidon|final|frases)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
+for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|tactil|pausa|cuenta|hud|aviso|golpe|bidon|final|frases)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
 for (const m of readFileSync('src/vehicle/carModel/livery.js', 'utf8').matchAll(/P\.sign\('\w+', '(\w+)'/g)) { used++; if (!es.rotulo[m[1]]) err('es', 'rotulo.' + m[1], 'se usa en livery.js y no existe'); }
 console.log(bad ? `${bad} errores` : `Correcto: ${langs.join(', ')} (${used} usos revisados)`); process.exit(bad ? 1 : 0);

@@ -1,7 +1,8 @@
 // Textos en español: el modelo. Si se añade una clave aquí, hay que añadirla en las demás lenguas (node tools/i18n_check.mjs).
 // {x} son huecos que rellena el juego. Las etiquetas <i> y <br> se respetan.
 export default {
-  carga: { // pantalla de carga, una línea por módulo
+  carga: {
+    antiguo: 'Este navegador es demasiado antiguo para el juego. Actualiza el sistema o el navegador; en el iPhone hace falta iOS 16.4 o posterior.', // pantalla de carga, una línea por módulo
     inicio: 'Inflando flotadores', render: 'Encendiendo el sol', terrain: 'Extendiendo la arena', ocean: 'Llenando el mar', props: 'Plantando palmeras', fx: 'Cargando la pólvora',
     vehicles: 'Afilando parachoques', zombies: 'Despertando bañistas', game: 'Sobornando a los jueces', camRig: 'Colocando cámaras', ui: 'Pintando el marcador', audio: 'Afinando motores',
     gpu: 'Calentando la GPU', fin: '¡A jugar!', error: 'Error al arrancar: {error}',
@@ -19,15 +20,22 @@ export default {
     reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna <i>y</i>Tía Chelo <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
   cortina: { titulo: 'Sube la marea', consejos: [
-    'Retroceso repara el coche a cambio de créditos.',
-    'Con R te saca la grúa. También cobra.',
     'Un rival en el agua vale más que en la cuneta.',
     'Encadena golpes y atropellos: el multiplicador sube cada dos.',
     'Atropellar en pleno vuelo da más tiempo.',
-    'Mayús suelta el nitro. Derrapar lo recarga.',
     'Si un rival acaba antes que tú, destrózalo y la meta vuelve a ser tuya.',
     'Destroza a un rival y su coche aparecerá en tu garaje.',
     'Acelera justo antes del cero y saldrás con el nitro lleno.',
+  ], // los que nombran teclas, aparte: con el dedo salen los de tactil
+  teclado: [
+    'Retroceso repara el coche a cambio de créditos.',
+    'Con R te saca la grúa. También cobra.',
+    'Mayús suelta el nitro. Derrapar lo recarga.',
+  ],
+  tactil: [
+    'Toca la silueta de tu coche y lo arreglas a cambio de créditos.',
+    'El gancho llama a la grúa. También cobra.',
+    'La llama suelta el nitro. Derrapar lo recarga.',
   ] },
   garaje: {
     velocidad: 'Velocidad', empuje: 'Empuje', agarre: 'Agarre', blindaje: 'Blindaje', peso: 'Peso',
@@ -88,7 +96,7 @@ export default {
   },
   ajustes: {
     titulo: 'Ajustes', bajada: 'Se guardan solos, como la arena en el bañador.', idioma: 'Idioma',
-    calidad: 'Calidad', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra',
+    calidad: 'Calidad', movil: 'Móvil', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra',
     volumen: 'Volumen', musica: 'Música', efectos: 'Efectos', giro: 'Giro del volante', marcador: 'Tamaño marcador',
   },
   controles: {
@@ -98,6 +106,12 @@ export default {
   },
   tecla: { // rótulos cortos de teclas y botones del mando
     espacio: 'Espacio', mayus: 'Mayús', retroceso: 'Retroceso', stickIzq: 'Stick izq.', stickDer: 'Stick der.', atras: 'Atrás', menu: 'Menú',
+  },
+  tactil: { // mandos en pantalla (movil). gas, freno, derrape y toca van dentro de los botones
+    bajada: 'El tiempo se acaba. Se gana atropellando, golpeando y pasando controles.', desliza: 'Desliza para girar', gas: 'Gas', freno: 'Freno', derrape: 'Derrape', toca: 'Toca',
+    gira: 'Gira la pantalla', giraSub: 'Se conduce en horizontal.',
+    girar: 'Girar: desliza el pulgar', acelera: 'Acelerar', frena: 'Frenar y marcha atrás', nitro: 'Nitro (ya acelera solo)', derrapa: 'Derrapar', repara: 'Reparar (cuesta)', camara: 'Cámara. Mantén: mirar atrás', mapa: 'Toca el mapa y lo ves entero',
+    truco: 'Sin levantar el dedo del gas, llévalo a la llama o al derrape.', inicio: 'Para verlo a pantalla completa: Compartir y Añadir a pantalla de inicio.',
   },
   pausa: {
     titulo: 'Bandera<br>roja', bajada: 'Carrera en pausa. Los zombis esperan, que tienen tiempo.',
@@ -118,7 +132,7 @@ export default {
   aviso: { // rótulos grandes (cortos) y su línea de debajo ("...Sub")
     tu: 'Tú', ganado: 'Has ganado', perdido: 'Has perdido',
     ultima: 'Última vuelta', vuelta: 'Vuelta {n}', mejorVuelta: '{tiempo}, tu mejor vuelta',
-    atajo: 'Atajo', atajoSub: 'Vale, pero ese control no da tiempo', saltado: 'Te has saltado controles', saltadoSub: 'Vuelve al último o pulsa R',
+    atajo: 'Atajo', atajoSub: 'Vale, pero ese control no da tiempo', saltado: 'Te has saltado controles', saltadoSub: 'Vuelve al último o pulsa R', saltadoToca: 'Vuelve al último o toca el gancho',
     tambien: '{piloto} también', tambienSub: 'Han terminado {n}', termina: '{piloto} ha terminado', terminaSub: 'Destroza su coche antes de tu meta y ganas tú',
     blanca: 'Sin blanca', blancaSub: 'El chapista no fía. Atropella a alguien', cinta: 'Apaño con cinta', chapa: 'Chapa y pintura', chapaSub: '-{coste} créditos. La próxima saldrá más cara',
     resucitado: 'Resucitado', resucitadoSub: 'Como los bañistas, pero con seguro', grua: 'Grúa', gruaSub: '-{coste} créditos', gruaGratis: 'Por esta vez, gratis',

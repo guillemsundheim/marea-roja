@@ -11,6 +11,7 @@
 //     vec3 fondo   = texture2D(tOpaque, uv + refraccion).rgb;   // HDR lineal, con niebla ya aplicada
 //   Ojo: tOpaque.a no es opacidad (guarda la fraccion de luz ambiente). La copia es valida solo durante los transparentes.
 import { t } from '../core/i18n.js';
+import { MOVIL } from '../core/device.js';
 import * as THREE from 'three';
 import * as track from '../core/track.js';
 import { LOOK, sunTransmittance, fogGLSL, localLightGLSL } from './atmosphere.js';
@@ -86,7 +87,7 @@ export async function createRender(ctx) {
     next = null; quality = name; Q = QUALITIES[name];
     sun.shadow.bias = Q.shadowTaps; sun.shadow.intensity = Q.pcss ? 1 : 0; // campos reutilizados: los leen los chunks
     sun.shadow.setCascades(Q.splits, Q.minRadius);
-    if (sun.shadow.mapSize.x !== Q.shadow || !sun.shadow.map) sun.shadow.setSize(Q.shadow); post.use(Q); dyn.setRange(Q); applySize();
+    const side = Math.min(Q.shadow, Math.floor(renderer.capabilities.maxTextureSize / sun.shadow.rows)); if (!sun.shadow.fits(side)) sun.shadow.setSize(side); post.use(Q); dyn.setRange(Q); applySize();
   }
   applyQuality(quality);
   /** Cambio en marcha: sigue dibujando con la calidad vieja hasta que los pases nuevos estan compilados. */
@@ -188,7 +189,13 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     warm.objects([scene], spare, scene, post.A); warm.shadows(scene, spare, post.A); await warm.done(); ready = true; warm.lights(scene);
     // un fotograma sin descartes: sube texturas y geometria
     const touched = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o.frustumCulled) { o.frustumCulled = false; touched.push(o); } });
-    sun.shadow.forceAll = true; render(1 / 60);
+    sun.shadow.forceAll = true;
+    if (MOVIL) { // por tandas: subirlo todo en un solo fotograma puede pasarse del tiempo que el telefono deja a la GPU
+      const all = []; scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && o !== cut && o.layers.mask === 1) all.push(o); });
+      for (const o of all) o.layers.mask = 0;
+      for (let i = 0; i < all.length; i += 60) { const lot = all.slice(i, i + 60); for (const o of lot) o.layers.mask = 1; sun.shadow.forceAll = true; render(1 / 60); for (const o of lot) o.layers.mask = 0; await new Promise((r) => setTimeout(r)); }
+      for (const o of all) o.layers.mask = 1;
+    } else render(1 / 60);
     for (const o of touched) o.frustumCulled = true;
     post.reset = true; sun.shadow.forceAll = true;
     renderer.setRenderTarget(null);
@@ -201,7 +208,7 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     if (!notice) { notice = document.createElement('div'); notice.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;background:rgba(9,36,42,.88);color:#f4e9cf;font:600 22px system-ui,sans-serif;text-align:center'; document.body.append(notice); }
     notice.innerHTML = html;
   }
-  const giveUp = () => { say(null); renderer.domElement.dispatchEvent(Object.assign(new Event('webglcontextlost'), { giveUp: true, statusMessage: 'contexto perdido' })); };
+  const giveUp = () => { if (!lost) return; say(null); renderer.domElement.dispatchEvent(Object.assign(new Event('webglcontextlost'), { giveUp: true, statusMessage: 'contexto perdido' })); };
   renderer.domElement.addEventListener('webglcontextlost', (e) => {
     if (e.giveUp) return; // ya no se espera: que main.js ofrezca recargar
     e.preventDefault(); e.stopImmediatePropagation(); // sin preventDefault el navegador no lo devuelve
@@ -209,15 +216,20 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     if (['race', 'countdown'].includes(ctx.game?.state)) ctx.game.pause?.(true);
     say(t('fallo.recuperando'));
     slow = setTimeout(giveUp, 15000);
+    if (MOVIL) wait();
   });
+  // El telefono quita el contexto al pasar a otra aplicacion y no lo devuelve hasta volver: ese rato no cuenta
+  const wait = () => { clearTimeout(slow); if (lost && !document.hidden) slow = setTimeout(giveUp, 15000); };
+  if (MOVIL) document.addEventListener('visibilitychange', wait);
   renderer.domElement.addEventListener('webglcontextrestored', async () => { // three ya ha rehecho su estado (escucha antes)
     clearTimeout(slow);
     try {
       hookShadowMap(renderer, sun.shadow); sun.shadow.forceAll = true; dyn.restore();
       await sky.bake(); scene.environment = sky.env; post.bake(); renderer.setRenderTarget(null);
-      ctx.events?.emit?.('render:restored', {}); // quien hornee texturas en la GPU las repite aqui
+      const tasks = []; ctx.events?.emit?.('render:restored', { until: (p) => tasks.push(p) }); // quien hornee texturas en la GPU las repite aqui; si tarda, deja su promesa
+      if (tasks.length) await Promise.race([Promise.allSettled(tasks), new Promise((r) => setTimeout(r, 10000))]); // que no se vuelva a una carretera negra
     } catch (err) { console.error('[render] no se pudo recuperar el contexto:', err); giveUp(); return; }
-    lost = false; say(null);
+    clearTimeout(slow); lost = false; say(null); // otra vez: wait() pudo volver a armarlo mientras se horneaba el cielo
   });
   return api;
 }

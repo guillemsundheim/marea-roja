@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { loadGLB } from '../../core/glb.js';
 import { getLang } from '../../core/i18n.js';
+import { MOVIL } from '../../core/device.js';
+import { ligero } from '../../core/ligero.js';
 
 // Vite solo sirve en la raiz los ficheros de public/ que existian al arrancar; en desarrollo se piden por su ruta real
 const BASE = import.meta.env?.DEV ? 'public/models/props/' : 'models/props/';
@@ -14,34 +16,42 @@ export const TILE = [2.5, 3, 2.5, 1, 1, 1.2, 1, 1.2, 1, 1.7, 0.5, 1, 0.5, 1, 1, 
 const METAL = new Array(32).fill(0); METAL[LAYER.steel] = 0.75; METAL[LAYER.burnt] = 0.25;
 
 /** Imagen decodificada fuera del hilo principal. */
-const bitmap = async (file, opts) => { const r = await fetch(BASE + file); if (!r.ok) throw new Error('No carga ' + file); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...opts }); };
+const bitmap = async (file, opts) => { let r = await fetch(ligero(BASE + file)); if (MOVIL && !r.ok) r = await fetch(BASE + file); if (!r.ok) throw new Error('No carga ' + file); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...opts }); };
 
-/** Trocea dos hojas 4x4 de 512 px en 32 capas seguidas (fila 0 = abajo). Autonoma: se ejecuta tal cual dentro de un worker. */
-async function slice(urls) {
-  const N = 512, data = new Uint8Array(N * N * 4 * 32), dst = new Uint32Array(data.buffer), c = new OffscreenCanvas(2048, 2048), g = c.getContext('2d', { willReadFrequently: true });
+/** Lado de cada capa y del resto de laminas. */
+const LAYER_PX = MOVIL ? 256 : 512, SHEET_PX = MOVIL ? 1024 : 2048;
+/** Trocea dos hojas 4x4 de N px en 32 capas seguidas (fila 0 = abajo). Autonoma: se ejecuta tal cual dentro de un worker. */
+async function slice([urls, N]) {
+  const M = N * 4, data = new Uint8Array(N * N * 4 * 32), dst = new Uint32Array(data.buffer), c = new OffscreenCanvas(M, M), g = c.getContext('2d', { willReadFrequently: true });
   for (let k = 0; k < 2; k++) {
-    const r = await fetch(urls[k]); if (!r.ok) throw new Error('No carga ' + urls[k]);
+    const good = (r) => r.ok && !/html/.test(r.headers.get('content-type') ?? ''); // hay webs que ante un fichero que falta devuelven su portada
+    let r = await fetch(urls[k]); if (!good(r) && urls[k + 2]) r = await fetch(urls[k + 2]); if (!good(r)) throw new Error('No carga ' + urls[k]);
     const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-    g.setTransform(1, 0, 0, -1, 0, 2048); g.drawImage(im, 0, 0); im.close(); // volteada: la capa j esta en la fila j/4 desde abajo
-    const src = new Uint32Array(g.getImageData(0, 0, 2048, 2048).data.buffer);
-    for (let j = 0; j < 16; j++) { const x0 = (j % 4) * N, y0 = (j >> 2) * N, o = (k * 16 + j) * N * N; for (let y = 0; y < N; y++) dst.set(src.subarray((y0 + y) * 2048 + x0, (y0 + y) * 2048 + x0 + N), o + y * N); }
+    g.setTransform(1, 0, 0, -1, 0, M); g.drawImage(im, 0, 0, M, M); im.close(); // volteada: la capa j esta en la fila j/4 desde abajo
+    const src = new Uint32Array(g.getImageData(0, 0, M, M).data.buffer);
+    for (let j = 0; j < 16; j++) { const x0 = (j % 4) * N, y0 = (j >> 2) * N, o = (k * 16 + j) * N * N; for (let y = 0; y < N; y++) dst.set(src.subarray((y0 + y) * M + x0, (y0 + y) * M + x0 + N), o + y * N); }
   }
   return data;
 }
 /** Igual, en un hilo aparte; si el navegador no deja crear el worker, en este. */
-function sliceAsync(urls) {
+function sliceAsync(job) {
   return new Promise((ok, ko) => {
-    let w; const here = () => slice(urls).then(ok, ko);
+    let w; const here = () => slice(job).then(ok, ko);
     try {
-      const url = URL.createObjectURL(new Blob([`${slice}\nonmessage = (e) => slice(e.data).then((d) => postMessage(d, [d.buffer]), () => postMessage(null));`], { type: 'text/javascript' }));
-      w = new Worker(url); w.onmessage = (e) => { w.terminate(); URL.revokeObjectURL(url); e.data ? ok(e.data) : here(); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(urls);
+      const url = URL.createObjectURL(new Blob([`const slice = ${slice};\nonmessage = (e) => slice(e.data).then((d) => postMessage(d, [d.buffer]), () => postMessage(null));`], { type: 'text/javascript' }));
+      w = new Worker(url); w.onmessage = (e) => { w.terminate(); URL.revokeObjectURL(url); e.data ? ok(e.data) : here(); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(job);
     } catch { here(); }
   });
 }
 async function arrayTexture(name, srgb, aniso) {
-  const data = await sliceAsync([0, 1].map((k) => new URL(`${BASE}${name}${k}.webp`, document.baseURI).href)), t = new THREE.DataArrayTexture(data, 512, 512, 32);
+  const url = (k) => `${BASE}${name}${k}.webp`, abs = (u) => new URL(u, document.baseURI).href, job = [[ligero(url(0)), ligero(url(1)), ...(MOVIL ? [url(0), url(1)] : [])].map(abs), LAYER_PX];
+  const data = await sliceAsync(job), t = new THREE.DataArrayTexture(data, LAYER_PX, LAYER_PX, 32);
   t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true;
+  if (MOVIL) { // ya en la GPU no hace falta la copia; si se pierde el contexto se trocea otra vez
+    const free = () => { t.image.data = null; t.onUpdate = null; }; t.onUpdate = free;
+    t.userData.reload = async () => { t.image.data = await sliceAsync(job); t.onUpdate = free; t.needsUpdate = true; };
+  }
   return t;
 }
 async function texture(file, srgb, aniso) {
@@ -109,6 +119,7 @@ export async function loadAssets(ctx) {
     arrayTexture('mat_a', true, aniso), arrayTexture('mat_b', false, aniso), texture('fol_c.webp', true, aniso), texture('fol_a.webp', false, aniso), texture(signBitmap('signs'), true, aniso), texture(signBitmap('deco'), true, aniso),
     ...groups.map((g) => loadGLB(BASE + g + '.glb').catch((e) => { console.error('[props]', g, e); return null; })),
   ]);
+  if (MOVIL) ctx.events?.on('render:restored', (ev) => ev.until(Promise.all([matA, matB].map((t) => t.userData.reload())).catch((e) => console.error('[props] sin materiales tras recuperar el contexto:', e))));
   const uniforms = { uPTime: { value: 0 }, uWind: { value: new THREE.Vector2(-0.75, -0.65) }, uMatA: { value: matA }, uMatB: { value: matB }, uMetal: { value: METAL }, uLamp: { value: 1 }, uCrowd: { value: 0.3 }, uDeco: { value: deco } };
   const share = (sh) => Object.assign(sh.uniforms, uniforms);
 
@@ -146,7 +157,7 @@ export async function loadAssets(ctx) {
     sh.fragmentShader = inject(sh.fragmentShader, [['#include <common>', '#include <common>\n' + FRAG_PARS],
       ['#include <color_fragment>', 'diffuseColor.rgb *= vCol.rgb * vTint.rgb;'],
       ['#include <alphamap_fragment>', `
-        { vec2 tx = vAlphaMapUv * 2048.0; float mip = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
+        { vec2 tx = vAlphaMapUv * ${SHEET_PX.toFixed(1)}; float mip = max(0.0, 0.5 * log2(max(dot(dFdx(tx), dFdx(tx)), dot(dFdy(tx), dFdy(tx)))));
           diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv).g * (1.0 + mip * 0.12); }`], // conserva la cobertura al alejarse
       ['#include <normal_fragment_begin>', 'float faceDirection = gl_FrontFacing ? 1.0 : -1.0;\nvec3 normal = normalize(vNormal);\n{ vec3 vd = normalize(vViewPosition); float nv = dot(normal, vd); if (nv < 0.3) normal = normalize(normal + vd * (0.3 - nv)); }\nvec3 nonPerturbedNormal = normal;'], // normales curvadas: iguales por las dos caras
       ['#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
@@ -211,7 +222,7 @@ export async function loadAssets(ctx) {
         return max(g.r, max(g.g, g.b)) > 0.03 ? g : c * (1.0 + q.z * 0.10); // el fondo del expositor es casi negro: hace de recorte
       }`],
       ['#include <color_fragment>', `#include <color_fragment>
-        float wSeed = floor(vTint.a * 64.0), wShop = step(0.5, vDat.x) * step(vDat.x, 1.5), wCell = mod(wSeed, 12.0), wShut = wShop * step(8.5, wCell), wLod = log2(max(1.0, 150.0 * max(length(dFdx(vLoc.xy)), length(dFdy(vLoc.xy)))));
+        float wSeed = floor(vTint.a * 64.0), wShop = step(0.5, vDat.x) * step(vDat.x, 1.5), wCell = mod(wSeed, 12.0), wShut = wShop * step(8.5, wCell), wLod = log2(max(1.0, ${(150 * SHEET_PX / 2048).toFixed(1)} * max(length(dFdx(vLoc.xy)), length(dFdy(vLoc.xy)))));
         if (wShut > 0.5) diffuseColor.rgb = pDeco(wCell, vPUv, 0.004, 0.662, wLod);`],
       ['#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.78, wShut);'],
       ['#include <emissivemap_fragment>', `

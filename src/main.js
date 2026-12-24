@@ -6,6 +6,7 @@ import { createInput } from './core/input.js';
 import * as track from './core/track.js';
 import { preload } from './core/preload.js';
 import { showCrash } from './core/crash.js';
+import { MOVIL } from './core/device.js';
 import { t } from './core/i18n.js';
 
 const params = new URLSearchParams(location.search);
@@ -43,6 +44,7 @@ ctx.input = createInput(ctx);
 const status = (text, f) => { ctx.loading = { text, f }; ctx.events.emit('loading', ctx.loading); globalThis.__setLoading?.(text, f); };
 
 async function boot() {
+  if (typeof DecompressionStream === 'undefined' || typeof OffscreenCanvas === 'undefined') { globalThis.__setLoading?.(t('carga.antiguo'), 1, true); return; } // iPhone sin pasar a iOS 16.4
   status(t('carga.inicio'), 0);
   // El codigo y los ficheros grandes se piden ya, mientras la CPU prepara la fisica
   const active = MODULES.filter(([n]) => !only || only.includes(n));
@@ -101,6 +103,7 @@ async function boot() {
   let last = performance.now(), acc = 0;
   function frame(now) {
     requestAnimationFrame(frame); // lo primero: ninguna excepcion de mas abajo puede parar el bucle
+    if (MOVIL && now - last < 10) return; // pantallas de 120 Hz: a 60 el telefono se calienta la mitad
     const real = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
     const dt = ctx.paused || dead ? 0 : real * ctx.time.scale;
     ctx.time.dt = dt; ctx.time.realDt = real; ctx.time.t += dt; ctx.time.frame++;
@@ -131,7 +134,7 @@ async function boot() {
   addEventListener('blur', away);
   document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
   // ... y si se fue mientras cargaban los coches, la cuenta atras espera a que vuelva
-  ctx.events.on('game:state', ({ to, from }) => { if (to === 'countdown' && from !== 'paused') queueMicrotask(() => { if (!document.hasFocus()) away(); }); });
+  ctx.events.on('game:state', ({ to, from }) => { if (to === 'countdown' && from !== 'paused') queueMicrotask(() => { if (MOVIL ? document.hidden : !document.hasFocus()) away(); }); }); // en el movil el foco no es de fiar
   // render intenta primero recuperar la imagen y corta el evento; aqui solo llega si no puede (o si no esta render)
   ctx.renderer?.domElement.addEventListener('webglcontextlost', (e) => die('webgl', e.statusMessage || 'contexto perdido', t('fallo.gpu')));
   status(t('carga.fin'), 1);

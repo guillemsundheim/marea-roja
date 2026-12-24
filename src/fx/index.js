@@ -11,8 +11,12 @@ import { Emitters, BLOOD } from './emitters.js';
 import { VehicleDriver } from './driver.js';
 import { createAmbient } from './ambient.js';
 import { createGround } from './ground.js';
+import { MOVIL } from '../core/device.js';
 
-const QUALITY = { baja: 0.4, media: 0.7, alta: 1, ultra: 1.25 };
+/** Cabida de los sistemas: en el movil, un tercio (se reserva y se sube entera). */
+const cap = (n) => (MOVIL ? Math.ceil(n / 3) : n);
+
+const QUALITY = { movil: 0.28, baja: 0.4, media: 0.7, alta: 1, ultra: 1.25 };
 const ZERO = { x: 0, y: 0, z: 0 }, rnd = (a, b) => a + Math.random() * (b - a);
 const PROP_MAT = [ // clase de prop -> material de los restos
   [/umbrella|sombrilla|toldo|towel|toalla/i, 'cloth'], [/palm|planta|bush|seto|tree/i, 'plant'], [/lamp|farola|metal|barril|barrel|bin|papelera|sign|senal|rail|bike|moto|kiosk/i, 'metal'],
@@ -22,8 +26,8 @@ const BROKEN = { madera: 'wood', palmera: 'plant', farola: 'metal', arena: 'sand
 
 export async function createFx(ctx) {
   const shared = createShared(ctx), tex = createTextures(ctx), ground = createGround(ctx), root = new THREE.Group(); root.name = 'fx';
-  const vol = new VolumeSystem(ctx, shared, tex, 3072), streak = new StreakSystem(ctx, shared, 6144), chunk = new ChunkSystem(ctx, shared, 1536);
-  const decals = new DecalSystem(ctx, shared, ground, tex.decals, 320), ribbons = new RibbonSystem(ctx, shared, 7000), air = createAmbient(ctx, shared);
+  const vol = new VolumeSystem(ctx, shared, tex, cap(3072)), streak = new StreakSystem(ctx, shared, cap(6144)), chunk = new ChunkSystem(ctx, shared, cap(1536));
+  const decals = new DecalSystem(ctx, shared, ground, tex.decals, cap(320)), ribbons = new RibbonSystem(ctx, shared, cap(7000)), air = createAmbient(ctx, shared, cap(900));
   const em = new Emitters(ctx, vol, streak, chunk, decals, ground); em.fireLight = { x: 0, y: 0, z: 0, power: 0 };
   const driver = new VehicleDriver(ctx, em, ribbons, decals, ground);
   root.add(vol.mesh, streak.mesh, chunk.mesh, decals.mesh, ribbons.mesh, air);

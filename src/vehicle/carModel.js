@@ -7,11 +7,12 @@ import { carUniforms, paintMaterial, trimMaterial, lightMaterial, glassMaterial,
 import { shadowPiece, shadowProxy } from './carModel/shadow.js';
 import { headlightBeam } from './carModel/beam.js';
 import { warmCarPrograms } from './carModel/warm.js';
+import { MOVIL } from '../core/device.js';
 
 export { warmCarPrograms };
 // El modelo lejano es una sola malla de fabrica: refleja pintura, suciedad y hollin (mismos materiales), pero no abolladuras
 // ni piezas perdidas. Por eso un coche roto o quemado aguanta con el modelo completo hasta mas lejos.
-const LOD_DIST = 60, LOD_DIST_BROKEN = 130;
+const LOD_DIST = MOVIL ? 16 : 60, LOD_DIST_BROKEN = MOVIL ? 32 : 130;
 const templates = new Map();
 const DEFORM = /^(body|hood|trunk|door_|bumper_)/;
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from '../../core/track.js';
+import { MOVIL } from '../../core/device.js';
 import { GROUPS } from '../../core/groups.js';
 import { fbm, rng, smoothstep } from '../../core/noise.js';
 import { GUIDE, PORTAL_A, groundAt, tunnelDepth } from './layout.js';
@@ -48,7 +49,9 @@ export function sowRocks() {
 export function createRocks(ctx, root, material, phys, data) {
   const big = [11, 12, 13, 14].map((s) => [rockGeometry(s, LOD[1]), rockGeometry(s, LOD[0])]), small = [21, 22, 23].map((s) => [rockGeometry(s, 3)]), geos = [...big, ...small], R = ctx.RAPIER; // mismas semillas: misma silueta de lejos
   const hulls = geos.map(([geo]) => { const a = geo.attributes.position, o = []; for (let i = 0; i < a.count; i += Math.max(1, Math.floor(a.count / 42))) o.push(a.getX(i), a.getY(i), a.getZ(i)); return o; });
-  const field = new CellField(root, 'rocas', material, geos.map((lods, k) => ({ lods, far: k < 4 ? 1400 : 420 })), { size: 40, lod: 35, shadow: 110 }); field.sun.copy(ctx.sunDir);
+  // en el movil se dibujan con menos caras; los cascos de colision de arriba salen de las de siempre
+  const drawn = MOVIL ? [...[11, 12, 13, 14].map((s) => [rockGeometry(s, 4), rockGeometry(s, 1)]), ...[21, 22, 23].map((s) => [rockGeometry(s, 2), rockGeometry(s, 1)])] : geos;
+  const field = new CellField(root, 'rocas', material, drawn.map((lods, k) => ({ lods, far: k < 4 ? (MOVIL ? 900 : 1400) : MOVIL ? 160 : 420 })), { size: 40, lod: MOVIL ? 14 : 35, shadow: MOVIL ? 25 : 110 }); field.sun.copy(ctx.sunDir);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   for (let i = 0; i < data.length; i += 12) {
     const k = data[i]; pos.set(data[i + 1], data[i + 2], data[i + 3]).multiplyScalar(0.01); q.set(data[i + 4], data[i + 5], data[i + 6], data[i + 7]).normalize(); scl.set(data[i + 8], data[i + 9], data[i + 10]).multiplyScalar(0.01);

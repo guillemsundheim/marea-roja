@@ -7,6 +7,7 @@ import { createRipples } from './ocean/ripples.js';
 import { createLife } from './ocean/life.js';
 import { bakeObstacles } from './ocean/obstacles.js';
 import { smoothstep, lerp, clamp } from '../core/noise.js';
+import { MOVIL } from '../core/device.js';
 
 export async function createOcean(ctx) {
   const T0 = performance.now(), shore = bakeShore(ctx.track), T1 = performance.now();
@@ -31,9 +32,10 @@ export async function createOcean(ctx) {
     }
     return y;
   }
+  if (MOVIL) ctx.events.on?.('render:restored', () => { baked.foam = null; }); // la espuma solo existia en la GPU: ensure() la hornea otra vez
   const ensure = () => {
     const r = ctx.renderer ?? ctx.render?.renderer; if (!r || baked.foam) return;
-    baked.foam = bakeFoam(r, 1024, 8); u.uFoam.value = baked.foam;
+    baked.foam = bakeFoam(r, MOVIL ? 512 : 1024, 8); u.uFoam.value = baked.foam;
   };
   ensure(); u.uShoreP.value = setTime(0, u.uWave.value);
   ctx.render?.registerObject?.(surf.group);

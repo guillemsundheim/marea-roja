@@ -18,17 +18,17 @@ export function createAudio(ctx, opts = {}) {
   async function start() {
     if (S.starting) return S.starting;
     return (S.starting = (async () => {
-      const ac = opts.ac ?? new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }); if (!opts.ac && ac.state !== 'running') ac.resume().catch(() => {});
+      const ac = opts.ac ?? new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }); S.ac = ac; if (!opts.ac && ac.state !== 'running') ac.resume().catch(() => {}); // ya a la vista: apoyar el dedo no cuenta como gesto, levantarlo si, y puede llegar antes que el worklet
       // desde su fichero; si el servidor no lo da bien, desde un blob (que algunas webs prohiben)
       await ac.audioWorklet.addModule(workletUrl).catch(async () => { const url = URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url); });
-      const mx = new Mixer(ac, bank); mx.muted = S.muted; mx.volume(user); S.ac = ac; S.music = new Music(ac, mx.musicLP, new Synth(SR)); S.mx = mx; onState(S.state);
+      const mx = new Mixer(ac, bank); mx.muted = S.muted; mx.volume(user); S.music = new Music(ac, mx.musicLP, new Synth(SR)); S.mx = mx; onState(S.state);
     })().catch((e) => console.error('[audio] no arranca:', e)));
   }
   if (!opts.ac) {
     const kinds = ['pointerdown', 'keydown', 'touchend'], go = () => { for (const k of kinds) removeEventListener(k, go, true); start(); }; for (const k of kinds) addEventListener(k, go, true);
     if (navigator.userActivation?.hasBeenActive) go();
-    document.addEventListener('visibilitychange', () => { if (!S.ac) return; if (document.hidden) S.ac.suspend(); else S.ac.resume(); });
-    for (const k of kinds) addEventListener(k, () => { if (S.ac?.state === 'suspended' && !document.hidden) S.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // moviles que vuelven de una llamada
+    document.addEventListener('visibilitychange', () => { if (!S.ac) return; (document.hidden ? S.ac.suspend() : S.ac.resume()).catch(() => {}); });
+    for (const k of [...kinds, 'pointerup', 'click']) addEventListener(k, () => { if (S.ac && S.ac.state !== 'running' && S.ac.state !== 'closed' && !document.hidden) S.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // moviles que vuelven de una llamada ('interrupted' en el iPhone)
   }
 
   const play = (n, o) => S.mx?.play(n, o), ui = (n, gain = 1, o) => play(n, { bus: 'ui', gain, jitter: 0, ...o }), me = (c) => !!c?.isPlayer, carOf = (c) => S.cars.get(c);

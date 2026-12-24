@@ -2,8 +2,9 @@
 // El canvas no guarda colores sino TINTAS (una por color puro), y el shader las resuelve: asi setPaint es gratis.
 import * as THREE from 'three';
 import { t as tr, original } from '../../core/i18n.js';
+import { MOVIL } from '../../core/device.js';
 
-const LEN = 5.9, SIZE = 2048, K = SIZE / LEN;
+const LEN = 5.9, SIZE = MOVIL ? 1024 : 2048, K = SIZE / LEN;
 /** Tintas: c2 = segundo color, dark = negro, light = blanco, x3/x4/x5 = colores extra de cada coche. */
 export const INK = { base: '#000', c2: '#f00', dark: '#0f0', light: '#00f', x3: '#f0f', x4: '#ff0', x5: '#0ff' };
 const F = 'Impact, Haettenschweiler, "Arial Narrow", "Arial Black", sans-serif';

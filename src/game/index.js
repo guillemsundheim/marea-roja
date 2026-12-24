@@ -162,7 +162,7 @@ export async function createGame(ctx) {
     events.emit('race:checkpoint', { car: v, index: i, bonus });
     if (me && i !== 0) game.addTime(bonus, 'control');
   }
-  const onMiss = (v) => { if (v.isPlayer) events.emit('announce', { text: t('aviso.saltado'), sub: t('aviso.saltadoSub'), style: 'bad' }); };
+  const onMiss = (v) => { if (v.isPlayer) events.emit('announce', { text: t('aviso.saltado'), sub: t(ctx.input.tactil ? 'aviso.saltadoToca' : 'aviso.saltadoSub'), style: 'bad' }); };
   function lapsDone(v) {
     if (v.isPlayer) { progress.sort(ctx.vehicles.list, standings); game.position = v.race.position; const first = !ctx.vehicles.list.some((o) => o !== v && o.race?.finished && !o.wrecked); finish(first ? 'vueltas' : 'derrota', first ? 'vueltas' : 'puesto'); }
     else if (!game.ending) {

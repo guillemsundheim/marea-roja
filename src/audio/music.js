@@ -5,15 +5,13 @@ const STEMS = ['drums', 'bass', 'rhythm', 'lead'];
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 export class Music {
-  /** old: reproductor anterior, si se reabre la salida: hereda las secciones ya compuestas y sigue por donde iba. */
-  constructor(ac, out, synth, old) { this.ac = ac; this.out = out; this.synth = synth; this.mode = null; this.deck = null; this.cache = { menu: [], race: [] }; this.index = { menu: 0, race: 0 }; this.busy = false; this.intensity = old?.intensity ?? .5; this.playing = null; this.keep = old?.mode ?? null; if (old) { this.cache = old.cache; this.index = old.index; } }
+  constructor(ac, out, synth) { this.ac = ac; this.out = out; this.synth = synth; this.mode = null; this.deck = null; this.cache = { menu: [], race: [] }; this.index = { menu: 0, race: 0 }; this.busy = false; this.intensity = .5; this.playing = null; }
   /** Cambia de tema con fundido. mode: 'menu' | 'race' | null. */
   set(mode, fade = .9) {
     if (mode === this.mode) return; const t = this.ac.currentTime, old = this.deck; this.mode = mode; this.deck = null;
     if (old) { old.gain.gain.cancelScheduledValues(t); old.gain.gain.setTargetAtTime(0, t, fade / 3); for (const s of old.src) try { s.stop(t + fade * 2); } catch {} if (this.ac.state === 'running') setTimeout(() => old.gain.disconnect(), fade * 2200); }
     if (!mode) return;
-    const same = mode === this.keep; this.keep = null;
-    if (mode === 'race' && !same && this.cache.race[0]?.spec.i !== 0) { this.cache.race.length = 0; this.index.race = 0; } // cada carrera empieza por la entrada
+    if (mode === 'race' && this.cache.race[0]?.spec.i !== 0) { this.cache.race.length = 0; this.index.race = 0; } // cada carrera empieza por la entrada
     const gain = this.ac.createGain(); gain.connect(this.out); const stems = {}; for (const k of STEMS) { stems[k] = this.ac.createGain(); stems[k].connect(gain); } this.deck = { gain, stems, next: 0, src: [] };
   }
   async want(mode) {

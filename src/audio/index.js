@@ -5,40 +5,30 @@ import workletUrl from './engine.worklet.js?url&no-inline';
 import { Bank, Mixer, Synth } from './mixer.js';
 import { Music } from './music.js';
 import { CarSound } from './cars.js';
-import { MOVIL } from '../core/device.js';
 
 const SR = 48000, rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const BROKEN = { madera: ['madera', .9], palmera: ['palmera', 1], farola: ['farola', 1], arena: ['arena', .8], sombrilla: ['lona', .8], hamaca: ['plastico', .8], cono: ['plastico', .7], barril: ['chapa_media', .6], otro: ['plastico', .8] };
 
 /** opts.ac: contexto propio (pruebas con OfflineAudioContext). */
 export function createAudio(ctx, opts = {}) {
-  const ev = ctx.events, bank = new Bank(SR), S = { ac: null, mx: null, music: null, cars: new Map(), amb: {}, state: ctx.game?.state ?? 'race', muted: false, heat: 0, tun: 0, shore: 0, zoneT: 0, groanT: 1, gullT: 3, hornT: 9, fire: null, starting: null, clock: 0, still: 0, tries: 0, bad: false };
+  const ev = ctx.events, bank = new Bank(SR), S = { ac: null, mx: null, music: null, cars: new Map(), amb: {}, state: ctx.game?.state ?? 'race', muted: false, heat: 0, tun: 0, shore: 0, zoneT: 0, groanT: 1, gullT: 3, hornT: 9, fire: null, starting: null };
   const user = { master: .8, music: .7, sfx: .9, ...(ctx.game?.save?.settings ? pick(ctx.game.save.settings) : {}) };
   function pick(s) { const o = {}; for (const k of ['master', 'music', 'sfx']) if (Number.isFinite(s[k])) o[k] = s[k]; return o; }
 
-  const start = () => S.starting ?? (S.starting = open());
-  async function open(again = false) {
-    try {
-      const ac = opts.ac ?? new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }); S.ac = ac; S.still = 0; S.bad = false; if (!opts.ac && ac.state !== 'running') ac.resume().catch(() => {}); // ya a la vista: apoyar el dedo no cuenta como gesto, levantarlo si, y puede llegar antes que el worklet
-      // desde su fichero; si el servidor no lo da bien, desde un blob (que algunas webs prohiben). Al reabrir, al reves: el blob no necesita red
-      const file = () => ac.audioWorklet.addModule(workletUrl), blob = async () => { const url = URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' })); try { await ac.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); } };
-      await (again ? blob().catch(file) : file().catch(blob)); if (S.ac !== ac) return;
-      const mx = new Mixer(ac, bank), old = S.music; mx.muted = S.muted; mx.volume(user); S.music = new Music(ac, mx.musicLP, old?.synth ?? new Synth(SR), old); S.mx = mx; if (old) S.music.set(old.mode, .4); else onState(S.state);
-    } catch (e) { S.bad = true; console.error('[audio] no arranca:', e); } // al volver o al tocar se intenta de nuevo
-  }
-  /** Tira la salida de sonido y abre otra. Los sonidos ya cocinados y la musica compuesta se conservan. */
-  function reopen() {
-    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.mx = null;
-    old?.close().catch(() => {}); S.bad = false; S.starting = open(true);
+  async function start() {
+    if (S.starting) return S.starting;
+    return (S.starting = (async () => {
+      const ac = opts.ac ?? new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }); S.ac = ac; if (!opts.ac && ac.state !== 'running') ac.resume().catch(() => {}); // ya a la vista: apoyar el dedo no cuenta como gesto, levantarlo si, y puede llegar antes que el worklet
+      // desde su fichero; si el servidor no lo da bien, desde un blob (que algunas webs prohiben)
+      await ac.audioWorklet.addModule(workletUrl).catch(async () => { const url = URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url); });
+      const mx = new Mixer(ac, bank); mx.muted = S.muted; mx.volume(user); S.music = new Music(ac, mx.musicLP, new Synth(SR)); S.mx = mx; onState(S.state);
+    })().catch((e) => console.error('[audio] no arranca:', e)));
   }
   if (!opts.ac) {
     const kinds = ['pointerdown', 'keydown', 'touchend'], go = () => { for (const k of kinds) removeEventListener(k, go, true); start(); }; for (const k of kinds) addEventListener(k, go, true);
     if (navigator.userActivation?.hasBeenActive) go();
-    // Al volver de otra aplicacion, el telefono puede dejar muda la salida vieja aunque diga 'running': en el movil se abre otra.
-    // La espera junta varios cambios seguidos en uno y deja que el sistema termine de traer la pagina.
-    let back = 0; const wake = () => { clearTimeout(back); if (!S.ac) return; if (document.hidden) return void S.ac.suspend().catch(() => {}); if (S.bad || (MOVIL && S.mx)) back = setTimeout(reopen, 250); else S.ac.resume().catch(() => {}); };
-    document.addEventListener('visibilitychange', wake); addEventListener('pageshow', (e) => { if (e.persisted) wake(); });
-    for (const k of [...kinds, 'pointerup', 'click']) addEventListener(k, () => { if (S.bad) reopen(); else if (S.ac && S.ac.state !== 'running' && S.ac.state !== 'closed' && !document.hidden) S.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // moviles que vuelven de una llamada ('interrupted' en el iPhone)
+    document.addEventListener('visibilitychange', () => { if (!S.ac) return; (document.hidden ? S.ac.suspend() : S.ac.resume()).catch(() => {}); });
+    for (const k of [...kinds, 'pointerup', 'click']) addEventListener(k, () => { if (S.ac && S.ac.state !== 'running' && S.ac.state !== 'closed' && !document.hidden) S.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // moviles que vuelven de una llamada ('interrupted' en el iPhone)
   }
 
   const play = (n, o) => S.mx?.play(n, o), ui = (n, gain = 1, o) => play(n, { bus: 'ui', gain, jitter: 0, ...o }), me = (c) => !!c?.isPlayer, carOf = (c) => S.cars.get(c);
@@ -122,8 +112,6 @@ export function createAudio(ctx, opts = {}) {
     mute(b = true) { S.muted = !!b; if (S.mx) { S.mx.muted = S.muted; S.mx.apply(); } return S.muted; },
     lateUpdate(dt) {
       const { mx, music, ac } = S; if (!mx || (ac.state === 'suspended' && !opts.ac)) return; const t0 = performance.now(), real = opts.ac ? dt : ctx.time.realDt || dt, slow = ctx.time.scale ?? 1;
-      // dice que suena pero su reloj no anda: la salida se ha muerto (cascos desconectados, llamada, otra aplicacion)
-      if (!opts.ac && ac.state === 'running') { if (ac.currentTime !== S.clock) { S.clock = ac.currentTime; S.still = S.tries = 0; } else if ((S.still += Math.min(real, .1)) > 1.5 && S.tries < 3) { S.tries++; return reopen(); } }
       mx.listen(ctx.camera); mx.rate = ctx.paused ? 1 : .45 + .55 * Math.min(1, slow);
       const e = mx.ear, jump = Math.hypot(e.x - prev.x, e.y - prev.y, e.z - prev.z); if (real > 0) { const V = mx.earV ??= { x: 0, y: 0, z: 0 }, k = Math.min(1, real * 8); if (jump < 12) for (const a of ['x', 'y', 'z']) V[a] += ((e[a] - prev[a]) / real - V[a]) * k; Object.assign(prev, { x: e.x, y: e.y, z: e.z }); }
       const list = ctx.vehicles?.list ?? [], quiet = !!ctx.paused || (S.state !== 'race' && S.state !== 'countdown' && S.state !== 'results' && !!ctx.game), inside = ['hood', 'bumper'].includes(ctx.camRig?.mode);

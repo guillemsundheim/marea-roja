@@ -11,6 +11,7 @@ export default {
     fisica: 'The game physics have failed and the race cannot continue. Reload to return to the menu; your settings and cars are saved.',
     imagen: 'The picture cannot be drawn. Reload to return to the menu; your settings and cars are saved.',
     gpu: 'The browser has lost the graphics card (this can happen if another program overloads it or the driver restarts). Reload to return to the menu.',
+    red: 'The cars could not be downloaded. Check your connection and reload; your settings and cars are saved.',
     recuperando: 'The graphics card has restarted. Recovering the picture…',
   },
   menu: {

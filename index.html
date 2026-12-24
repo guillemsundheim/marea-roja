@@ -2,6 +2,44 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+/* Version publicada. Al subir otra, los ficheros de esta desaparecen de la web; si el navegador tenia guardada la pagina vieja, le faltarian trozos.
+   Se compara con la publicada nada mas empezar y, si hay otra, se recarga antes de llegar al menu. Nunca mas de dos recargas seguidas. */
+(function(){
+var K='marea:version',asking=null,going=false,online=false,M={
+es:'No se ha podido descargar el juego. Comprueba la conexión y toca la pantalla para reintentarlo.',
+en:'The game could not be downloaded. Check your connection and tap the screen to try again.',
+ca:'No s\'ha pogut baixar el joc. Comprova la connexió i toca la pantalla per tornar-ho a provar.',
+eu:'Ezin izan da jokoa deskargatu. Egiaztatu konexioa eta ukitu pantaila berriro saiatzeko.',
+gl:'Non se puido descargar o xogo. Comproba a conexión e toca a pantalla para tentalo de novo.'};
+function entry(s){var m=/assets\/index-[\w-]+\.js/.exec(s||'');return m&&m[0]}
+function own(){var s=document.querySelector('script[type=module][src]');return s&&entry(s.getAttribute('src'))}
+function lang(){var l=[new URLSearchParams(location.search).get('lang')],i;try{l.push(JSON.parse(localStorage.getItem('marea-roja')).settings.lang)}catch(e){}
+l=l.concat(navigator.languages||[navigator.language]);for(i=0;i<l.length;i++){var c=String(l[i]||'').slice(0,2).toLowerCase();if(M.hasOwnProperty(c))return c}return 'en'}
+/* nombre de la version publicada si no es esta; null si es la misma o no se sabe. online: false si la web no responde */
+function newer(){if(asking)return asking;online=true;return(asking=Promise.race([
+fetch(location.href.split('#')[0],{cache:'no-cache'}).then(function(r){online=r.ok;return r.ok?r.text():''}).then(entry),
+new Promise(function(r){setTimeout(r,8000)})]).catch(function(){online=false}).then(function(n){asking=null;var o=own();return n&&o&&n!==o?n:null}))}
+function reload(n,first){if(going)return true;var o={},t=Date.now();
+try{o=JSON.parse(sessionStorage.getItem(K))||{};if(!(t-o.t<3e5))o={c:0,t:t};if(o.c>=2||(first&&o.n===n))return false;
+o.c++;o.n=n;sessionStorage.setItem(K,JSON.stringify(o))}catch(e){return false}
+going=true;location.reload();return true}
+var seen,V=window.__version={
+going:function(){return going},
+/* primera vez que esta version arranca en este navegador (hasta que llega al menu: done) */
+get nueva(){if(seen===undefined)try{seen=localStorage.getItem(K)}catch(e){seen=null}return !seen||seen!==own()},
+done:function(){try{localStorage.setItem(K,own()||'')}catch(e){}},
+/* falta un fichero: true si hay otra version y ya se esta recargando */
+stale:function(){return going?Promise.resolve(true):newer().then(function(n){return going||!!n&&reload(n)})},
+/* lo pide el jugador. Sin conexion no se recarga: saldria la pagina de error del navegador */
+retry:function(){return newer().then(function(){if(online)location.reload()})},
+/* no hay manera: una recarga por si acaso y, si no, el aviso */
+fail:function(){return newer().then(function(){if(going||online&&reload('red',true))return;window.__setLoading(M[lang()],1,true);
+var l=document.getElementById('loading');if(l)l.onclick=V.retry})}};
+addEventListener('error',function(e){var s=e.target;if(s&&s.tagName==='SCRIPT'&&s.type==='module')V.stale().then(function(r){if(!r)setTimeout(V.fail,1500)})},true);
+newer().then(function(n){if(n&&!window.__ready)reload(n,true)});
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>MAREA ROJA</title>
 <link rel="icon" type="image/png" href="/icono-192.png">

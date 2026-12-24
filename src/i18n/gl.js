@@ -11,6 +11,7 @@ export default {
     fisica: 'A física do xogo fallou e a carreira non pode seguir. Recarga para volver ao menú; os teus axustes e os teus coches están gardados.',
     imagen: 'Non se pode debuxar a imaxe. Recarga para volver ao menú; os teus axustes e os teus coches están gardados.',
     gpu: 'O navegador perdeu a tarxeta gráfica (adoita pasar se outro programa a satura ou se se reinicia o controlador). Recarga para volver ao menú.',
+    red: 'Non se puideron descargar os coches. Comproba a conexión e recarga; os teus axustes e os teus coches están gardados.',
     recuperando: 'A tarxeta gráfica reiniciouse. Recuperando a imaxe…',
   },
   menu: {

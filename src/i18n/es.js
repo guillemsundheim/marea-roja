@@ -12,6 +12,7 @@ export default {
     fisica: 'La física del juego ha fallado y la carrera no puede seguir. Recarga para volver al menú; tus ajustes y tus coches están guardados.',
     imagen: 'No se puede dibujar la imagen. Recarga para volver al menú; tus ajustes y tus coches están guardados.',
     gpu: 'El navegador ha perdido la tarjeta gráfica (suele pasar si otro programa la satura o se reinicia el controlador). Recarga para volver al menú.',
+    red: 'No se han podido descargar los coches. Comprueba la conexión y recarga; tus ajustes y tus coches están guardados.',
     recuperando: 'La tarjeta gráfica se ha reiniciado. Recuperando la imagen…',
   },
   menu: {

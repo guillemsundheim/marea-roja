@@ -27,7 +27,13 @@ jobs:
       - run: npm ci
       - run: node tools/i18n_check.mjs
       - run: npm run build
+      # Quien tenga la pagina anterior guardada o abierta sigue pidiendo sus ficheros un rato: se publican tambien
       - uses: actions/configure-pages@v6
+        id: sitio
+      - run: node tools/anteriores.mjs "$SITIO"
+        continue-on-error: true
+        env:
+          SITIO: ${{ steps.sitio.outputs.base_url }}/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

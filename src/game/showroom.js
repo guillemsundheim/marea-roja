@@ -20,8 +20,7 @@ export function createShowroom(ctx, game) {
   async function load(id) {
     if (cache.has(id)) return cache.get(id);
     const job = (async () => {
-      let m; // con el cargador de vehicles hay sustituto de cajas si falta un modelo
-      try { m = await (await import('../vehicle/physics/modelLoader.js')).loadCarModel(ctx, id); } catch { m = await (await import('../vehicle/carModel.js')).createCarModel(ctx, id); } m.root.visible = false; ctx.scene.add(m.root); ctx.render?.registerObject?.(m.root); return m;
+      const m = await (await import('../vehicle/physics/modelLoader.js')).loadCarModel(ctx, id); m.root.visible = false; ctx.scene.add(m.root); ctx.render?.registerObject?.(m.root); return m;
     })();
     cache.set(id, job); job.catch(() => cache.delete(id)); return job;
   }
@@ -33,7 +32,7 @@ export function createShowroom(ctx, game) {
       const m = await load(id); if (want !== id) return;
       if (current && current !== m) current.root.visible = false;
       current = m; target.model = m; m.root.visible = true; drop = 0.55; paint(); m.setHeadlights?.(true);
-    } catch (e) { console.warn('[garaje] sin modelo 3D para', id, e?.message ?? e); }
+    } catch (e) { console.warn('[garaje] sin modelo 3D para', id, e?.message ?? e); if (want !== id) return; if (current) { current.root.visible = false; current = null; } setTimeout(() => { if (want === id && !current && game.state === 'garage') show(id); }, 4000); } // un hueco vacio hasta que vuelva la red
   };
   const paint = () => { if (!current) return; const p = game.paintOf(want); current.setPaint?.(p[0], p[1]); };
   return {

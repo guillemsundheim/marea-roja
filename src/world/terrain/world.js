@@ -2,13 +2,13 @@
 // suelo, hierba y rocas. Calcularlo en el arranque costaba mas de 2 s de hilo principal.
 import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
+import { need, traer } from '../../core/need.js';
 import { RELIEF, groundAt } from './layout.js';
 import { DIR } from './textures.js';
 import { FILE, LIGHT, VERSION, decode } from './pack.js';
 
 async function open(file) {
-  const r = await fetch(DIR + file); if (!r.ok) throw new Error(`${file}: ${r.status}`);
-  const buf = await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), u8 = new Uint8Array(buf), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl)));
+  const buf = await need(async () => new Response((await traer(DIR + file)).body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), u8 = new Uint8Array(buf), hl = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(u8.subarray(4, 4 + hl)));
   return { u8, hl, head };
 }
 /** Suelo ligero del movil (bake_movil.mjs): otros trozos sobre los mismos vertices. null si falta o es de otro mundo.bin: se dibuja el fino. */

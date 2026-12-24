@@ -11,6 +11,7 @@ export default {
     fisica: 'La física del joc ha fallat i la cursa no pot continuar. Torna a carregar la pàgina per anar al menú; les teves opcions i els teus cotxes estan desats.',
     imagen: 'No es pot dibuixar la imatge. Torna a carregar la pàgina per anar al menú; les teves opcions i els teus cotxes estan desats.',
     gpu: 'El navegador ha perdut la targeta gràfica (sol passar quan un altre programa la satura o es reinicia el controlador). Torna a carregar la pàgina per anar al menú.',
+    red: 'No s\'han pogut baixar els cotxes. Comprova la connexió i torna a carregar la pàgina; les teves opcions i els teus cotxes estan desats.',
     recuperando: 'La targeta gràfica s\'ha reiniciat. Recuperant la imatge…',
   },
   menu: {

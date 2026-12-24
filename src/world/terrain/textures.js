@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
 import { ligero } from '../../core/ligero.js';
+import { need, traer } from '../../core/need.js';
 
 export const LAYERS = ['sand', 'beach', 'grass', 'dirt', 'rock', 'asphalt', 'paving', 'cobble', 'concrete', 'masonry', 'steel', 'galva'];
 /** Lado de la tesela de cada capa (m). */
@@ -13,13 +14,7 @@ export const L = Object.fromEntries(LAYERS.map((n, i) => [n, i]));
 export const DIR = (import.meta.env?.DEV ? 'public/' : '') + 'textures/terrain/';
 const SIZE = MOVIL ? 512 : 1024;
 
-async function grab(url) {
-  let r; // un corte puntual de red no debe dejar el juego sin suelo
-  for (let i = 0; ; i++) {
-    try { r = await fetch(url); if (!r.ok || /html/.test(r.headers.get('content-type') ?? '')) throw new Error(`${url}: ${r.status}`); break; } catch (e) { if (i >= 2) throw e; await new Promise((k) => setTimeout(k, 250 * (i + 1))); }
-  }
-  return r.blob();
-}
+const grab = (url) => need(async () => (await traer(url)).blob()); // un corte puntual de red no debe dejar el juego sin suelo
 async function pixels(blob, g) {
   const bmp = await createImageBitmap(await blob, { imageOrientation: 'flipY', colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   g.drawImage(bmp, 0, 0, SIZE, SIZE); bmp.close();

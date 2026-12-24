@@ -6,6 +6,7 @@ import { createInput } from './core/input.js';
 import * as track from './core/track.js';
 import { preload } from './core/preload.js';
 import { showCrash } from './core/crash.js';
+import { need } from './core/need.js';
 import { MOVIL } from './core/device.js';
 import { t } from './core/i18n.js';
 
@@ -48,9 +49,9 @@ async function boot() {
   status(t('carga.inicio'), 0);
   // El codigo y los ficheros grandes se piden ya, mientras la CPU prepara la fisica
   const active = MODULES.filter(([n]) => !only || only.includes(n));
-  const loading = Promise.all(active.map(([n, load]) => load().catch((e) => { console.error(`[modulo ${n}] no carga:`, e); return null; })));
+  const loading = Promise.all(active.map(([n, load]) => need(load).catch((e) => { console.error(`[modulo ${n}] no carga:`, e); return null; })));
   if (!only) preload(ctx);
-  await RAPIER.init();
+  await need(() => RAPIER.init());
   ctx.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
   // Rapier 0.21 repasa en JS TODOS los colliders (~3000) al final de cada step() por si un cuerpo blando ha creado o
   // roto alguno: era dos tercios del coste de la fisica y la mitad de la basura por fotograma. Aqui no hay cuerpos
@@ -63,12 +64,14 @@ async function boot() {
   ctx.colliderInfo = new Map();
 
   const loaded = await loading;
+  if (!import.meta.env.DEV && active.some(([n], i) => !loaded[i] && n !== 'audio')) return globalThis.__version?.fail(); // sin terreno o sin coches no hay juego: mejor decirlo
   for (let i = 0; i < active.length; i++) {
+    if (globalThis.__version?.going()) return; // se esta recargando con la version nueva: que esta no llegue al menu
     const [name, , fn] = active[i];
     status(t('carga.' + name), (i + 0.5) / active.length);
     await new Promise((r) => setTimeout(r)); // deja pintar la pantalla de carga
     const t0 = performance.now();
-    try { if (loaded[i]) ctx[name] = await loaded[i][fn](ctx); } catch (e) { console.error(`[modulo ${name}] falla al crear:`, e); }
+    try { if (loaded[i]) ctx[name] = await loaded[i][fn](ctx); } catch (e) { console.error(`[modulo ${name}] falla al crear:`, e); if (e?.red && name !== 'audio') return globalThis.__version?.fail(); }
     ctx.timings = { ...ctx.timings, [name]: Math.round(performance.now() - t0) };
   }
   if (!ctx.render) { // respaldo minimo para probar modulos sueltos
@@ -126,7 +129,7 @@ async function boot() {
       warn('render.render', e);
       if (++badRenders === 60) die('render.render', e, t('fallo.imagen'));
     }
-    if (ctx.time.frame === 3) { globalThis.__ready = true; ctx.events.emit('ready'); }
+    if (ctx.time.frame === 3) { globalThis.__ready = true; globalThis.__version?.done(); ctx.events.emit('ready'); }
   }
   addEventListener('resize', () => { ctx.camera.aspect = innerWidth / innerHeight; ctx.camera.updateProjectionMatrix(); run('resize'); if (!ctx.render.resize) ctx.renderer.setSize(innerWidth, innerHeight); });
   // Al perder el foco (Alt+Tab, cambio de pestana) las teclas se sueltan y el coche iria a la deriva: pausa sola
@@ -137,7 +140,8 @@ async function boot() {
   ctx.events.on('game:state', ({ to, from }) => { if (to === 'countdown' && from !== 'paused') queueMicrotask(() => { if (MOVIL ? document.hidden : !document.hasFocus()) away(); }); }); // en el movil el foco no es de fiar
   // render intenta primero recuperar la imagen y corta el evento; aqui solo llega si no puede (o si no esta render)
   ctx.renderer?.domElement.addEventListener('webglcontextlost', (e) => die('webgl', e.statusMessage || 'contexto perdido', t('fallo.gpu')));
+  if (globalThis.__version?.going()) return;
   status(t('carga.fin'), 1);
   requestAnimationFrame(frame);
 }
-boot().catch((e) => { console.error('Arranque fallido:', e); globalThis.__setLoading?.(t('carga.error', { error: e.message }), 1, true); });
+boot().catch((e) => { console.error('Arranque fallido:', e); if (e.red && globalThis.__version) return globalThis.__version.fail(); globalThis.__setLoading?.(t('carga.error', { error: e.message }), 1, true); });

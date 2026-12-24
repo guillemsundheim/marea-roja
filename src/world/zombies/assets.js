@@ -4,6 +4,7 @@ import { unpack } from '../../core/pack.js';
 import { ROPA, colorFile } from './ropa.js';
 import { MOVIL } from '../../core/device.js';
 import { ligero } from '../../core/ligero.js';
+import { need, traer } from '../../core/need.js';
 
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'accA', 'accB', 'jaw'];
 export const B = Object.fromEntries(BONES.map((n, i) => [n, i]));
@@ -16,15 +17,15 @@ export const FULL = 511;
 
 /** El servidor de desarrollo no ve ficheros de public/ creados despues de arrancar (devuelve el index): entonces se piden por su ruta real. */
 async function findBase() {
-  for (const b of ['models/zombies/', 'public/models/zombies/']) { const r = await fetch(b + 'zombies.json').catch(() => null); if (r?.ok && !(r.headers.get('content-type') ?? '').includes('html')) return [b, await r.json()]; }
+  for (const b of ['models/zombies/', 'public/models/zombies/']) { const r = await traer(b + 'zombies.json').catch(() => null); if (r) return [b, await r.json()]; }
   throw new Error('no encuentro models/zombies/zombies.json');
 }
 
 export async function loadAssets() {
-  const [BASE, js] = await findBase(), bin = await fetch(BASE + 'zombies.bin').then((r) => r.arrayBuffer()).then(unpack);
+  const [BASE, js] = await need(findBase), bin = await need(async () => (await traer(BASE + 'zombies.bin')).arrayBuffer()).then(unpack);
   const loader = new THREE.TextureLoader();
   const LITE = (import.meta.env?.DEV ? 'public/' : '') + 'models/zombies/'; // en desarrollo los nuevos solo estan por su ruta real
-  const tex = (n, srgb) => (MOVIL ? loader.loadAsync(ligero(LITE + n)).catch(() => loader.loadAsync(BASE + n)) : loader.loadAsync(BASE + n)).then((t) => {
+  const tex = (n, srgb) => (MOVIL ? loader.loadAsync(ligero(LITE + n)).catch(() => need(() => loader.loadAsync(BASE + n))) : need(() => loader.loadAsync(BASE + n))).then((t) => {
     t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t;
   });
   const color = (n) => tex(colorFile(n), true).catch(() => tex(n + '_color.webp', true)); // si falta la de la lengua, la española

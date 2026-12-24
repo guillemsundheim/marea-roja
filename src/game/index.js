@@ -3,6 +3,7 @@ import { CAR_DEFS, carDef } from '../vehicle/carDefs.js';
 import { difficulty, DIFFICULTIES, LAP_OPTIONS, RULES, paints } from './config.js';
 import { phrase } from './phrases.js';
 import { t, num, dec, ordinal, setLang } from '../core/i18n.js';
+import { showCrash } from '../core/crash.js';
 import { createProgress } from './progress.js';
 import { createStyle } from './style.js';
 import { createPowerups } from './powerups.js';
@@ -62,7 +63,9 @@ export async function createGame(ctx) {
         const p = ctx.track.gridSlot(i), mine = i === slot, d = mine ? carDef(cfg.carId) : rivals[k++];
         spawns.push(ctx.vehicles?.spawn?.(d.id, { isPlayer: mine, x: p.x, z: p.z, heading: p.heading, name: mine ? t('aviso.tu') : d.driver }));
       }
-      try { await Promise.all(spawns); } catch (e) { console.error('[game] no se pueden colocar los coches', e); }
+      try { await Promise.all(spawns); } catch (e) {
+        console.error('[game] no se pueden colocar los coches', e); if (id === raceId) { ctx.paused = true; showCrash(ctx, t('fallo.titulo'), t('fallo.red')); } return;
+      }
       if (id !== raceId) return;
       const [c1, c2] = this.paintOf(cfg.carId); this.player?.model?.setPaint?.(c1, c2);
       for (const v of ctx.vehicles?.list ?? []) {

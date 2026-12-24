@@ -8,6 +8,7 @@ import { loadGLB } from '../../core/glb.js';
 import { getLang } from '../../core/i18n.js';
 import { MOVIL } from '../../core/device.js';
 import { ligero } from '../../core/ligero.js';
+import { need, traer, FRESH } from '../../core/need.js';
 
 // Vite solo sirve en la raiz los ficheros de public/ que existian al arrancar; en desarrollo se piden por su ruta real
 const BASE = import.meta.env?.DEV ? 'public/models/props/' : 'models/props/';
@@ -16,16 +17,16 @@ export const TILE = [2.5, 3, 2.5, 1, 1, 1.2, 1, 1.2, 1, 1.7, 0.5, 1, 0.5, 1, 1, 
 const METAL = new Array(32).fill(0); METAL[LAYER.steel] = 0.75; METAL[LAYER.burnt] = 0.25;
 
 /** Imagen decodificada fuera del hilo principal. */
-const bitmap = async (file, opts) => { let r = await fetch(ligero(BASE + file)); if (MOVIL && !r.ok) r = await fetch(BASE + file); if (!r.ok) throw new Error('No carga ' + file); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...opts }); };
+const bitmap = async (file, opts) => { const b = await need(async () => (await traer(ligero(BASE + file)).catch((e) => { if (MOVIL) return traer(BASE + file); throw e; })).blob()); return createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: 'none', ...opts }); };
 
 /** Lado de cada capa y del resto de laminas. */
 const LAYER_PX = MOVIL ? 256 : 512, SHEET_PX = MOVIL ? 1024 : 2048;
 /** Trocea dos hojas 4x4 de N px en 32 capas seguidas (fila 0 = abajo). Autonoma: se ejecuta tal cual dentro de un worker. */
-async function slice([urls, N]) {
+async function slice([urls, N, fresh]) {
   const M = N * 4, data = new Uint8Array(N * N * 4 * 32), dst = new Uint32Array(data.buffer), c = new OffscreenCanvas(M, M), g = c.getContext('2d', { willReadFrequently: true });
   for (let k = 0; k < 2; k++) {
     const good = (r) => r.ok && !/html/.test(r.headers.get('content-type') ?? ''); // hay webs que ante un fichero que falta devuelven su portada
-    let r = await fetch(urls[k]); if (!good(r) && urls[k + 2]) r = await fetch(urls[k + 2]); if (!good(r)) throw new Error('No carga ' + urls[k]);
+    let r = await fetch(urls[k], fresh); if (!good(r) && urls[k + 2]) r = await fetch(urls[k + 2], fresh); if (!good(r)) throw new Error('No carga ' + urls[k]);
     const im = await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
     g.setTransform(1, 0, 0, -1, 0, M); g.drawImage(im, 0, 0, M, M); im.close(); // volteada: la capa j esta en la fila j/4 desde abajo
     const src = new Uint32Array(g.getImageData(0, 0, M, M).data.buffer);
@@ -44,13 +45,13 @@ function sliceAsync(job) {
   });
 }
 async function arrayTexture(name, srgb, aniso) {
-  const url = (k) => `${BASE}${name}${k}.webp`, abs = (u) => new URL(u, document.baseURI).href, job = [[ligero(url(0)), ligero(url(1)), ...(MOVIL ? [url(0), url(1)] : [])].map(abs), LAYER_PX];
-  const data = await sliceAsync(job), t = new THREE.DataArrayTexture(data, LAYER_PX, LAYER_PX, 32);
+  const url = (k) => `${BASE}${name}${k}.webp`, abs = (u) => new URL(u, document.baseURI).href, job = [[ligero(url(0)), ligero(url(1)), ...(MOVIL ? [url(0), url(1)] : [])].map(abs), LAYER_PX, FRESH];
+  const data = await need(() => sliceAsync(job)), t = new THREE.DataArrayTexture(data, LAYER_PX, LAYER_PX, 32);
   t.format = THREE.RGBAFormat; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true;
   if (MOVIL) { // ya en la GPU no hace falta la copia; si se pierde el contexto se trocea otra vez
     const free = () => { t.image.data = null; t.onUpdate = null; }; t.onUpdate = free;
-    t.userData.reload = async () => { t.image.data = await sliceAsync(job); t.onUpdate = free; t.needsUpdate = true; };
+    t.userData.reload = async () => { t.image.data = await need(() => sliceAsync(job)); t.onUpdate = free; t.needsUpdate = true; };
   }
   return t;
 }
@@ -117,7 +118,7 @@ export async function loadAssets(ctx) {
   const groups = ['vegetation', 'beach', 'street', 'buildings', 'landmarks', 'crowd'];
   const [matA, matB, folC, folA, signs, deco, ...glbs] = await Promise.all([
     arrayTexture('mat_a', true, aniso), arrayTexture('mat_b', false, aniso), texture('fol_c.webp', true, aniso), texture('fol_a.webp', false, aniso), texture(signBitmap('signs'), true, aniso), texture(signBitmap('deco'), true, aniso),
-    ...groups.map((g) => loadGLB(BASE + g + '.glb').catch((e) => { console.error('[props]', g, e); return null; })),
+    ...groups.map((g) => loadGLB(BASE + g + '.glb').catch((e) => { if (e.red) throw e; console.error('[props]', g, e); return null; })),
   ]);
   if (MOVIL) ctx.events?.on('render:restored', (ev) => ev.until(Promise.all([matA, matB].map((t) => t.userData.reload())).catch((e) => console.error('[props] sin materiales tras recuperar el contexto:', e))));
   const uniforms = { uPTime: { value: 0 }, uWind: { value: new THREE.Vector2(-0.75, -0.65) }, uMatA: { value: matA }, uMatB: { value: matB }, uMetal: { value: METAL }, uLamp: { value: 1 }, uCrowd: { value: 0.3 }, uDeco: { value: deco } };

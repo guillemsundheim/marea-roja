@@ -11,6 +11,7 @@ export default {
     fisica: 'Jokoaren fisikak huts egin du, eta lasterketak ezin du aurrera egin. Birkargatu menura itzultzeko; zure ezarpenak eta autoak gordeta daude.',
     imagen: 'Ezin da irudia marraztu. Birkargatu menura itzultzeko; zure ezarpenak eta autoak gordeta daude.',
     gpu: 'Nabigatzaileak txartel grafikoa galdu du (beste programa batek gainkargatzen duenean edo kontrolatzailea berrabiarazten denean gertatu ohi da). Birkargatu menura itzultzeko.',
+    red: 'Ezin izan dira autoak deskargatu. Egiaztatu konexioa eta birkargatu; zure ezarpenak eta autoak gordeta daude.',
     recuperando: 'Txartel grafikoa berrabiarazi egin da. Irudia berreskuratzen…',
   },
   menu: {

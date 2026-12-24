@@ -13,7 +13,7 @@ export default {
     recuperando: 'A tarxeta gráfica reiniciouse. Recuperando a imaxe…',
   },
   menu: {
-    elegir: 'Elixir coche', rapida: 'Carreira rápida', ajustes: 'Axustes', controles: 'Controis', volver: 'Volver',
+    elegir: 'Elixir coche', rapida: 'Carreira rápida', ajustes: 'Axustes', controles: 'Controis', donar: 'Cómprame unha birra', volver: 'Volver',
     seguro: 'Seguro? Preme outra vez',
     reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna <i>e</i>Tía Chelo <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho <i>e o</i>Padre Marejada <i>centos de</i>bañistas <i>sen seguro</i>',
   },

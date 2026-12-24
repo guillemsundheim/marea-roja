@@ -26,7 +26,7 @@ export const CSS = `
 #ui .op .aleta{position:absolute;left:-1.35em;top:.02em;width:.86em;height:.86em;color:var(--sol);opacity:0;transform:translateY(.5em);transition:.16s}#ui .op.on .aleta{opacity:1;transform:none}
 #ui .op.seguro{color:var(--crema)!important}#ui .op.seguro::before{background:var(--tinta)}
 #ui .menu-ops{position:absolute;left:12.5rem;top:49rem;display:grid;gap:1.5rem;font-size:4.9rem}#ui .menu-ops .op:first-child{margin-bottom:1rem}
-#ui .menu-ops .op:not(:first-child){font-size:3.5rem}
+#ui .menu-ops .op:not(:first-child){font-size:3.5rem}#ui a.op{text-decoration:none}#ui .menu-ops .op.dona{font-size:2.5rem;margin-top:.6rem}#ui .menu-ops .op.dona:not(.on){color:#f7c9ad}
 
 /* ---------- menú ---------- */
 #ui .logo{position:absolute;overflow:visible}#ui .menu .logo{left:3.8rem;top:.4rem;width:63rem;transform:rotate(-3deg)}

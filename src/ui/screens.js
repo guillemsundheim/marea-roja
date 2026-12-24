@@ -5,6 +5,8 @@ import { carSvg } from './silhouettes.js';
 import { carDef } from '../vehicle/carDefs.js';
 import { LANGS, getLang, t, num as n, dec } from '../core/i18n.js';
 
+const DONATE = 'https://paypal.me/gsundheim';
+
 const page = (cls, html) => el(`<section class="pantalla entra ${cls}">${html}</section>`);
 
 export function createScreens(ctx, nav, open) {
@@ -14,7 +16,7 @@ export function createScreens(ctx, nav, open) {
     const p = page('menu', `${tideSvg(690, `<g class="bicho"><g transform="translate(530 468) rotate(7) scale(1.02)">${sharkSvg()}</g></g>`)}${logoSvg()}<div class="menu-ops"></div>
 <div class="cartela m">${t('menu.reparto')}</div>`);
     const ops = p.querySelector('.menu-ops');
-    ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.rapida'), () => G().startRace({})), nav.button(t('menu.ajustes'), () => open('ajustes')), nav.button(t('menu.controles'), () => open('controles')));
+    ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.rapida'), () => G().startRace({})), nav.button(t('menu.ajustes'), () => open('ajustes')), nav.button(t('menu.controles'), () => open('controles')), nav.link(t('menu.donar'), DONATE, 'dona'));
     return p;
   }
 

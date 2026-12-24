@@ -14,7 +14,7 @@ export default {
     recuperando: 'La tarjeta gráfica se ha reiniciado. Recuperando la imagen…',
   },
   menu: {
-    elegir: 'Elegir coche', rapida: 'Carrera rápida', ajustes: 'Ajustes', controles: 'Controles', volver: 'Volver',
+    elegir: 'Elegir coche', rapida: 'Carrera rápida', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
     seguro: '¿Seguro? Pulsa otra vez',
     reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna <i>y</i>Tía Chelo <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },

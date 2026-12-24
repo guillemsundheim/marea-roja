@@ -13,7 +13,7 @@ export default {
     recuperando: 'The graphics card has restarted. Recovering the picture…',
   },
   menu: {
-    elegir: 'Choose car', rapida: 'Quick race', ajustes: 'Settings', controles: 'Controls', volver: 'Back',
+    elegir: 'Choose car', rapida: 'Quick race', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
     seguro: 'Sure? Press again',
     reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna <i>and</i>Tía Chelo <i>guest starring</i>Doctora Sal, Don Cucurucho <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },

@@ -13,7 +13,7 @@ export default {
     recuperando: 'Txartel grafikoa berrabiarazi egin da. Irudia berreskuratzen…',
   },
   menu: {
-    elegir: 'Aukeratu autoa', rapida: 'Abiatu zuzenean', ajustes: 'Ezarpenak', controles: 'Kontrolak', volver: 'Itzuli',
+    elegir: 'Aukeratu autoa', rapida: 'Abiatu zuzenean', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
     seguro: 'Ziur? Sakatu berriro',
     reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna <i>eta</i>Tía Chelo <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },

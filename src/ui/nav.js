@@ -23,6 +23,15 @@ export class Nav {
 
   // ---- piezas
   button(label, pick, cls = '') { return this.add({ el: el(`<div class="op m ${cls}">${svgIcon('aleta', 'aleta')}<span>${label}</span></div>`), pick }); }
+  /** Enlace a otra web, en otra pestaña. Con el mando el navegador no deja abrirla (no cuenta como gesto): se enseña la dirección unos segundos. */
+  link(label, href, cls = '') {
+    const a = el(`<a class="op m ${cls}" href="${href}" target="_blank" rel="noopener noreferrer" tabindex="-1" draggable="false">${svgIcon('aleta', 'aleta')}<span>${label}</span></a>`), text = a.querySelector('span'), row = { el: a }, k = this.rows.length;
+    a.addEventListener('mousedown', (e) => e.preventDefault()); // sin foco: si no, el siguiente Intro del menú volvería a abrirlo
+    a.addEventListener('click', (e) => { if (e.isTrusted) { this.focus(k); this.events.emit('ui:pick'); } });
+    this.add(row); // antes de poner pick: el clic del ratón ya lo atiende el propio enlace
+    row.pick = () => { if (navigator.userActivation?.isActive !== false) { a.click(); return; } text.textContent = href.replace('https://', ''); setTimeout(() => { text.textContent = label; }, 6000); };
+    return a;
+  }
   /** Botón de los que no tienen vuelta atrás: pide una segunda pulsación y se desarma al cambiar de fila o a los 4 s. */
   sure(label, pick, cls = '') {
     let armed = 0; const row = { el: el(`<div class="op m ${cls}">${svgIcon('aleta', 'aleta')}<span>${label}</span></div>`) }, text = row.el.querySelector('span');

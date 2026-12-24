@@ -13,7 +13,7 @@ export default {
     recuperando: 'La targeta gràfica s\'ha reiniciat. Recuperant la imatge…',
   },
   menu: {
-    elegir: 'Tria un cotxe', rapida: 'Cursa ràpida', ajustes: 'Opcions', controles: 'Controls', volver: 'Torna',
+    elegir: 'Tria un cotxe', rapida: 'Cursa ràpida', ajustes: 'Opcions', controles: 'Controls', donar: "Compra'm una birra", volver: 'Torna',
     seguro: 'Segur? Prem un altre cop',
     reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna <i>i</i>Tía Chelo <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho <i>i el</i>Padre Marejada <i>centenars de</i>banyistes <i>sense assegurança</i>',
   },

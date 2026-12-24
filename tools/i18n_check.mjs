@@ -1,0 +1,53 @@
+// Comprueba las lenguas contra src/i18n/es.js: mismas claves, listas, huecos {x} y etiquetas, letras que existan en la fuente propia y largos razonables.
+// node tools/i18n_check.mjs [en ca eu gl]   Sale con 1 si hay errores; los avisos de largo no cuentan como error.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { CHARS } from '../src/ui/glyphs.js';
+import es from '../src/i18n/es.js';
+
+const langs = process.argv.length > 2 ? process.argv.slice(2) : ['en', 'ca', 'eu', 'gl'];
+const BODY = /^(rotulo|fallo|carga|pausa\.bajada|cortina\.consejos|ajustes\.bajada|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
+const MAX = [[/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
+  [/^controles\.(?!titulo|bajada)/, 23], [/^tecla\./, 11], [/^menu\.(?!seguro|reparto)/, 17], [/^bidon\.\w+\.nombre$/, 24], [/^frases\./, 42], [/^coche\.\w+\.nombre$/, 17], [/^aviso\.\w+Sub$/, 50], [/^cuenta\.(pagado|moroso)$/, 10], [/^hud\.ya$/, 12]];
+const known = new Set(CHARS.flatMap((c) => [c, c.toLocaleLowerCase('es')]).concat(' '));
+const holes = (s) => (s.match(/\{\w+\}|<[^>]+>/g) ?? []).sort().join(' ');
+let bad = 0; const err = (...a) => { bad++; console.log('ERROR', ...a); }, warn = (...a) => console.log('largo', ...a);
+
+function walk(l, a, b, key) {
+  if (typeof a === 'string') {
+    if (typeof b !== 'string' || !b.trim()) return err(l, key, 'falta o no es texto');
+    if (holes(a) !== holes(b)) err(l, key, `huecos distintos: "${a}" / "${b}"`);
+    if (!BODY.test(key)) { const no = [...b.replace(/<[^>]+>|\{\w+\}/g, '')].filter((c) => !known.has(c)); if (no.length) err(l, key, `letras sin dibujo en la fuente: ${no.join(' ')}`); }
+    const m = key.startsWith('rotulo.') ? [0, Math.ceil(a.length * 1.2)] : MAX.find(([r]) => r.test(key)); if (m && b.length > Math.max(m[1], a.length)) warn(l, key, `${b.length} > ${m[1]}: "${b}"`);
+  } else if (Array.isArray(a)) {
+    if (!Array.isArray(b) || !b.length) return err(l, key, 'falta la lista');
+    if (b.length < a.length) err(l, key, `lista corta: ${b.length} de ${a.length}`); if (new Set(b).size !== b.length) err(l, key, 'frases repetidas en la lista');
+    b.forEach((s, i) => walk(l, a[Math.min(i, a.length - 1)], s, `${key}.${i}`));
+  } else {
+    if (!b || typeof b !== 'object') return err(l, key, 'falta el grupo');
+    for (const k in a) walk(l, a[k], b[k], key ? `${key}.${k}` : k);
+    for (const k in b) if (!(k in a)) err(l, `${key}.${k}`, 'sobra');
+  }
+}
+for (const l of ['es', ...langs]) walk(l, es, (await import(`../src/i18n/${l}.js`)).default, '');
+
+// carteles del decorado: mismas claves; largos orientativos (se estrechan para caber)
+const signs = async (l) => (await import(`../dev/carteles/${l}.js`)).default, model = await signs('es');
+const flat = (o, k = '') => typeof o === 'string' ? [[k, o]] : Object.entries(o).flatMap(([q, v]) => flat(v, k ? `${k}.${q}` : q));
+for (const l of langs) {
+  const a = flat(model), b = new Map(flat(await signs(l))); if (b.size !== a.length) err(l, 'carteles', `${b.size} textos y deben ser ${a.length}`);
+  for (const [k, s] of a) { const v = b.get(k); if (!v?.trim()) err(l, 'carteles.' + k, 'falta'); else if (v.length > Math.ceil(s.length * 1.3) + 1) warn(l, 'carteles.' + k, `${v.length} / ${s.length}: "${v}"`); }
+}
+
+// ropa de los bañistas: hay textura propia justo en las lenguas cuyo texto cambia
+const { ROPA } = await import('../src/world/zombies/ropa.js');
+for (const [tipo, k] of [['socorrista', 'camiseta'], ['heladero', 'helados']]) for (const l of langs) {
+  const other = (await signs(l))[k] !== model[k], has = existsSync(new URL(`../public/models/zombies/${tipo}_color_${l}.webp`, import.meta.url));
+  if (other !== ROPA[tipo].includes(l) || (other && !has)) err(l, 'carteles.' + k, `no cuadra con ROPA.${tipo} o falta su textura (tools/blender/zombie_ropa.py)`);
+  else if (other && statSync(new URL(`../public/models/zombies/${tipo}_color_${l}.webp`, import.meta.url)).mtimeMs < statSync(new URL(`../public/models/zombies/${tipo}_color.webp`, import.meta.url)).mtimeMs) console.log('fecha', l, `${tipo}_color_${l}.webp es anterior a la española: si has rehecho el personaje, pasa zombie_ropa.py`);
+}
+
+// claves escritas tal cual en el código que no existan en es.js
+const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js') && !/i18n/.test(f)); let used = 0;
+for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|pausa|cuenta|hud|aviso|golpe|bidon|final|frases)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
+for (const m of readFileSync('src/vehicle/carModel/livery.js', 'utf8').matchAll(/P\.sign\('\w+', '(\w+)'/g)) { used++; if (!es.rotulo[m[1]]) err('es', 'rotulo.' + m[1], 'se usa en livery.js y no existe'); }
+console.log(bad ? `${bad} errores` : `Correcto: ${langs.join(', ')} (${used} usos revisados)`); process.exit(bad ? 1 : 0);

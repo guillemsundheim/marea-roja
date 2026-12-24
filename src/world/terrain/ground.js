@@ -1,0 +1,68 @@
+// Malla del terreno: quadtree estatico (1 m junto a la pista, 64 m en el horizonte), cosido sin grietas y troceado.
+// Solo lo usa bake.mjs. Todos los trozos comparten una unica tabla de vertices.
+import * as T from '../../core/track.js';
+import { groundAt, masksAt } from './layout.js';
+
+const HALF = 4096, W = 8193;
+const target = (d) => (d < 27 ? 1 : d < 54 ? 2 : d < 104 ? 4 : d < 400 ? 8 : d < 950 ? 16 : d < 2300 ? 32 : 64);
+
+export function buildGround() {
+  // --- hojas del quadtree
+  const S = T.S, coarse = []; for (let i = 0; i < T.N; i += 12) coarse.push(S.x[i], S.z[i]);
+  const p = {}, B = T.BOUNDS, leaves = [];
+  const dist = (x, z, size) => {
+    if (size <= 64 && x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ) return T.project(x, z, p).dist;
+    let m = 1e18; for (let i = 0; i < coarse.length; i += 2) { const d = (coarse[i] - x) ** 2 + (coarse[i + 1] - z) ** 2; if (d < m) m = d; } return Math.sqrt(m);
+  };
+  const split = (x, z, size) => {
+    const h = size / 2, d = Math.max(0, dist(x + h, z + h, size) - size * 0.7072);
+    if (size > 256 || size > target(d)) { split(x, z, h); split(x + h, z, h); split(x, z + h, h); split(x + h, z + h, h); return; }
+    if (Math.hypot(x + h, z + h) > 3900) return;
+    const off = z - T.coastZ(x + h); if (off > (Math.abs(x + h) > 860 ? 700 : 190)) return; // mar abierto: lo tapa el oceano
+    leaves.push(x, z, size, d);
+  };
+  split(-HALF, -HALF, HALF * 2);
+
+  // --- vertices compartidos
+  const map = new Map(), px = [], py = [], pz = [], mask = [], coast = [], flag = [], g = {}, m = [0, 0, 0, 0, 0];
+  const vert = (x, z) => {
+    const key = (z + HALF) * W + x + HALF; let i = map.get(key); if (i !== undefined) return i;
+    i = px.length; map.set(key, i); const y = groundAt(x, z, g); g.y = y; const d = masksAt(x, z, g, m); const q = g.p;
+    px.push(x); py.push(y); pz.push(z); mask.push(m[0], m[1], m[2], 0.5 * (1 + m[3] - m[4])); // el 4o canal lleva borde (0.5..1) o sierra (0.5..0)
+     coast.push(Math.max(-60, Math.min(200, d)));
+    // 1 = tapado por lo construido, 2 = cubierta del tunel, 4 = dentro del hueco de la boca
+    const al = Math.abs(q.lat), sw = T.sidewalk(q.s)[q.lat < 0 ? 0 : 1], bridge = T.inRange(q.s, T.ZONES.puente, -1);
+    flag.push((!g.lid && !g.far && !bridge && q.dist < 30 && al < q.hw + (sw || 0.1) - 1.0 ? 1 : 0) | (g.lid ? 2 : 0) | (al < 11.2 && q.dist < 30 ? 4 : 0));
+    return i;
+  };
+  const nl = leaves.length / 4, corner = new Int32Array(nl * 4);
+  for (let i = 0; i < nl; i++) { const x = leaves[i * 4], z = leaves[i * 4 + 1], s = leaves[i * 4 + 2]; corner[i * 4] = vert(x, z); corner[i * 4 + 1] = vert(x + s, z); corner[i * 4 + 2] = vert(x + s, z + s); corner[i * 4 + 3] = vert(x, z + s); }
+  const has = (x, z) => map.get((z + HALF) * W + x + HALF);
+
+  // --- triangulos por trozo
+  const chunks = new Map(), nx = [], ny = [], nz = [];
+  const tri = (c, a, b, d) => { // a, b, d en sentido antihorario visto desde arriba
+    const fa = flag[a], fb = flag[b], fd = flag[d];
+    if (fa & fb & fd & 1) return;                                              // bajo la calzada o la acera
+    if (((fa | fb | fd) & 2) && !(fa & fb & fd & 2) && ((fa | fb | fd) & 4)) return; // boca del tunel: la cierra la portada
+    c.idx.push(a, b, d);
+  };
+  for (let i = 0; i < nl; i++) {
+    const x = leaves[i * 4], z = leaves[i * 4 + 1], s = leaves[i * 4 + 2], ks = s <= 4 ? 160 : s <= 16 ? 512 : 2048;
+    const key = `${s <= 4 ? 0 : s <= 16 ? 1 : 2}|${Math.floor(x / ks)}|${Math.floor(z / ks)}`; let c = chunks.get(key); if (!c) chunks.set(key, (c = { idx: [], size: s }));
+    const [a, b, d, e] = corner.subarray(i * 4, i * 4 + 4), h = s / 2; // a(x,z) b(x+s,z) d(x+s,z+s) e(x,z+s)
+    const m0 = s > 1 ? has(x + h, z) : undefined, m1 = s > 1 ? has(x + s, z + h) : undefined, m2 = s > 1 ? has(x + h, z + s) : undefined, m3 = s > 1 ? has(x, z + h) : undefined;
+    if (m0 === undefined && m1 === undefined && m2 === undefined && m3 === undefined) {
+      if (Math.abs(py[a] - py[d]) < Math.abs(py[b] - py[e])) { tri(c, a, d, b); tri(c, a, e, d); } else { tri(c, a, e, b); tri(c, b, e, d); }
+    } else {
+      const o = vert(x + h, z + h), ring = [a, m3, e, m2, d, m1, b, m0].filter((v) => v !== undefined);
+      for (let k = 0; k < ring.length; k++) tri(c, o, ring[k], ring[(k + 1) % ring.length]);
+    }
+  }
+  // --- renumera por orden de uso (cache de vertices y compresion)
+  const map2 = new Int32Array(px.length).fill(-1), ids = [], list = [];
+  for (const c of chunks.values()) { if (!c.idx.length) continue; for (let i = 0; i < c.idx.length; i++) { const v = c.idx[i]; if (map2[v] < 0) { map2[v] = ids.length; ids.push(v); } c.idx[i] = map2[v]; } list.push({ idx: Uint32Array.from(c.idx), size: c.size }); }
+  const n = ids.length, out = { n, x: new Float32Array(n), y: new Float32Array(n), z: new Float32Array(n), mask: new Uint8Array(n * 4), coast: new Float32Array(n), chunks: list };
+  ids.forEach((v, i) => { out.x[i] = px[v]; out.y[i] = py[v]; out.z[i] = pz[v]; out.coast[i] = coast[v]; for (let q = 0; q < 4; q++) out.mask[i * 4 + q] = Math.max(0, Math.min(255, mask[v * 4 + q] * 255)); });
+  return out;
+}

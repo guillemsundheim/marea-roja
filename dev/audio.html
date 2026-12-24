@@ -1,0 +1,61 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><base href="/"><title>Marea Roja: audio</title><style>
+body{margin:0;padding:18px 22px;background:#15110f;color:#eadfce;font:14px/1.5 system-ui}h1{font-size:20px;margin:0 0 6px}h2{font-size:14px;margin:18px 0 6px;color:#f2a33c}
+button{background:#2b211c;color:#eadfce;border:1px solid #54402f;border-radius:4px;padding:5px 10px;margin:2px;font:inherit;cursor:pointer}button:hover{background:#4a3322}button.on{background:#a3321e}
+label{display:inline-flex;gap:8px;align-items:center;margin-right:18px}canvas{width:100%;height:220px;display:block;background:#000;border-radius:4px;image-rendering:auto}pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,monospace;color:#c8b9a4}</style></head><body>
+<h1>Banco de pruebas de audio</h1><div id="v"></div>
+<h2>Motores</h2><div id="m"></div><div><label>rpm <input id="rpm" type="range" min="0.1" max="1.02" step="0.01" value="0.12"></label><label>gas <input id="gas" type="range" min="0" max="1" step="0.01" value="0"></label><button id="auto">Aceleración con marchas</button><button id="cambio">Cambio</button></div>
+<h2>Música</h2><div id="mu"></div><h2>Efectos</h2><div id="s"></div><h2>Mezcla sin conexión</h2><button id="test">Simular 26 s de carrera (OfflineAudioContext) y analizar</button><button id="wav" hidden>Escuchar el resultado</button>
+<canvas id="c" width="1300" height="260"></canvas><pre id="o"></pre>
+<script type="module">
+import * as THREE from 'three';
+import * as track from '/src/core/track.js';
+import { Events } from '/src/core/events.js';
+import { createAudio } from '/src/audio/index.js';
+import { SFX } from '/src/audio/sfx.js';
+import { CAR_DEFS } from '/src/vehicle/carDefs.js';
+const $ = (id) => document.getElementById(id), P = new URLSearchParams(location.search), log = (t) => { $('o').textContent = t; };
+const defs = Array.isArray(CAR_DEFS) ? CAR_DEFS : Object.values(CAR_DEFS);
+const fakeCar = (def, isPlayer) => ({ def, isPlayer, position: new THREE.Vector3(), velocity: new THREE.Vector3(), forward: new THREE.Vector3(1, 0, 0), speed: 0, rpm: .12, gear: 1, controls: { throttle: 0, brake: 0, steer: 0, handbrake: 0, nitro: 0 }, nitroOn: false, hp: 1, damage: { engine: 0 }, wrecked: false, inWater: false, wheels: [0, 1, 2, 3].map(() => ({ contact: true, surface: 'asphalt', slip: 0, detached: false })) });
+const fakeCtx = (cars) => ({ events: new Events(), track, camera: new THREE.PerspectiveCamera(), time: { t: 0, dt: 0, realDt: 0, scale: 1 }, paused: false, vehicles: { list: cars, player: cars.find((c) => c.isPlayer) }, zombies: { list: [] } });
+
+// ---------------------------------------------------------------- interactivo
+const car = fakeCar(defs[0], true), ctx = fakeCtx([]), A = createAudio(ctx); window.A = A; ctx.vehicles.player = car;
+const base = track.sample(track.START_S + 40); car.position.set(base.x, base.y + .5, base.z); ctx.camera.position.set(base.x - 6, base.y + 2.5, base.z); ctx.camera.lookAt(car.position); ctx.camera.updateMatrixWorld();
+let last = performance.now(), run = null; const loop = (now) => { const dt = Math.min(.1, (now - last) / 1000); last = now; ctx.time.t += dt; ctx.time.dt = ctx.time.realDt = dt; if (run) run(dt); A.lateUpdate(dt); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+const btn = (par, t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = () => f(b); $(par).append(b); return b; };
+for (const [k, d] of [['master', .8], ['music', .7], ['sfx', .9]]) { const l = document.createElement('label'); l.innerHTML = `${k} <input type="range" min="0" max="1" step="0.01" value="${d}">`; l.firstElementChild.oninput = (e) => A.setVolume({ [k]: +e.target.value }); $('v').append(l); } btn('v', 'Silencio', (b) => b.classList.toggle('on', A.mute(!A.muted)));
+for (const d of defs) btn('m', d.name, () => { ctx.vehicles.list = []; A.lateUpdate(0); car.def = d; ctx.vehicles.list = [car]; }); btn('m', 'Parar motor', () => { ctx.vehicles.list = []; run = null; });
+$('rpm').oninput = (e) => { car.rpm = +e.target.value; }; $('gas').oninput = (e) => { car.controls.throttle = +e.target.value; }; $('cambio').onclick = () => ctx.events.emit('car:gear', { car, gear: 2 });
+$('auto').onclick = () => { let t = 0, g = 0; car.rpm = .2; run = (dt) => { t += dt; if (t < 9) { car.controls.throttle = 1; car.rpm += dt * (.55 - g * .1); if (car.rpm > .98 && g < 4) { g++; car.rpm = .62; ctx.events.emit('car:gear', { car, gear: g + 1 }); } car.rpm = Math.min(car.rpm, 1); } else if (t < 13) { car.controls.throttle = 0; car.rpm = Math.max(.12, car.rpm - dt * .25); } else run = null; }; };
+btn('mu', 'Carrera', () => ctx.events.emit('game:state', { from: 'menu', to: 'race' })); btn('mu', 'Menú', () => ctx.events.emit('game:state', { from: 'race', to: 'menu' })); btn('mu', 'Parar', () => A.music?.set(null)); btn('mu', 'Más jaleo', () => ctx.events.emit('explosion', { position: car.position.clone(), power: 1 }));
+for (const n in SFX) { let live = null; btn('s', n, (b) => { if (SFX[n].loop) { if (live) { live.end(); live = null; } else { live = A.mixer.loop(n, A.mixer.bus.sfx); live?.set(.8); } b.classList.toggle('on', !!live); } else A.play(n, { bus: 'ui' }); }); }
+
+// ---------------------------------------------------------------- simulacion sin conexion
+const SR = 48000;
+async function simulate(opt = {}) {
+  const D = opt.dur ?? 26, oc = new OfflineAudioContext(2, SR * D, SR), id = opt.car ?? 'tiburon', pl = fakeCar(defs.find((d) => d.id === id), true), rv = defs.filter((d) => d.id !== id).slice(0, 5).map((d) => fakeCar(d, false)), c = fakeCtx([pl, ...rv]);
+  const off = (await import('/src/audio/index.js')).createAudio(c, { ac: oc }); if (opt.vol) off.setVolume(opt.vol); await off.unlock(); await off.ready; for (let i = 0; i < 4; i++) await off.music.want('race'); c.events.emit('game:state', { from: 'menu', to: 'countdown' });
+  let s0 = track.START_S, sp = 0, g = 1; const pose = (v, s, lat, u) => { const p = track.sample(s, lat); v.velocity.set((p.x - v.position.x) * 30, 0, (p.z - v.position.z) * 30); if (v.velocity.length() > 90) v.velocity.set(0, 0, 0); v.position.set(p.x, p.y + .5, p.z); v.speed = u; };
+  for (let i = 0; i < 40; i++) { const p = track.sample(track.START_S + 60 + i * 14, (i % 5 - 2) * 3); c.zombies.list.push({ alive: true, x: p.x, y: p.y, z: p.z }); }
+  const E = [[0, () => c.events.emit('race:countdown', { n: 3 })], [1, () => c.events.emit('race:countdown', { n: 2 })], [2, () => c.events.emit('race:countdown', { n: 1 })], [3, () => { c.events.emit('race:countdown', { n: 0 }); c.events.emit('game:state', { from: 'countdown', to: 'race' }); }],
+    [8, () => c.events.emit('impact', { car: pl, otherCar: rv[0], kind: 'car', point: pl.position.clone(), impulse: 4, relSpeed: 6 })], ...Array.from({ length: 12 }, (_, i) => [9.5 + i * .22, () => c.events.emit('zombie:killed', { car: pl, position: pl.position.clone(), velocity: pl.velocity, kind: 'x', points: 50 })]),
+    [13, () => { c.events.emit('impact', { car: pl, kind: 'wall', point: pl.position.clone(), impulse: 18, relSpeed: 20 }); c.events.emit('car:glass', { car: pl }); }], [13.4, () => c.events.emit('car:part', { car: pl })], [15, () => c.events.emit('explosion', { position: pl.position.clone().add(new THREE.Vector3(12, 0, 4)), power: 1.5 })], [17, () => c.events.emit('car:splash', { car: pl, position: pl.position, speed: 18 })], [18, () => c.events.emit('prop:broken', { car: pl, kind: 'crate', material: 'madera', position: pl.position.clone() })], [19, () => c.events.emit('action:horn')], [21, () => c.events.emit('race:lap', { car: pl })], [23, () => c.events.emit('race:end', { result: 'vueltas' })]];
+  const N = D * 30; for (let i = 1; i < N; i++) oc.suspend(i / 30).then(() => {
+    const t = i / 30, dt = 1 / 30; c.time.t = t; c.time.dt = c.time.realDt = dt; if (t > 3) { pl.controls.throttle = t > 22 ? 0 : 1; sp = t > 22 ? sp * .985 : Math.min(48, sp + dt * (9 - sp * .13)); } s0 += sp * dt; const span = [14, 24, 34, 44, 60][g - 1] ?? 60, r = Math.max(.12, sp / span); if (r > .98 && g < 5) { g++; c.events.emit('car:gear', { car: pl, gear: g }); } pl.rpm = Math.min(1, Math.max(.12, sp / ([14, 24, 34, 44, 60][g - 1]))); pl.nitroOn = t > 20 && t < 21.5;
+    for (const w of pl.wheels) w.slip = t > 3 && t < 4.4 || t > 11.6 && t < 12.8 ? .8 : .05; pose(pl, s0, 0, sp); rv.forEach((v, k) => { v.controls.throttle = t > 3 ? 1 : 0; v.rpm = t > 3 ? .5 + .4 * Math.sin(t * .7 + k) ** 2 : .15; pose(v, s0 + (k - 2) * 16 + 30 * Math.sin(t * .4 + k * 2), k % 2 ? 3 : -3, sp); });
+    const b = track.sample(s0 - 7.5, 0); c.camera.position.set(b.x, b.y + 2.6, b.z); c.camera.lookAt(pl.position); c.camera.updateMatrixWorld(); for (const [at, f] of E) if (at > t - dt && at <= t) f(); off.lateUpdate(dt); oc.resume();
+  });
+  const t0 = performance.now(), buf = await oc.startRendering(); return { buf, ms: performance.now() - t0, D, js: off.stats.ms };
+}
+function fft(re, im) { const N = re.length; for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { [re[i], re[j]] = [re[j], re[i]]; } } for (let l = 2; l <= N; l <<= 1) { const a = -6.283185307 / l; for (let k = 0; k < l / 2; k++) { const c = Math.cos(a * k), s = Math.sin(a * k); for (let i = k; i < N; i += l) { const q = i + l / 2, x = re[q] * c - im[q] * s, y = re[q] * s + im[q] * c; re[q] = re[i] - x; im[q] = im[i] - y; re[i] += x; im[i] += y; } } } }
+function analyse({ buf, ms, D, js }) {
+  const L = buf.getChannelData(0), R = buf.getChannelData(1), sec = []; let peak = 0, sum = 0, clip = 0, bad = 0, corr = [0, 0, 0]; for (let s = 0; s < D; s++) { let e = 0, p = 0; for (let i = s * SR; i < (s + 1) * SR; i++) { const a = L[i], b = R[i]; if (!Number.isFinite(a + b)) { bad++; continue; } e += a * a + b * b; p = Math.max(p, Math.abs(a), Math.abs(b)); if (Math.abs(a) > .93) clip++; corr[0] += a * b; corr[1] += a * a; corr[2] += b * b; } sum += e; peak = Math.max(peak, p); sec.push(`${(10 * Math.log10(e / SR / 2 + 1e-9)).toFixed(0)}/${p.toFixed(2)}`); }
+  const c = $('c'), g = c.getContext('2d'), W = c.width, H = c.height, im = g.createImageData(W, H), N = 2048, B = [60, 150, 400, 1000, 2500, 6000, 20000], bd = B.map(() => 0);
+  for (let x = 0; x < W; x++) { const o = (x / W) * (L.length - N) | 0, re = new Float64Array(N), i2 = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = (L[o + i] + R[o + i]) * .5 * (.5 - .5 * Math.cos(6.283 * i / N)); fft(re, i2); for (let i = 1; i < N / 2; i++) { const f = i * SR / N, k = B.findIndex((v) => f < v); if (k >= 0) bd[k] += re[i] ** 2 + i2[i] ** 2; }
+    for (let y = 0; y < H; y++) { const f = 40 * 400 ** (1 - y / H), a = f * N / SR, b = Math.max(a + 1, a * 1.03); let v = 0; for (let i = a | 0; i < b; i++) v = Math.max(v, Math.hypot(re[i], i2[i])); const d = Math.max(0, Math.min(1, (20 * Math.log10(v / N * 4 + 1e-9) + 88) / 78)), q = (y * W + x) * 4; im.data[q] = 255 * Math.min(1, d * 1.7); im.data[q + 1] = 255 * Math.max(0, d * 1.6 - .55); im.data[q + 2] = 255 * (d < .4 ? d : Math.max(.1, d * 2 - 1)); im.data[q + 3] = 255; } } g.putImageData(im, 0, 0);
+  const tb = bd.reduce((a, b) => a + b); return { pico: +peak.toFixed(3), rms_dB: +(10 * Math.log10(sum / L.length / 2)).toFixed(1), recorte: clip, NaN: bad, correlacion: +(corr[0] / Math.sqrt(corr[1] * corr[2])).toFixed(2), bandas: bd.map((v) => Math.round(100 * v / tb)).join('/'), tiempoReal: +(ms / 1000 / D).toFixed(3), js_ms: +js.toFixed(3), porSegundo: sec.join(' ') };
+}
+let result; async function test(o) { log('Sintetizando el banco y simulando…'); result = await simulate(o); const r = analyse(result); log(JSON.stringify(r, null, 1)); $('wav').hidden = false; window.__r = r; window.__hecho = true; }
+$('test').onclick = () => test(); $('wav').onclick = async () => { await A.unlock(); const s = A.ac.createBufferSource(); s.buffer = result.buf; s.connect(A.ac.destination); s.start(); };
+if (P.has('test')) test({ car: P.get('car') ?? undefined, vol: P.has('vol') ? JSON.parse(P.get('vol')) : undefined, dur: +(P.get('dur') ?? 26) });
+</script></body></html>

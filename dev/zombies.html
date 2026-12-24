@@ -1,0 +1,26 @@
+<!doctype html><html lang="es"><meta charset="utf8"><title>Zombis: banco de pruebas</title><style>body{margin:0;background:#111;overflow:hidden}</style><body><script type="module">
+// Banco de pruebas de zombis: ?mods=... (por defecto render,terrain,fx,zombies) y un coche falso si no hay vehicles.
+// __z.portrait(kind, clip, fase) congela un zombi delante de la camara;  __z.drive({x, z, heading, speed}) lanza el coche.
+const q = new URLSearchParams(location.search); if (!q.has('mods')) q.set('mods', 'render,terrain,fx,zombies'); 
+const base = document.createElement('base'); base.href = '/'; document.head.append(base); history.replaceState(0, '', location.pathname + '?' + q);
+await import('/src/main.js'); const THREE = await import('three'); const g = window.__game;
+const def = { id: 'falso', length: 4.85, width: 1.98, height: 1.32, mass: 1550 };
+function fake() {
+  const root = new THREE.Group(), m = new THREE.MeshStandardMaterial({ color: '#c8102e', roughness: .3, metalness: .4 }), a = new THREE.Mesh(new THREE.BoxGeometry(1.98, .55, 4.85, 12, 4, 24), m), b = new THREE.Mesh(new THREE.BoxGeometry(1.6, .5, 2.1, 8, 4, 10), m); a.position.y = .55; b.position.set(0, 1.05, -.35); root.add(a, b); root.traverse((o) => { o.castShadow = o.receiveShadow = true; });
+  const v = { id: 'falso', def, isPlayer: true, model: { root, deformables: [a, b] }, position: root.position, quaternion: root.quaternion, velocity: new THREE.Vector3(), speed: 0, heading: 0, wheels: [], controls: {}, body: null, on: false };
+  v.tick = (dt) => { if (!v.on) return; const Z = g.zombies.debug; v.position.x += v.velocity.x * dt; v.position.z += v.velocity.z * dt; const y = Z.groundY(v.position.x, v.position.z); v.position.y = Math.max(y, v.position.y - 9 * dt); root.rotation.set(0, v.heading, 0); if (v.velocity.length() > .1) v.dist += v.velocity.length() * dt; };
+  return v;
+}
+const wait = (f) => new Promise((r) => { const t = setInterval(() => { if (f()) { clearInterval(t); r(); } }, 50); }); await wait(() => window.__ready);
+const car = g.vehicles?.player ?? fake(); if (!g.vehicles) { g.scene.add(car.model.root); g.render.registerObject(car.model.root); car.position.set(0, -50, 0); g.vehicles = { list: [], player: car }; }
+const up = g.zombies.update; let view = null; g.zombies.update = (dt) => { car.tick?.(dt); if (view) { const a = typeof view === 'function' ? view(car) : view; g.camera.position.set(a[0], a[1], a[2]); g.camera.lookAt(a[3], a[4], a[5]); g.camera.updateMatrixWorld(); } up(dt); };
+window.__z = {
+  car, drive({ x, z, heading = Math.PI / 2, speed = 20 }) { car.on = true; car.heading = heading; car.speed = speed; car.velocity.set(Math.sin(heading) * speed, 0, Math.cos(heading) * speed); car.position.set(x, g.zombies.debug.groundY(x, z), z); g.vehicles.list = [car]; car.dist = 0; },
+  stop() { car.speed = 0; car.velocity.set(0, 0, 0); },
+  /** Coloca zombis posando: [{ kind, x, z, h, clip, ph }] y congela el resto. */
+  pose(l) { const D = g.zombies.debug; g.time.scale = 0; for (const z of g.zombies.list) z.alive = false; l.forEach((p, i) => { const z = g.zombies.list.find((o) => o.kind === p.kind && !o.alive); Object.assign(z, { alive: true, x: p.x, z: p.z, y: D.groundY(p.x, p.z), h: p.h ?? 0, clip: D.CLIP[p.clip ?? 'reposo'], ph: p.ph ?? .2, blend: 0, blood: p.blood ?? .1, tint: p.tint ?? z.tint, scale: 1 }); }); },
+  /** Camara fija [x,y,z,tx,ty,tz] o funcion del coche. */
+  cam(a, fov) { view = a; g.camera.fov = fov ?? 62; g.camera.updateProjectionMatrix(); g.render.cut?.(); },
+};
+window.__zready = true;
+</script></body></html>

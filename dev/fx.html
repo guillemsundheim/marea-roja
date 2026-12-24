@@ -1,0 +1,55 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><base href="/"><title>FX · banco de pruebas</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#111;font:13px system-ui;color:#fff}#ui{position:fixed;left:10px;top:10px;z-index:9;display:flex;flex-wrap:wrap;gap:6px;max-width:70vw}button{background:#0009;color:#fff;border:1px solid #fff5;border-radius:4px;padding:6px 10px;cursor:pointer}#info{position:fixed;left:10px;bottom:10px;z-index:9;text-shadow:0 1px 2px #000;white-space:pre}</style>
+<div id="ui"></div><div id="info"></div>
+<script type="module">
+// ?fx=tipo&t=segundos[&mods=...][&coche=id]: lanza el efecto, simula hasta t y congela. Sin parametros: botones.
+const q = new URLSearchParams(location.search);
+if (!q.has('mods')) { q.set('mods', 'render,terrain,ocean,props,fx'); history.replaceState(null, "", location.pathname + "?" + q); }
+await import('/src/main.js');
+const ctx = window.__game, T = ctx.track;
+await new Promise((r) => { const w = setInterval(() => { if (window.__ready) { clearInterval(w); r(); } }, 50); });
+const THREE = ctx.THREE, fx = ctx.fx, V = (x, y, z) => new THREE.Vector3(x, y, z), cam = ctx.camera; cam.fov = 50; cam.updateProjectionMatrix();
+
+// coche de pega: solo el estado que leen los efectos
+let model = null; try { const m = await import('/src/vehicle/carModel.js'); model = await m.createCarModel(ctx, q.get('coche') ?? 'tiburon'); } catch (e) { console.warn('sin modelo de coche', e.message); }
+if (!model?.root) { const root = new THREE.Group(), b = new THREE.Mesh(new THREE.BoxGeometry(1.9, .7, 4.7), new THREE.MeshStandardMaterial({ color: '#a00', roughness: .3 })); b.position.y = .65; b.castShadow = true; root.add(b); const ex = new THREE.Object3D(); ex.position.set(.6, .35, -2.4); ex.rotation.y = Math.PI; root.add(ex); const en = new THREE.Object3D(); en.position.set(0, 1, 1.4); root.add(en); model = { root, exhausts: [ex], engine: en }; }
+const def = { length: 4.85, width: 1.98, height: 1.32, wheelbase: 2.78, track: 1.62, widthF: .27, widthR: .36, color: '#c8102e' };
+const car = { id: 'x', def, isPlayer: true, model, position: V(0, 0, 0), velocity: V(0, 0, 0), forward: V(0, 0, 1), hp: 1, damage: { engine: 0 }, wrecked: false, inWater: false, rpm: .8, nitro: 1, controls: { throttle: 1, nitro: 0 }, wheels: [0, 1, 2, 3].map(() => ({ contact: true, surface: 'asphalt', slip: 0, point: V(0, 0, 0), normal: V(0, 1, 0), radius: .36, spin: 0 })) };
+ctx.scene.add(model.root); ctx.render.registerObject?.(model.root); model.root.visible = false; if (!ctx.vehicles) ctx.vehicles = { list: [], player: car };
+const useCar = (on) => { model.root.visible = on; ctx.vehicles.list = on ? [car] : []; };
+const place = (x, z, yaw, vx, vz, slip, spin = 0) => {
+  const y = fx.ground.analytic(x, z), n = T.normalAt(x, z), c = Math.cos(yaw), s = Math.sin(yaw); car.position.set(x, y, z); car.velocity.set(vx, 0, vz); car.forward.set(s, 0, c);
+  car.wheels.forEach((w, i) => { const lx = i & 1 ? -.81 : .81, lz = i < 2 ? 1.41 : -1.37; w.point.set(x + lx * c + lz * s, 0, z - lx * s + lz * c); w.point.y = fx.ground.analytic(w.point.x, w.point.z); w.normal.set(n.x, n.y, n.z); w.surface = T.surfaceAt(w.point.x, w.point.z); w.slip = i > 1 ? slip : slip * .5; w.spin = Math.hypot(vx, vz) / .36 + (i > 1 ? spin : 0); });
+  model.root.position.copy(car.position); model.root.rotation.set(0, yaw, 0); model.root.updateMatrixWorld(true);
+};
+const look = (px, py, pz, tx, ty, tz) => { cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); };
+const at = (s, lat) => T.sample(s, lat, {}), S0 = T.START_S + 60, p0 = at(S0, 0), gy = (x, z) => fx.ground.analytic(x, z);
+const shoreZ = (x) => { let z = T.coastZ(x) - 30; while (T.heightAt(x, z) > .05) z += .25; return z; };
+
+const SCENES = { // (t, dt, primera) => coloca coche y camara; dispara al empezar
+  derrape: { t: 2.2, run(t) { useCar(true); const R = 15, w = 13 / R, a = -1.9 + t * w, cx = p0.x + 6, cz = p0.z; place(p0.x - 12 + 13 * t, p0.z + 1.5 * Math.sin(t * 1.5), 1.5708 + .62, 13, 1.5, .95, 22); const c = car.position; look(c.x - 6.2, c.y + 1.5, c.z - 7.2, c.x - .4, c.y + 1.1, c.z + .6); } },
+  quemada: { t: 2.5, run() { useCar(true); place(p0.x, p0.z, 1.2, .6, .2, 1, 60); look(p0.x - 6.5, p0.y + 1.1, p0.z - 3.4, p0.x, p0.y + 1.1, p0.z); } },
+  explosion: { t: .5, start() { fx.emit('explosion', V(p0.x + 4, p0.y + .5, p0.z + 1), { power: 1.6 }); }, run() { look(p0.x - 11, p0.y + 2.2, p0.z - 8, p0.x + 4, p0.y + 3.4, p0.z + 1); } },
+  arena: { t: 1.6, run(t) { useCar(true); const x = p0.x - 10 + t * 17, z = T.coastZ(x) - 21 + 3 * Math.sin(t * 1.6); place(x, z, 1.05 + .35 * Math.cos(t * 1.6), 17, 4.8 * Math.cos(t * 1.6), .75, 24); const c = car.position; look(c.x + 5.8, c.y + 1.1, c.z - 6.6, c.x - 1.2, c.y + 1.0, c.z + .4); } },
+  arenatras: { t: 1.6, run(t) { useCar(true); const x = p0.x - 10 + t * 17, z = T.coastZ(x) - 21; place(x, z, 1.35, 17, 0, .75, 24); const c = car.position; look(c.x - 8, c.y + 2.2, c.z - 1, c.x + 3, c.y + .9, c.z); } },
+  sangre: { t: .22, start() { fx.emit('blood', V(p0.x + 2, p0.y + 1.1, p0.z), { velocity: V(13, 1, 2), power: 1.2 }); }, run() { look(p0.x - .5, p0.y + 1.5, p0.z - 5.2, p0.x + 3.2, p0.y + 1.0, p0.z + .6); } },
+  charcos: { t: 2.2, start() { for (let i = 0; i < 4; i++) fx.emit('blood', V(p0.x + i * 4.5, p0.y + 1.1, p0.z + (i % 2 ? 1.5 : -1)), { velocity: V(9, 1, 1), power: 1.1, green: i === 3 }); }, run(t) { useCar(true); const x = p0.x - 8 + Math.min(t, 1.9) * 16; place(x, p0.z - .3, 1.5708, 16, 0, 0); look(p0.x - 3, p0.y + 2.1, p0.z - 4.5, p0.x + 8, p0.y + .1, p0.z + 1); } },
+  salpicadura: { t: .55, start() { const x = p0.x, z = shoreZ(x) + 9; fx.emit('splash', V(x, .2, z), { speed: 24, velocity: V(9, 0, 3) }); }, run() { const x = p0.x, z = shoreZ(x) + 9; look(x - 8, 1.7, z - 6, x + 1.5, 1.7, z + 1); } },
+  agua: { t: 1.5, run(t) { useCar(true); const x = p0.x + t * 16, z = shoreZ(x) + 3.5; place(x, z, 1.57, 16, 0, .3); car.inWater = true; car.wheels.forEach((w) => { w.surface = 'water'; w.point.y = Math.max(w.point.y, 0); }); model.root.position.y = Math.max(car.position.y, -.25); const c = car.position; look(c.x + 5.5, 1.3, c.z - 7, c.x - .8, .9, c.z); } },
+  averia: { t: 3, run(t) { useCar(true); car.damage.engine = 1; car.hp = .1; place(p0.x, p0.z, 1.4, 0, 0, 0); look(p0.x - 4.5, p0.y + 1.7, p0.z - 5.4, p0.x + .8, p0.y + 1.4, p0.z); } },
+  chispas: { t: .35, start() { this.n = 0; }, run(t, dt) { useCar(true); const x = p0.x + t * 20; place(x, p0.z, 1.5, 20, 0, .1); if (t < 1.5) ctx.events.emit('impact', { car, kind: 'rail', point: V(x + .8, p0.y + .55, p0.z + 1.05), normal: V(0, 0, -1), impulse: 6, relSpeed: 14 }); look(x - 3.4, p0.y + 1, p0.z + 5.2, x + .2, p0.y + .7, p0.z + 1); } },
+  impacto: { t: .18, start() { useCar(true); place(p0.x, p0.z, 1.5, 14, 0, 0); ctx.events.emit('impact', { car, kind: 'car', otherCar: car, point: V(p0.x + 2.4, p0.y + .7, p0.z), normal: V(-1, 0, 0), impulse: 14, relSpeed: 26 }); ctx.events.emit('car:glass', { car, position: V(p0.x + 1, p0.y + 1.1, p0.z) }); }, run() { look(p0.x + 1, p0.y + 1.3, p0.z - 5.6, p0.x + 2.2, p0.y + .8, p0.z); } },
+  astillas: { t: .3, start() { ctx.events.emit('prop:broken', { kind: 'valla', position: V(p0.x + 2, p0.y + .4, p0.z), velocity: V(9, 1, 1) }); ctx.events.emit('prop:broken', { kind: 'palm', position: V(p0.x + 5, p0.y + .8, p0.z + 1), velocity: V(3, 1, 1) }); }, run() { look(p0.x + 1, p0.y + 1.3, p0.z - 4, p0.x + 3.5, p0.y + 1.0, p0.z); } },
+  nitro: { t: 1, run(t) { useCar(true); car.controls.nitro = 1; place(p0.x + t * 30, p0.z, 1.5708, 30, 0, 0); const c = car.position; look(c.x - 6, c.y + 1.5, c.z - 2.6, c.x + 1, c.y + .7, c.z); } },
+  confeti: { t: 1.4, start() { ctx.events.emit('race:end', { result: 'vueltas' }); }, run() { useCar(true); place(p0.x, p0.z, 1.5, 0, 0, 0); look(p0.x - 7, p0.y + 1.7, p0.z - 4, p0.x + 2, p0.y + 1.4, p0.z); } },
+  aire: { t: 1, run() { look(p0.x - 7, p0.y + 1.7, p0.z - 8, p0.x + 6, p0.y + 2.4, p0.z + 5); } },
+};
+let cur = null, t = 0, stop = Infinity; const upd = fx.update.bind(fx);
+const play = (k, until = Infinity) => { fx.clear(); useCar(false); Object.assign(car, { hp: 1, inWater: false }); car.damage.engine = 0; car.controls.nitro = 0; cur = SCENES[k]; t = 0; stop = until; ctx.paused = false; window.__hecho = false; cur.first = true; ctx.render.cut?.(); };
+fx.update = (dt) => { if (cur) { if (cur.first) { cur.first = false; cur.run(0, 0); cur.start?.(); } t += dt; cur.run(t, dt); if (t >= stop && !ctx.paused) { ctx.paused = true; let n = 0; const w = () => (++n > 24 ? (window.__hecho = true) : requestAnimationFrame(w)); w(); } } upd(dt); };
+for (const k in SCENES) { const b = document.createElement('button'); b.textContent = k; b.onclick = () => play(k); document.getElementById('ui').append(b); }
+const bp = document.createElement('button'); bp.textContent = 'pausa'; bp.onclick = () => (ctx.paused = !ctx.paused); document.getElementById('ui').append(bp);
+if (q.has('fx')) { document.getElementById('ui').remove(); document.getElementById('info').remove(); play(q.get('fx'), Number(q.get('t') ?? SCENES[q.get('fx')].t)); }
+else setInterval(() => { const s = fx.stats; document.getElementById('info').textContent = `CPU ${s.ms.toFixed(2)} ms · volumenes ${s.volumes} (${s.visible} visibles) · cobertura ${s.coverage.toFixed(2)} pantallas · densidad ${fx.em.density.toFixed(2)}`; }, 250);
+window.__play = play; window.__listo = true;
+</script></html>

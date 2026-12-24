@@ -1,0 +1,127 @@
+// Modulo de audio: todo sintetizado, sin ficheros. El banco se cocina en un worker; el contexto nace con el primer gesto.
+// API: setVolume({ master, music, sfx }) 0..1, mute(bool), play(nombre, { pos, gain, ... }), unlock(), ready, stats.
+import workletSource from './engine.worklet.js?raw';
+import workletUrl from './engine.worklet.js?url&no-inline';
+import { Bank, Mixer, Synth } from './mixer.js';
+import { Music } from './music.js';
+import { CarSound } from './cars.js';
+
+const SR = 48000, rnd = (a, b) => a + Math.random() * (b - a), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const BROKEN = { madera: ['madera', .9], palmera: ['palmera', 1], farola: ['farola', 1], arena: ['arena', .8], sombrilla: ['lona', .8], hamaca: ['plastico', .8], cono: ['plastico', .7], barril: ['chapa_media', .6], otro: ['plastico', .8] };
+
+/** opts.ac: contexto propio (pruebas con OfflineAudioContext). */
+export function createAudio(ctx, opts = {}) {
+  const ev = ctx.events, bank = new Bank(SR), S = { ac: null, mx: null, music: null, cars: new Map(), amb: {}, state: ctx.game?.state ?? 'race', muted: false, heat: 0, tun: 0, shore: 0, zoneT: 0, groanT: 1, gullT: 3, hornT: 9, fire: null, starting: null };
+  const user = { master: .8, music: .7, sfx: .9, ...(ctx.game?.save?.settings ? pick(ctx.game.save.settings) : {}) };
+  function pick(s) { const o = {}; for (const k of ['master', 'music', 'sfx']) if (Number.isFinite(s[k])) o[k] = s[k]; return o; }
+
+  async function start() {
+    if (S.starting) return S.starting;
+    return (S.starting = (async () => {
+      const ac = opts.ac ?? new AudioContext({ sampleRate: SR, latencyHint: 'interactive' }); if (!opts.ac && ac.state !== 'running') ac.resume().catch(() => {});
+      // desde su fichero; si el servidor no lo da bien, desde un blob (que algunas webs prohiben)
+      await ac.audioWorklet.addModule(workletUrl).catch(async () => { const url = URL.createObjectURL(new Blob([workletSource], { type: 'text/javascript' })); await ac.audioWorklet.addModule(url); URL.revokeObjectURL(url); });
+      const mx = new Mixer(ac, bank); mx.muted = S.muted; mx.volume(user); S.ac = ac; S.music = new Music(ac, mx.musicLP, new Synth(SR)); S.mx = mx; onState(S.state);
+    })().catch((e) => console.error('[audio] no arranca:', e)));
+  }
+  if (!opts.ac) {
+    const kinds = ['pointerdown', 'keydown', 'touchend'], go = () => { for (const k of kinds) removeEventListener(k, go, true); start(); }; for (const k of kinds) addEventListener(k, go, true);
+    if (navigator.userActivation?.hasBeenActive) go();
+    document.addEventListener('visibilitychange', () => { if (!S.ac) return; if (document.hidden) S.ac.suspend(); else S.ac.resume(); });
+    for (const k of kinds) addEventListener(k, () => { if (S.ac?.state === 'suspended' && !document.hidden) S.ac.resume().catch(() => {}); }, { capture: true, passive: true }); // moviles que vuelven de una llamada
+  }
+
+  const play = (n, o) => S.mx?.play(n, o), ui = (n, gain = 1, o) => play(n, { bus: 'ui', gain, jitter: 0, ...o }), me = (c) => !!c?.isPlayer, carOf = (c) => S.cars.get(c);
+  const inRace = () => S.state === 'race' || S.state === 'countdown' || S.state === 'results';
+  function onState(to) { S.state = to; if (!S.music) return; if (to === 'countdown' || to === 'race' || to === 'paused') S.music.set(to === 'paused' && !S.music.mode ? 'menu' : 'race', .7); else S.music.set('menu', to === 'results' ? 2.6 : 1.4); }
+  const heat = (x) => { S.heat = Math.min(1, S.heat + x); };
+
+  // ------------------------------------------------------------ eventos
+  ev.on('game:state', (e) => onState(e.to));
+  ev.on('impact', (e) => {
+    const pos = e.point ?? e.car?.position; if (!pos || !S.mx) return; const J = e.impulse ?? 1, mine = me(e.car) || me(e.otherCar), own = mine ? 1 : .8;
+    if (e.scrape) { for (const c of [e.car, e.otherCar]) { const s = carOf(c); if (s) s.scrape = Math.max(s.scrape, clamp((e.relSpeed ?? 8) / 26, .15, 1)); } return; }
+    if (e.kind === 'zombie') return; const k = clamp(J / 16), g = clamp(.32 + J / 8, .32, 1.45) * own, o = { pos, gain: g, rate: 1.08 - .16 * k, cool: .07 };
+    if (e.kind === 'ground' || e.kind === 'road' || e.kind === 'ramp') { play('suspension', { ...o, gain: g * .8 }); if (J > 5) play('chapa_leve', { ...o, gain: g * .6 }); return; }
+    play(J < 2.5 ? 'chapa_leve' : J < 9 ? 'chapa_media' : 'chapa_brutal', e.kind === 'prop' ? { ...o, gain: g * .55 } : o);
+    if ((e.kind === 'wall' || e.kind === 'static' || e.kind === 'building') && J > 1.8) play('hormigon', { ...o, gain: g * .8 }); if (e.kind === 'rail') play('farola', { ...o, gain: g * .5, rate: 1.5 });
+    if (mine) { heat(k * .25); if (k > .45) S.mx.duck(.3 + .3 * k, .18); }
+  });
+  ev.on('car:glass', (e) => play('cristal', { pos: e.position ?? e.car?.position, gain: .9, cool: .12 }));
+  ev.on('car:part', (e) => play('pieza', { pos: e.position ?? e.car?.position, gain: .9, cool: .15 }));
+  ev.on('car:land', (e) => { if (e.car) play('suspension', { pos: e.car.position, gain: clamp(.25 + (e.speed ?? 3) / 9, .25, 1.1) }); });
+  ev.on('car:splash', (e) => { const p = e.position ?? e.car?.position; if (p) play('splash', { pos: p, gain: clamp((e.speed ?? 8) / 22, .15, 1), cool: .28, rate: rnd(.85, 1.15) }); });
+  ev.on('car:gear', (e) => { carOf(e.car)?.shift(); if (me(e.car)) play('cambio', { gain: .55, cool: .1 }); });
+  ev.on('car:wrecked', (e) => { if (me(e.car)) { ui('malo', .8, { delay: .5 }); heat(.5); } });
+  const repair = (e) => { if (me(e.car)) ui('reparar', .9, { cool: .5 }); }; ev.on('car:repaired', repair); ev.on('repair:free', repair);
+  let lastKill = -9;
+  ev.on('zombie:killed', (e) => {
+    const p = e.position; if (!p) return; const v = e.velocity ?? e.car?.velocity, sp = v ? Math.hypot(v.x, v.y, v.z) : 12, mine = me(e.car), g = clamp(.45 + sp / 38, .4, 1.1) * (mine ? 1 : .7), t = ctx.time.t;
+    play('atropello', { pos: p, gain: g, rate: rnd(.86, 1.14), cool: .05 }); if (Math.random() < .4) play('grito', { pos: p, gain: .7, rate: rnd(.85, 1.25), cool: .25 }); if (mine && Math.random() < .13) play('comico', { pos: p, gain: .8, cool: 1.2, delay: .06 });
+    if (mine) heat(t - lastKill < 2 ? .1 : .06); lastKill = t;
+  });
+  ev.on('zombie:hit', (e) => { if (e.position) play('atropello', { pos: e.position, gain: .4, rate: 1.35, cool: .09 }); });
+  ev.on('prop:broken', (e) => { if (!e.position) return; const [n, g] = /bottle|glass|vending|phone|cristal/i.test(e.kind ?? '') ? ['cristal', .7] : BROKEN[e.material] ?? BROKEN.otro; play(n, { pos: e.position, gain: g, cool: .06 }); if (me(e.car)) heat(.02); });
+  ev.on('explosion', (e) => {
+    const p = e.position; if (!p || !S.mx) return; const w = clamp(.8 + (e.power ?? 1) * .45, .6, 1.7), q = S.mx.place(p, 22); play('explosion', { pos: p, gain: w, ref: 22, rate: clamp(1.2 - (e.power ?? 1) * .14, .8, 1.25), cool: .06 });
+    if (q.gain > .3) { S.mx.duck(.75 * q.gain, .5); heat(.3 * q.gain); }
+  });
+  ev.on('shockwave', (e) => play('onda', { pos: e.position, gain: 1, ref: 15 }));
+  ev.on('race:countdown', (e) => ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }));
+  ev.on('race:checkpoint', (e) => { if (!e.car || me(e.car)) ui('control', .8); });
+  ev.on('race:lap', (e) => { if (!e.car || me(e.car)) { ui('vuelta', .9); heat(.2); } });
+  ev.on('race:end', (e) => { ui(e.result === 'derrota' ? 'malo' : 'grande', 1, { cool: .5 }); S.mx?.duck(.6, 1.2); });
+  ev.on('credits', (e) => { if (e.amount > 0) ui('caja', clamp(.35 + e.amount / 1500, .35, .8), { cool: .11, jitter: .05 }); });
+  ev.on('time:low', () => ui('tiempo', .8, { cool: .4 }));
+  ev.on('pickup', (e) => { if (!e.car || me(e.car)) ui('bono', .85); });
+  ev.on('powerup:end', () => { if (S.state === 'race') ui('fin_poder', .7, { cool: .3 }); });
+  ev.on('combo:end', (e) => ui('combo', clamp(.55 + (e.count ?? 5) / 40, .55, 1), { cool: .4, delay: .05, rate: 1 + Math.min(.12, (e.count ?? 5) / 200) }));
+  ev.on('announce', (e) => { if (e.final) return; const n = { crash: 'golpazo', big: 'grande', bad: 'castigo', kill: 'golpazo' }[e.style]; if (n && S.state !== 'countdown') ui(n, n === 'golpazo' ? .5 : .65, { cool: n === 'golpazo' ? 1.6 : .7 }); });
+  ev.on('ui:move', () => ui('ui_foco', .8, { cool: .04 })); ev.on('ui:pick', () => ui('ui_ok', .85)); ev.on('ui:back', () => ui('ui_atras', .85)); ev.on('ui:count', () => ui('tiempo', .18, { cool: .05 })); ev.on('ui:stamp', () => ui('golpazo', .6, { cool: .3 }));
+  ev.on('action:mute', () => api.mute(!S.muted));
+  const horn = (c, gain = .8) => { const id = c?.def?.id ?? 'tiburon', long = id === 'heladero' ? 5 : id === 'sepulturero' ? 2 : .8; return play('bocina_' + id, { pos: c?.position, gain, ref: me(c) ? 14 : 9, jitter: 0, cool: long }); };
+  ev.on('action:horn', () => { const p = ctx.vehicles?.player; if (p && !p.wrecked && (S.state === 'race' || S.state === 'countdown') && !ctx.paused) horn(p); });
+
+  // ------------------------------------------------------------ ambiente
+  const loops = (n, out, v) => S.amb[n] ?? (S.amb[n] = S.mx.loop(n, out, v));
+  function ambience(dt) {
+    const { mx } = S, e = mx.ear, T = ctx.track; S.zoneT -= dt; if (S.zoneT <= 0 && T) { S.zoneT = .2; const p = T.project(e.x, e.z), inT = T.inRange(p.s, T.ZONES.tunel) && Math.abs(p.lat ?? 0) < p.hw + 4 && e.y < T.heightAt(e.x, e.z) + 8; S.inTunnel = inT ? 1 : 0; S.coast = T.coastZ(e.x) - e.z; }
+    S.tun += ((S.inTunnel ?? 0) - S.tun) * Math.min(1, dt * 4); const d = Math.max(0, S.coast ?? 40), out = 1 - S.tun * .85; S.shore = Math.exp(-d / 75);
+    mx.set(mx.wet.tunel.gain, S.tun * .55, .1); mx.set(mx.wet.calle.gain, .10 * out, .1);
+    if (!S.sea) S.sea = mx.strip('amb'); loops('b_mar', S.sea.in)?.set(1); mx.set(S.sea.gain.gain, (.05 + .75 * S.shore) * out * (.6 + .4 * Math.exp(-Math.max(0, e.y - 4) / 40)), .3); mx.set(S.sea.pan.pan, d > 6 ? clamp(e.rz * .55 * Math.min(1, d / 40), -.6, .6) : 0, .15); mx.set(S.sea.lp.frequency, 1600 + 14000 * Math.exp(-d / 60), .3);
+    loops('b_tunel', mx.bus.amb)?.set(S.tun * .8, 1, .2);
+    if (ctx.paused) return;
+    if ((S.gullT -= dt) <= 0) { S.gullT = rnd(3.5, 10); if (d < 160 && S.tun < .3) { const a = rnd(0, 6.283), r = rnd(18, 60); play('gaviota', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(9, 22), z: e.z + Math.abs(Math.sin(a)) * r }, gain: rnd(.6, 1), rate: rnd(.9, 1.12), bus: 'amb', ref: 20 }); } }
+    if ((S.groanT -= dt) <= 0) { // el zombi que gime se elige entre los cercanos; con mas gente alrededor, mas coro
+      const l = ctx.zombies?.list; let n = 0, z = null; if (l) for (const o of l) { if (!o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z; if (dx * dx + dz * dz < 1600 && Math.random() * ++n < 1) z = o; }
+      S.groanT = z ? rnd(.35, 1.5) / Math.sqrt(1 + n * .15) : .7; if (z) play('gemido', { pos: { x: z.x, y: (z.y ?? 0) + 1.5, z: z.z }, gain: rnd(.5, .95), rate: rnd(.82, 1.2), ref: 6, cool: .15 });
+    }
+    // rivales que pitan al jugador
+    if ((S.hornT -= dt) <= 0 && S.state === 'race') { S.hornT = rnd(7, 18); const p = ctx.vehicles?.player, near = p && ctx.vehicles.list.filter((c) => !c.isPlayer && !c.wrecked && Math.hypot(c.position.x - p.position.x, c.position.z - p.position.z) < 45); if (near?.length) horn(near[Math.random() * near.length | 0], .7); }
+    // fuego: el coche ardiendo mas cercano
+    let b = null, bd = 60; for (const c of ctx.vehicles?.list ?? []) if (c.wrecked || (c.hp ?? 1) < .22) { const r = Math.hypot(c.position.x - e.x, c.position.z - e.z); if (r < bd) { bd = r; b = c; } }
+    if (!S.fire) S.fire = mx.strip('sfx'); if (b) { const q = mx.place(b.position, 5); mx.set(S.fire.pan.pan, q.pan, .1); mx.set(S.fire.gain.gain, q.gain * .8, .2); loops('b_fuego', S.fire.in)?.set(1); } else mx.set(S.fire.gain.gain, 0, .3);
+  }
+
+  const prev = { x: 0, y: 0, z: 0 };
+  const api = {
+    get ac() { return S.ac; }, get mixer() { return S.mx; }, get music() { return S.music; }, bank, ready: bank.ready, horn, stats: { ms: 0, voices: 0, cars: 0 }, get muted() { return S.muted; },
+    /** Arranca sin esperar al gesto (paginas de prueba). */
+    unlock: start, play,
+    setVolume(v) { Object.assign(user, pick(v ?? {})); S.mx?.volume(user); },
+    mute(b = true) { S.muted = !!b; if (S.mx) { S.mx.muted = S.muted; S.mx.apply(); } return S.muted; },
+    lateUpdate(dt) {
+      const { mx, music, ac } = S; if (!mx || (ac.state === 'suspended' && !opts.ac)) return; const t0 = performance.now(), real = opts.ac ? dt : ctx.time.realDt || dt, slow = ctx.time.scale ?? 1;
+      mx.listen(ctx.camera); mx.rate = ctx.paused ? 1 : .45 + .55 * Math.min(1, slow);
+      const e = mx.ear, jump = Math.hypot(e.x - prev.x, e.y - prev.y, e.z - prev.z); if (real > 0) { const V = mx.earV ??= { x: 0, y: 0, z: 0 }, k = Math.min(1, real * 8); if (jump < 12) for (const a of ['x', 'y', 'z']) V[a] += ((e[a] - prev[a]) / real - V[a]) * k; Object.assign(prev, { x: e.x, y: e.y, z: e.z }); }
+      const list = ctx.vehicles?.list ?? [], quiet = !!ctx.paused || (S.state !== 'race' && S.state !== 'countdown' && S.state !== 'results' && !!ctx.game), inside = ['hood', 'bumper'].includes(ctx.camRig?.mode);
+      for (const [c, s] of S.cars) if (!list.includes(c)) { s.end(); S.cars.delete(c); }
+      list.forEach((c, i) => { if (!S.cars.has(c) && c.def && c.velocity) S.cars.set(c, new CarSound(mx, c, i + 1)); S.cars.get(c)?.update(dt, { mute: quiet, inside }); });
+      ambience(real); mx.set(mx.world.gain, ctx.paused ? .25 : 1, .08); mx.set(mx.worldLP.frequency, slow < .9 && !ctx.paused ? 2600 + 9000 * slow : 19000, .06); mx.set(mx.musicLP.frequency, ctx.paused ? 700 : slow < .9 ? 1500 + 6000 * slow : 18000, .12);
+      // intensidad de la musica: velocidad, jaleo reciente, reloj y ultima vuelta
+      S.heat *= Math.exp(-real / 11); const p = ctx.vehicles?.player, G = ctx.game; music.intensity = clamp(.28 + .34 * clamp((p?.speed ?? 0) / 45) + S.heat * .6 + (G && G.timeLeft < 20 && inRace() ? .35 : 0) + (G && G.lap >= G.laps ? .15 : 0)); music.update(real);
+      const s = api.stats; s.ms += (performance.now() - t0 - s.ms) * .05; s.voices = mx.active.size; s.cars = S.cars.size;
+    },
+  };
+  return api;
+}

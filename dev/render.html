@@ -1,0 +1,56 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Prueba de render</title><style>html,body{margin:0;height:100%;overflow:hidden;background:#111}</style></head><body>
+<script type="module">
+// Escena de prueba del modulo de render: metales, chapa con barniz, asfalto, piel, hojas y lejania. ?v=x,y,z,tx,ty,tz  ?move=1
+import * as THREE from 'three';
+import * as track from '/src/core/track.js';
+import { fbm, rng } from '/src/core/noise.js';
+import { createRender } from '/src/render/index.js';
+const params = new URLSearchParams(location.search), h = {};
+const ctx = window.__game = { THREE, params, track, dev: true, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000), time: { t: 0, dt: 0, realDt: 0.016 }, sunDir: new THREE.Vector3(0.62, 0.33, 0.71).normalize(), events: { emit() {}, on() {} } };
+const t0 = performance.now(); const R = ctx.render = await createRender(ctx); ctx.createMs = performance.now() - t0; const S = ctx.scene;
+const std = (o) => new THREE.MeshStandardMaterial(o), phy = (o) => new THREE.MeshPhysicalMaterial(o);
+const add = (g, m, x, y, z, cast = true) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.castShadow = cast; S.add(o); return o; };
+const noiseTex = (w, fn, srgb) => { const c = document.createElement('canvas'); c.width = c.height = w; const g = c.getContext('2d'), d = g.createImageData(w, w); for (let i = 0; i < w * w; i++) { const v = fn(i % w, (i / w) | 0); d.data.set([v[0], v[1], v[2], v[3] ?? 255], i * 4); } g.putImageData(d, 0, 0); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+const rnd = rng(3);
+const sandT = noiseTex(512, (x, y) => { const n = fbm(x / 40, y / 40, 4, 2) * 12 + rnd() * 22; return [214 + n - 10, 184 + n - 10, 138 + n - 10]; }, true);
+const asT = noiseTex(512, (x, y) => { const n = rnd() * 46 + fbm(x / 50, y / 50, 3, 5) * 14; return [62 + n, 60 + n, 58 + n]; }, true);
+const asR = noiseTex(512, (x, y) => { const n = 190 + fbm(x / 60, y / 60, 4, 8) * 60; return [n, n, n]; });
+sandT.repeat.set(200, 200); asT.repeat.set(400, 4); asR.repeat.set(200, 2);
+// terreno sencillo a partir de la altura real
+const g = new THREE.PlaneGeometry(1600, 800, 400, 200); g.rotateX(-Math.PI / 2); { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, track.naturalHeight(p.getX(i), p.getZ(i) - 60) ); g.translate(0, 0, -60); g.computeVertexNormals(); }
+add(g, std({ map: sandT, roughness: 0.95 }), 0, -0.05, 0).receiveShadow = true;
+add(new THREE.PlaneGeometry(900, 16).rotateX(-Math.PI / 2), std({ map: asT, roughnessMap: asR, roughness: 1 }), 0, 3.35, -30, false);
+const sea = add(new THREE.PlaneGeometry(8000, 4000).rotateX(-Math.PI / 2), std({ color: '#0c2f38', roughness: 0.12, metalness: 0 }), 0, 0, 2000, false);
+// esferas de material
+const sp = new THREE.SphereGeometry(0.7, 64, 48), X = 0, Y = 4.05, Z = -30;
+const mats = [std({ color: '#ffffff', metalness: 1, roughness: 0.04 }), std({ color: '#ffc46b', metalness: 1, roughness: 0.25 }), std({ color: '#c9cdd2', metalness: 1, roughness: 0.5 }), phy({ color: '#b00d22', metalness: 0.35, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.03 }), phy({ color: '#d99a78', roughness: 0.48, sheen: 0.4, sheenColor: new THREE.Color('#ff7a55') }), std({ color: '#808080', roughness: 0.9 }), std({ color: '#f2f2f2', roughness: 0.9 }), std({ color: '#151515', roughness: 0.3 })];
+mats.forEach((m, i) => add(sp, m, X + i * 1.7 - 6, Y, Z - 2.5));
+// "coche" de cajas biseladas con barniz
+const car = new THREE.Group(); const paint = phy({ color: '#c8102e', metalness: 0.4, roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.03 });
+const shp = (w, hh, r) => { const s = new THREE.Shape(); s.moveTo(-w + r, -hh); s.lineTo(w - r, -hh); s.quadraticCurveTo(w, -hh, w, -hh + r); s.lineTo(w * 0.94, hh - r); s.quadraticCurveTo(w * 0.93, hh, w * 0.88, hh); s.lineTo(-w * 0.88, hh); s.quadraticCurveTo(-w * 0.93, hh, -w * 0.94, hh - r); s.lineTo(-w, -hh + r); s.quadraticCurveTo(-w, -hh, -w + r, -hh); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelSize: 0.06, bevelThickness: 0.12, bevelSegments: 6, curveSegments: 12 }); };
+const body = new THREE.Mesh(shp(2.3, 0.33, 0.12).translate(0, 0, -0.5).scale(1, 1, 1.75).rotateY(Math.PI / 2), paint); body.position.y = 0.62; const cab = new THREE.Mesh(shp(1.05, 0.27, 0.1).translate(0, 0, -0.5).scale(1, 1, 1.35).rotateY(Math.PI / 2), std({ color: '#0a0c0e', roughness: 0.06, metalness: 0.2 })); cab.position.set(0, 1.18, -0.3); car.add(body, cab);
+for (const sx of [-1, 1]) for (const sz of [-1.4, 1.4]) { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.27, 40).rotateZ(Math.PI / 2), std({ color: '#121212', roughness: 0.85 })); w.position.set(sx * 0.86, 0.36, sz); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.29, 24).rotateZ(Math.PI / 2), std({ color: '#d8d8d8', metalness: 1, roughness: 0.2 })); r.position.copy(w.position); car.add(w, r); }
+car.traverse((o) => { if (o.isMesh) o.castShadow = true; }); car.position.set(4, 3.35, -27); car.rotation.y = 1.2; S.add(car);
+if (params.has('car')) { const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'); const gl = await new GLTFLoader().loadAsync('/public/models/car_' + params.get('car') + '.glb'); body.visible = cab.visible = false; car.children.forEach((c) => { c.visible = false; }); car.add(gl.scene); gl.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; const k = o.material.name; o.material = k === 'paint' ? paint : k === 'glass' ? std({ color: '#0a0d10', roughness: 0.05 }) : k === 'light' ? std({ color: '#ffe9c0', roughness: 0.2 }) : /tyre|tire|rubber/.test(k) ? std({ color: '#141414', roughness: 0.9 }) : std({ color: '#b9bcc0', metalness: 1, roughness: 0.28 }); ctx.mats = [...(ctx.mats ?? []), [o.name, o.material.name, o.material.type, o.material.color?.getHexString(), o.material.metalness, o.material.roughness, o.material.clearcoat]]; } }); }
+// palmeras instanciadas: tronco + hojas con recorte alfa
+const leaf = noiseTex(256, (x, y) => { const u = (x / 256) * 2 - 1, v = y / 256, spine = Math.abs(u) < 0.03, w = 0.9 * Math.sin(Math.PI * Math.min(1, v * 0.95 + 0.05)), fr = (v * 34 + Math.abs(u) * 9) % 1; const a = spine || (Math.abs(u) < w && fr < 0.62) ? 255 : 0; const n = 20 * rnd(); return [64 + n, 92 + n, 30 + n * 0.5, a]; }, true);
+const lg = new THREE.PlaneGeometry(1.1, 3.6, 2, 10); { const p = lg.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 1.8, x = p.getX(i); p.setXYZ(i, x, 0.9 * Math.sin(y * 0.8) - y * y * 0.13 - Math.abs(x) * 0.35, y); } lg.computeVertexNormals(); }
+const leafM = std({ map: leaf, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.6 }); leafM.userData.translucency = 0.6;
+const P = 60, trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.13, 0.2, 8, 12).translate(0, 4, 0), std({ color: '#6d5138', roughness: 0.95 }), P), fr = new THREE.InstancedMesh(lg, leafM, P * 16), o = new THREE.Object3D();
+for (let i = 0; i < P; i++) { const x = -260 + i * 9 + rnd() * 3, z = (i % 2 ? -18 : -42) + rnd() * 2, y = track.naturalHeight(x, z); o.position.set(x, y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(0.9 + rnd() * 0.3); o.updateMatrix(); trunk.setMatrixAt(i, o.matrix); const top = y + 8 * o.scale.y; for (let k = 0; k < 16; k++) { o.position.set(x, top, z); o.rotation.set((rnd() - 0.5) * 0.7, k * 2.39996, 0, 'YXZ'); o.updateMatrix(); fr.setMatrixAt(i * 16 + k, o.matrix); } }
+trunk.castShadow = fr.castShadow = true; S.add(trunk, fr);
+// casas blancas y muro
+const wall = std({ color: '#efe6d8', roughness: 0.9 }); for (let i = 0; i < 14; i++) add(new THREE.BoxGeometry(9, 5 + rnd() * 5, 8), wall, -120 + i * 19, 5.5, -62 - rnd() * 14);
+// particula transparente para comprobar profundidad suave
+const soft = new THREE.Mesh(new THREE.SphereGeometry(1.2, 32, 24), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tDepth: R.uniforms.tDepth, cameraNF: R.uniforms.cameraNF, resolution: R.uniforms.resolution, tOpaque: R.uniforms.tOpaque }, vertexShader: 'varying vec3 vP; void main(){ vec4 p = modelViewMatrix*vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix*p; }', fragmentShader: R.glsl.depth + 'varying vec3 vP; uniform sampler2D tOpaque; uniform vec2 resolution; void main(){ vec2 uv = gl_FragCoord.xy/resolution; float s = clamp((mrSceneDepth(uv)+vP.z)/0.6, 0.0, 1.0); vec3 b = texture2D(tOpaque, uv+vec2(0.02,0.0)).rgb; gl_FragColor = vec4(mix(b, vec3(0.2,1.2,1.4), 0.3), s); }' })); soft.position.set(-9, 3.6, -30); soft.renderOrder = 10; S.add(soft);
+R.registerObject(S);
+const v = (params.get('v') ?? '-3,5.2,-20,1,3.9,-30').split(',').map(Number), cam = ctx.camera;
+const place = (t) => { cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]); if (params.has('move')) { const s = t * 45; cam.position.x += s % 200; car.position.x = 4 + (s % 200); car.position.z = -27 + Math.sin(t) * 0.5; } };
+place(0); const t1 = performance.now(); await R.precompile(); ctx.precompileMs = performance.now() - t1;
+ctx.vehicles = { list: [{ model: { root: car }, def: { width: 2, height: 1.4, length: 4.7 } }] };
+if (params.has('move')) R.effects.speed = 0.8;
+for (const k in R.effects) if (params.has(k)) R.effects[k] = +params.get(k);
+let last = performance.now(), n = 0; ctx.R = R;
+(function f(now) { const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000)) || 0.016; last = now; ctx.time.dt = ctx.time.realDt = dt; ctx.time.t += dt; place(ctx.time.t); R.render(dt); if (++n === 20) window.__ready = true; requestAnimationFrame(f); })(last);
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); R.resize(); });
+</script></body></html>

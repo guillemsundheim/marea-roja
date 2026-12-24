@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAREA ROJA</title>
+<meta name="claude:search" content="MAREA ROJA is a 3D arcade car combat racing game set on a Spanish beach road full of zombie bathers, in the spirit of nineties demolition racers. Pick a car, race laps against five rivals, wreck them and run over zombies for time and money. Cartoon gore and black humour; sunset seaside look. Playable with keyboard in Spanish, English, Catalan, Basque and Galician.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0a0605;color:#f6e9d6;font-family:system-ui,sans-serif;user-select:none}
+canvas{display:block}
+#loading{position:fixed;inset:0;z-index:100;display:grid;place-content:center;gap:18px;text-align:center;background:#0a0605;transition:opacity .6s}
+#loading h1{margin:0;font-size:clamp(48px,9vw,130px);letter-spacing:-.03em;font-weight:900;font-style:italic;color:#d3162b}
+#loading .bar{height:4px;width:min(60vw,520px);margin:auto;background:#3a1a16}#loading i{display:block;height:100%;width:0;background:#ff5a2a;transition:width .3s}
+</style>
+</head>
+<body>
+<div id="loading"><h1>MAREA ROJA</h1><div class="bar"><i></i></div><div class="t"></div></div>
+<script>
+window.__setLoading=function(t,f,bad){var l=document.getElementById('loading');if(!l)return;l.querySelector('.t').textContent=t;l.querySelector('i').style.width=100*f+'%';if(f>=1&&!bad)setTimeout(function(){l.style.opacity=0;l.style.pointerEvents='none';setTimeout(function(){l.remove()},700)},150)};
+</script>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

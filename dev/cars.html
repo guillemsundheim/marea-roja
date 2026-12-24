@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf8"><base href="/"><title>Garaje · MAREA ROJA</title><style>body{margin:0;background:#222;overflow:hidden}#t{position:fixed;left:16px;bottom:12px;color:#fff;font:13px sans-serif;opacity:.8}</style><div id="t"></div>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// ?car=id (uno) o todos en fila | yaw, h, dist, fov, ty (altura a la que mira), x (desplaza) | dirt, scorch, dmg, brake, head, lod=1, off=hood,door_L (quita piezas), wire=1
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createCarModel } from '/src/vehicle/carModel.js';
+import { CAR_DEFS } from '/src/vehicle/carDefs.js';
+const q = new URLSearchParams(location.search), num = (k, d) => (q.has(k) ? +q.get(k) : d);
+const renderer = new THREE.WebGLRenderer({ antialias: true }); renderer.setSize(innerWidth, innerHeight); renderer.setPixelRatio(num('pr', 1.5)); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = num('exp', .8); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.append(renderer.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(num('fov', 32), innerWidth / innerHeight, 0.1, 500);
+const sun = new THREE.Vector3(0.62, 0.42, 0.55).normalize();
+// cielo de atardecer para los reflejos
+const skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { s: { value: sun }, sunK: { value: 1 } }, vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader: `varying vec3 d;uniform vec3 s;uniform float sunK;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+  void main(){vec3 v=normalize(d);float k=max(dot(v,s),0.);vec3 c=mix(vec3(.95,.62,.42),vec3(.13,.25,.50),smoothstep(0.,.55,v.y));c=mix(c,vec3(.55,.52,.60),.35*smoothstep(.3,-.6,dot(v,s)));c+=vec3(1.4,.65,.25)*pow(k,6.)*.7;
+  vec2 p=v.xz/(v.y+.18);float cl=smoothstep(.45,.8,n(p*1.4)*.6+n(p*3.7)*.3+n(p*9.)*.12);c=mix(c,vec3(1.5,1.02,.75),cl*.65*smoothstep(.02,.25,v.y));c+=vec3(60.,42.,24.)*smoothstep(.9988,.9995,k)*sunK;
+  float a=atan(v.x,v.z);float hz=.015+.035*n(vec2(a*5.,1.))+.012*n(vec2(a*19.,4.));if(v.y<hz)c=mix(vec3(.16,.15,.19),vec3(.55,.34,.22),k);if(v.y<0.)c=mix(vec3(.21,.17,.135),vec3(.46,.33,.22),smoothstep(-.5,0.,v.y));gl_FragColor=vec4(c,1.);}` });
+const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 48, 24), skyMat); { const s = new THREE.Scene(); s.add(sky); skyMat.uniforms.sunK.value = 0; scene.environment = new THREE.PMREMGenerator(renderer).fromScene(s, 0, 0.1, 400).texture; skyMat.uniforms.sunK.value = 1; } scene.add(sky);
+const L = new THREE.DirectionalLight('#ffd2a0', 5.2); L.position.copy(sun).multiplyScalar(20); L.castShadow = true; L.shadow.mapSize.set(4096, 4096); const one = q.get('car'), R = one ? 4 : 13; Object.assign(L.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 50 }); L.shadow.bias = -0.0004; L.shadow.normalBias = 0.012; L.shadow.radius = 3; scene.add(L);
+const cv = document.createElement('canvas'); cv.width = cv.height = 512; { const g = cv.getContext('2d'), im = g.createImageData(512, 512); for (let i = 0; i < 512 * 512; i++) { const v = 62 + Math.random() * 40 + (Math.random() < .02 ? 50 : 0); im.data.set([v, v * .97, v * .93, 255], i * 4); } g.putImageData(im, 0, 0); }
+const ft = new THREE.CanvasTexture(cv); ft.wrapS = ft.wrapT = 1000; ft.repeat.set(60, 60); ft.anisotropy = 8; ft.colorSpace = 'srgb'; const floor = new THREE.Mesh(new THREE.CircleGeometry(60, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.82 })); floor.receiveShadow = true; scene.add(floor);
+const ctx = { THREE, scene, render: { registerObject() {} } }, defs = one ? CAR_DEFS.filter((d) => d.id === one) : CAR_DEFS, cars = window.cars = [];
+const t0 = performance.now();
+await Promise.all(defs.map(async (d, i) => { try { const c = await createCarModel(ctx, d.id); c.root.position.x = one ? 0 : (i - (defs.length - 1) / 2) * -3.1; cars[i] = c; scene.add(c.root); } catch (e) { console.error(d.id, e); } }));
+for (const c of cars.filter(Boolean)) {
+  c.setDirt(num('dirt', 0.22)); c.setScorch(num('scorch', 0)); c.setBrake(num('brake', 0)); c.setHeadlights(!!num('head', 0)); if (q.has('lod')) { c.lod.autoUpdate = false; c.lod.levels[0].object.visible = false; c.lod.levels[1].object.visible = true; }
+  for (const k of (q.get('off') ?? '').split(',')) if (k) (c.parts[k] ?? {}).visible = false;
+  if (q.has('steer')) for (const k of [0, 1]) c.wheels[k].rotation.y = num('steer', 0);
+  if (q.has('dmg')) for (const m of c.deformables) { const a = m.geometry.attributes; for (let i = 0; i < a.aDamage.count; i++) a.aDamage.array[i] = Math.max(0, Math.min(1, num('dmg', 1) * (Math.sin(a.position.getZ(i) * 2.3 + a.position.getX(i) * 3) * .8 + .2))); }
+  if (q.has('wire')) for (const k in c.materials) c.materials[k].wireframe = true;
+}
+const yaw = num('yaw', 35) * Math.PI / 180, dist = num('dist', one ? 7.5 : 26), h = num('h', one ? 1.5 : 4), ty = num('ty', one ? 0.55 : 0.4); // yaw 0 = de frente, 90 = lateral izquierdo, 180 = trasera
+cam.position.set(Math.sin(yaw) * dist + num('x', 0), h, Math.cos(yaw) * dist + num('z', 0)); const ctl = new OrbitControls(cam, renderer.domElement); ctl.target.set(num('x', 0), ty, num('z', 0)); ctl.update();
+document.getElementById('t').textContent = `${defs.map((d) => d.name).join(' · ')}   carga ${Math.round(performance.now() - t0)} ms`;
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+let n = 0; renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); if (++n === 3) { window.info = { tri: renderer.info.render.triangles, calls: renderer.info.render.calls, prog: renderer.info.programs.length }; window.__ready = true; } });
+</script>

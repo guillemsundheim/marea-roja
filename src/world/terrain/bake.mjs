@@ -18,7 +18,7 @@ const q = new Int32Array(n * rows), dv = new Int32Array(n * rows); for (let i = 
 for (let i = 0; i < n * rows; i++) dv[i] = q[i] - (i >= n ? q[i - n] : 0);
 RELIEF.n = n; RELIEF.h = new Float32Array(n * n).fill(-30); for (let i = 0; i < n * rows; i++) RELIEF.h[i] = q[i] / 100 - 40;
 const half = (a) => { const o = new Int32Array(m * (rows / 2)); for (let j = 0; j < rows / 2; j++) for (let i = 0; i < m; i++) { const k = 2 * j * n + 2 * i; o[j * m + i] = Q(((a[k] + a[k + 1] + a[k + n] + a[k + n + 1]) / 4) * 63) * 4; } return o; };
-const g = buildGround(); log(`suelo: ${g.n} vertices, ${g.chunks.reduce((a, c) => a + c.idx.length / 3, 0)} triangulos`);
+const g = buildGround({ even: true }); log(`suelo: ${g.n} vertices, ${g.chunks.reduce((a, c) => a + c.idx.length / 3, 0)} triangulos`);
 const turf = sowTurf(); log(`hierba: ${turf.length / 6}`); const rocks = sowRocks(); log(`rocas: ${rocks.length / 12}`);
 const idx = new Int32Array(g.chunks.reduce((a, c) => a + c.idx.length, 0)); { let o = 0; for (const c of g.chunks) { idx.set(c.idx, o); o += c.idx.length; } }
 const map = (a, f) => Int32Array.from(a, f), sections = [], bufs = [], add = (name, v, bytes, stride) => { const b = encode(v, bytes, stride); sections.push([name, v.length, bytes, stride]); bufs.push(b); log(`${name.padEnd(7)} ${(b.length / 1024).toFixed(0).padStart(6)} KB -> ${(zlib.deflateSync(b, { level: 9 }).length / 1024).toFixed(0)} KB`); };

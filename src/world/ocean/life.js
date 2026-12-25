@@ -182,7 +182,7 @@ export function createLife(ctx, heightAt) {
   };
   const gg = gullGeo(), aF = new THREE.InstancedBufferAttribute(new Float32Array(NG * 2), 2); aF.setUsage(THREE.DynamicDrawUsage); gg.setAttribute('aFlap', aF);
   const gulls = inst(gg, gm, NG, false), birds = [];
-  const homes = [[-250, 20, 9], [-30, 62, 8], [150, 30, 11], [330, 70, 13], [470, 60, 9], [640, 175, 24]];
+  const homes = [[-250, 20, 9], [-30, 62, 8], [150, 30, 11], [312, 104, 19], [470, 60, 9], [640, 175, 24]];
   for (let i = 0; i < NG; i++) { const h = homes[i % homes.length]; birds.push({ cx: h[0] + (r() - 0.5) * 60, cz: h[1] + (r() - 0.5) * 30, y: h[2] + r() * 9, R: 9 + r() * 26, e: 0.55 + r() * 0.4, w: (r() < 0.5 ? -1 : 1), v: 7.5 + r() * 3.5, a: r() * 6.28, ph: r() * 6, t: r() * 8, fl: 0, s: 1.25 + r() * 0.35 }); }
 
   scene.add(group); ctx.render?.registerObject?.(group);

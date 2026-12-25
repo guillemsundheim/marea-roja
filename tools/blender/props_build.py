@@ -1,4 +1,4 @@
-"""Construye los GLB de props. blender -b --factory-startup -P tools/blender/props_build.py -- vegetation beach street buildings landmarks crowd"""
+"""Construye los GLB de props. blender -b --factory-startup -P tools/blender/props_build.py -- vegetation beach street buildings hitos crowd"""
 import sys, os, time
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, here)
 import importlib, traceback

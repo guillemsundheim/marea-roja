@@ -1,8 +1,8 @@
 # MAREA ROJA — contrato entre módulos
 
-Juego de carreras y destrucción estilo años 90 (carreras + atropellos + golpes, tres formas de ganar) en un pueblo costero invadido por **bañistas zombi** (sangre verde/roja oscura, tono de humor negro y serie B). Navegador, Three.js r188 (WebGL2, `WebGLRenderer`), Rapier 0.21, Vite, ES modules, sin TypeScript. Textos visibles en **cinco lenguas** (español, inglés, catalán, euskera, gallego; ver «Idiomas»). Todo original: nada de nombres, logos, voces ni personajes de juegos o marcas reales.
+Juego de carreras y destrucción estilo años 90 (carreras + atropellos + golpes, tres formas de ganar) en un pueblo costero que imita a **Sitges**, invadido por **bañistas zombi** (sangre verde/roja oscura, tono de humor negro y serie B). Navegador, Three.js r188 (WebGL2, `WebGLRenderer`), Rapier 0.21, Vite, ES modules, sin TypeScript. Textos visibles en **cinco lenguas** (español, inglés, catalán, euskera, gallego; ver «Idiomas»). Todo original: nada de nombres, logos, voces ni personajes de juegos o marcas reales.
 
-Dirección de arte: **atardecer dorado mediterráneo**, sol bajo sobre el mar, luz cálida, sombras largas azuladas, asfalto con arena, humedad en el aire. Realismo cinematográfico, no "low poly", no colores planos. Listón: que una captura parezca de un juego comercial.
+Dirección de arte: **atardecer dorado mediterráneo**, sol bajo a poniente sobre el mar (da de lleno en la fachada de la iglesia), luz cálida, sombras largas azuladas, asfalto con arena, humedad en el aire. Realismo cinematográfico, no "low poly", no colores planos. Listón: que una captura parezca de un juego comercial.
 
 ## Reparto (cada uno edita SOLO sus ficheros)
 | módulo | ficheros propios | función |
@@ -33,11 +33,21 @@ Al perder el foco o quedar oculta la pestaña, `main` llama a `ctx.game.pause(tr
 ## Convenciones
 - Metros, segundos, radianes, kg. +Y arriba. **+Z hacia el mar**. En la recta de playa se corre hacia +X con el mar a la derecha. Nivel del mar y = 0.
 - Coches: delante = **+Z local**, izquierda = **+X local**. `heading` = `rotation.y`. En Blender: delante = −Y, izquierda = +X, arriba = +Z; exportar con `export_yup=True`.
-- Geometría del mundo: `src/core/track.js` (léelo entero): `heightAt, naturalHeight, normalAt, surfaceAt, sample(s,lat), project(x,z), coastZ, ZONES, sidewalk, S, START_S, CHECKPOINTS, gridSlot, BOUNDS`. Aleatoriedad del mundo siempre con `rng(semilla)` de `src/core/noise.js`.
+- Geometría del mundo: `src/core/track.js` (léelo entero): `heightAt, naturalHeight, normalAt, surfaceAt, sample(s,lat), project(x,z), coastZ, ZONES, sidewalk, S, START_S, CHECKPOINTS, gridSlot, BOUNDS`, y para Sitges `PUNTA, GROYNES, terraceAt, apron, puntaRock, streetAt, streetY, rockyShore, detailAt` (ver «Sitges»). Aleatoriedad del mundo siempre con `rng(semilla)` de `src/core/noise.js`.
 - Grupos de colisión (`src/core/groups.js`): usar siempre esos.
 - Sin asignaciones por frame en bucles calientes (reutiliza vectores). Instancing para todo lo repetido.
 - URLs de assets: relativas, p. ej. `models/props/palm.glb` (se sirven desde `public/`). GLB sin compresión Draco. Texturas ≤ 2048, en webp/jpg/png; total del proyecto < 55 MB, ningún fichero > 25 MB. **Nada de descargas de assets**: todo se genera (Blender 5.3 + numpy, canvas o GPU).
 - `vite build` comprime sin pérdida las mallas (`.glb`, `zombies.bin`) y el wasm de Rapier **solo en `dist/`** (`tools/pack.mjs`) y avisa si `dist/` pasa de 55 MB. Los GLB se cargan siempre con `loadGLB` de `src/core/glb.js`, que entiende los dos formatos; `public/` guarda los originales.
+
+## Sitges
+El pueblo imita a Sitges, con las medidas a ojo de fotos y del plano: lo que manda es que se reconozca y que se pueda correr.
+- **La Punta** (extremo este del paseo, s ≈ 590–690): cerro de roca con un suelo construido a 11,6 m. Plaza, calle de bajada y arranque de la escalinata son **terreno** (`heightAt` ya los incluye), así que ruedas, bañistas y bidones los pisan sin nada especial. Sus cotas están en `PUNTA` (`track.js`); los bordes son escalones de 1 m que tapan los muros de `props/sitges.js`.
+- **Modelos** (`sitges_esglesia`, `sitges_maricel`, `sitges_vila`; `tools/blender/props_sitges_*.py`): iglesia, Maricel y escalinata comparten origen, el centro de la fachada a cota de plaza, con +Z hacia la playa. Las cajas de choque están en `COLLIDERS` (`props/sitges.js`), en ese mismo marco. También hay ayuntamiento (plaza del pueblo), ermita de Sant Sebastià (tras el puente), farolas, cañones, monumento y sirena.
+- **Núcleo antiguo** (`nucli`): casas de pocos triángulos detrás del paseo; de cerca solo se ven las de primera línea (`Buildings`).
+- **Mar**: `coastZ` está copiada en GLSL en `ocean/waves.js`; si cambia una, cambia la otra. Todo suelo con z > `coastZ(x)` debe quedar bajo el agua, salvo donde `rockyShore` es 1.
+- **Bordes de la Punta**: entre la carretera y la calle el suelo va a cota de calzada (`apron`) y lo cierra un pretil; nada de taludes ni hoyos junto a un muro, que los coches se quedan clavados. Por lo mismo, las rocas del pie de la escalinata no chocan una a una: su choque es una sola caja lisa (`props/sitges.js`).
+- Un `.glb` ya publicado que pierda modelos se publica con **otro nombre** (por eso `landmarks` pasó a `hitos`): una página abierta con el código anterior recibe un 404 y se recarga, en vez de quedarse sin decorado.
+- Tras tocar `PUNTA` o `GROYNES`: `node src/world/terrain/bake.mjs` y después `node src/world/terrain/bake_movil.mjs`.
 
 ## API por módulo
 ### render → `ctx.render`
@@ -97,7 +107,7 @@ Capturas y pruebas con GPU real, sin ventana (mira la cabecera de `tools/shot.py
 ```
 python tools/shot.py "?mods=render,terrain&at=100,0,2.5" --size 1600x900 -a "wait:window.__ready@40" -a sleep:1 -a "eval:__game.timings" -a "shot:RUTA_ABSOLUTA.png"
 ```
-`?mods=a,b,c` carga solo esos módulos; `?at=s,lat,alto,s2,lat2,alto2` fija la cámara respecto al circuito; `?cam=x,y,z,tx,ty,tz` en coordenadas; `window.__game` es `ctx`. **Mira tus capturas con Read** y corrige hasta que estén a la altura; una captura sin mirar no cuenta como prueba. Haz que cada comando acabe en ~1 minuto, y si tienes varias comprobaciones independientes lánzalas a la vez (máximo 3 navegadores/Blender simultáneos: hay otros agentes usando la misma GPU, así que las medidas de FPS absolutas son orientativas). No mates procesos que no hayas lanzado tú.
+`?mods=a,b,c` carga solo esos módulos; `?at=s,lat,alto,s2,lat2,alto2` fija la cámara respecto al circuito; `?cam=x,y,z,tx,ty,tz` en coordenadas; `?sol=x,y,z` cambia la dirección del sol; `window.__game` es `ctx`. **Mira tus capturas con Read** y corrige hasta que estén a la altura; una captura sin mirar no cuenta como prueba. Haz que cada comando acabe en ~1 minuto, y si tienes varias comprobaciones independientes lánzalas a la vez (máximo 3 navegadores/Blender simultáneos: hay otros agentes usando la misma GPU, así que las medidas de FPS absolutas son orientativas). No mates procesos que no hayas lanzado tú.
 
 ## Idiomas
 - Todo texto de interfaz sale de `src/i18n/<lengua>.js` con `t('grupo.clave', { hueco })` de `src/core/i18n.js`. No se escriben textos en el código. `es.js` es el modelo.

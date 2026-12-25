@@ -35,8 +35,8 @@ const ctx = {
   scene: new THREE.Scene(),
   camera: new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000),
   time: { t: 0, dt: 0, scale: 1, alpha: 0, step: STEP, frame: 0 },
-  /** Direccion HACIA el sol (atardecer dorado sobre el mar, delante a la derecha en la recta). */
-  sunDir: new THREE.Vector3(0.62, 0.33, 0.71).normalize(),
+  /** Direccion HACIA el sol (a poniente sobre el mar, como en Sitges: da de lleno en la fachada de la iglesia); ?sol=x,y,z para probar otra. */
+  sunDir: new THREE.Vector3(...(params.get('sol')?.split(',').map(Number) ?? [-0.55, 0.34, 0.76])).normalize(),
   dev: params.has('dev'),
 };
 window.__game = ctx;

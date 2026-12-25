@@ -31,7 +31,7 @@ export function sowRocks() {
     const k = size > 1.15 ? Math.floor(r() * 4) : 4 + Math.floor(r() * 3), Q = Math.round; out.push(k, Q(pos.x * 100), Q(pos.y * 100), Q(pos.z * 100), Q(q.x * 2000), Q(q.y * 2000), Q(q.z * 2000), Q(q.w * 2000), Q(scl.x * 100), Q(scl.y * 100), Q(scl.z * 100), collide && size > 0.55 ? 1 : 0); count++;
   };
   const p = {}, slope = (x, z) => { const e = 1.5, a = groundAt(x - e, z, g) - groundAt(x + e, z, g), b = groundAt(x, z - e, g) - groundAt(x, z + e, g); return Math.hypot(a, b) / (2 * e); };
-  const free = (x, z) => { T.project(x, z, p); const a = Math.abs(p.lat), sw = T.sidewalk(p.s)[p.lat < 0 ? 0 : 1]; if (p.dist < p.hw + Math.max(4.2, sw + 1.5)) return false; if (T.inRange(p.s, T.ZONES.tunel, 12) && a < 16 && tunnelDepth(p.s) < 6) return false; if (p.lat > 0 && a < p.hw + 9 && p.s > GUIDE.a - 3 && p.s < PORTAL_A) return false; if (T.inRange(p.s, T.ZONES.puente, 3) && a < p.hw + 6) return T.heightAt(x, z) < -2; return true; };
+  const free = (x, z) => { T.project(x, z, p); if (T.apron(x, z, p) > 0) return false; const a = Math.abs(p.lat), sw = T.sidewalk(p.s)[p.lat < 0 ? 0 : 1]; if (p.dist < p.hw + Math.max(4.2, sw + 1.5)) return false; if (T.inRange(p.s, T.ZONES.tunel, 12) && a < 16 && tunnelDepth(p.s) < 6) return false; if (p.lat > 0 && a < p.hw + 9 && p.s > GUIDE.a - 3 && p.s < PORTAL_A) return false; if (T.inRange(p.s, T.ZONES.puente, 3) && a < p.hw + 6) return T.heightAt(x, z) < -2; return true; };
   // taludes y acantilados cerca de la pista
   for (let i = 0; i < 26000 && count < 1500; i++) {
     const s = r() * T.LENGTH, side = r() < 0.5 ? -1 : 1, lat = side * (10 + r() ** 1.4 * 75), q0 = T.sample(s, lat, {}), { x, z } = q0; if (!free(x, z)) continue;
@@ -43,6 +43,14 @@ export function sowRocks() {
   for (let i = 0; i < 9000 && count < 2100; i++) {
     const x = r() < 0.86 ? 530 + r() * 330 : -820 + r() * 170, d = (r() - 0.62) * 34, z = T.coastZ(x) - d; if (!free(x, z)) continue; const y = T.heightAt(x, z); if (y < -8 || y > 7) continue; if (r() > 0.55) continue; put(x, z, 0.5 + 3.4 * r() ** 2.6, p.dist < 45);
   }
+  // la Punta: bloques dorados al pie de los muros y rompiente, y los espigones de escollera
+  const suelta = (x, z, d) => x < 250 && z < 69 && d < -1; // playa por donde pasa un coche: ahi no se dejan bloques sin choque
+  const built = (x, z) => T.terraceAt(x, z, T.project(x, z, p)) > 0 || (x > 228 && x < 263 && z > 44 && z < 55.5);
+  for (let i = 0, n = 0; i < 9000 && n < 560; i++) { const x = 232 + r() * 134, z = 18 + r() * 66, d = T.puntaRock(x, z); if (d < -9 || d > 13 || built(x, z) || (x < 263 && z < 61) || suelta(x, z, d) || !free(x, z)) continue; const y = T.heightAt(x, z); if (y < -5.5) continue; put(x, z, (0.5 + 2.3 * r() ** 2) * (y < 1.5 ? 1.15 : 0.9), false); n++; }
+  // la punta de poniente, al pie de la escalinata: bloques apretados contra el muro. El choque es una caja lisa (props/sitges.js): entre cascos redondos se encajan los coches
+  for (let x = 238.6; x < 262.5; x += 2.1) for (let z = 56.1; z < 64; z += 2.3) put(x + r() * 0.7, z + r() * 0.5, 1.25 + r() * 0.55, false);
+  for (let i = 0, n = 0; i < 900 && n < 60; i++) { const x = 238 + r() * 26, z = 64 + r() * 14, d = T.puntaRock(x, z); if (d < -7 || built(x, z) || suelta(x, z, d)) continue; put(x, z, 1.1 + 1.9 * r() * (d < 4 ? 1 : 0.6), false); n++; }
+  for (const [gx, len] of T.GROYNES) for (let d = -4; d < len + 3; d += 0.62) { const c = T.coastZ(gx), w = d < 0 ? 1.6 : 3.4; put(gx + (r() * 2 - 1) * w, c + d, 0.75 + r() * 0.95, d < 12); if (r() < 0.6) put(gx + (r() * 2 - 1) * 1.3, c + d, 0.8 + r() * 0.8, false); }
   return out;
 }
 

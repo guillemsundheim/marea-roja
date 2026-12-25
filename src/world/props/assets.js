@@ -12,7 +12,7 @@ import { need, traer, FRESH } from '../../core/need.js';
 
 // Vite solo sirve en la raiz los ficheros de public/ que existian al arrancar; en desarrollo se piden por su ruta real
 const BASE = import.meta.env?.DEV ? 'public/models/props/' : 'models/props/';
-export const LAYER = Object.fromEntries('stucco stucco_worn concrete planks paintwood paintmetal rust steel corrugated teja rubber plastic canvas straw palmtrunk palmdate bark rock terracotta azulejo masonry burnt louver sand tilefloor gravel terry wicker hay osb gloss matte'.split(' ').map((n, i) => [n, i]));
+export const LAYER = Object.fromEntries('stucco stucco_worn concrete planks paintwood paintmetal rust steel corrugated teja rubber plastic canvas straw palmtrunk palmdate bark rock terracotta azulejo masonry burnt louver sand tilefloor gravel terry wicker hay sillar gloss matte'.split(' ').map((n, i) => [n, i]));
 export const TILE = [2.5, 3, 2.5, 1, 1, 1.2, 1, 1.2, 1, 1.7, 0.5, 1, 0.5, 1, 1, 1, 1, 2.2, 0.6, 0.6, 2, 1.3, 0.6, 0.6, 1.2, 1.2, 0.5, 0.3, 0.8, 1.2, 1, 1];
 const METAL = new Array(32).fill(0); METAL[LAYER.steel] = 0.75; METAL[LAYER.burnt] = 0.25;
 
@@ -115,7 +115,7 @@ const inject = (src, pairs) => { for (const [a, b] of pairs) { if (!src.includes
 
 export async function loadAssets(ctx) {
   const aniso = Math.min(8, ctx.renderer?.capabilities?.getMaxAnisotropy?.() ?? ctx.render?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 8);
-  const groups = ['vegetation', 'beach', 'street', 'buildings', 'landmarks', 'crowd'];
+  const groups = ['vegetation', 'beach', 'street', 'buildings', 'hitos', 'crowd', 'sitges_esglesia', 'sitges_maricel', 'sitges_vila'];
   const [matA, matB, folC, folA, signs, deco, ...glbs] = await Promise.all([
     arrayTexture('mat_a', true, aniso), arrayTexture('mat_b', false, aniso), texture('fol_c.webp', true, aniso), texture('fol_a.webp', false, aniso), texture(signBitmap('signs'), true, aniso), texture(signBitmap('deco'), true, aniso),
     ...groups.map((g) => loadGLB(BASE + g + '.glb').catch((e) => { if (e.red) throw e; console.error('[props]', g, e); return null; })),

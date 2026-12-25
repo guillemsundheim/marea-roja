@@ -13,7 +13,7 @@ const each = (dir, names, ends) => names.split(' ').flatMap((n) => ends.split(' 
 /** En el orden en que hacen falta. */
 export const WORLD = [
   ...each('models/props/', 'mat_a0 mat_a1 mat_b0 mat_b1 fol_c fol_a', '.webp'), ...each('models/props/', 'signs deco', getLang() === 'es' ? '.webp' : `_${getLang()}.webp`),
-  ...each('models/props/', 'vegetation beach street buildings landmarks crowd', '.glb'),
+  ...each('models/props/', 'vegetation beach street buildings hitos crowd sitges_esglesia sitges_maricel sitges_vila', '.glb'),
   ...each('textures/fx/', 'humo explosion', '_a.webp _b.webp _c.webp'), ...each('textures/fx/', 'llama liquido calcos', '.webp'),
   'models/zombies/zombies.json', 'models/zombies/zombies.bin',
   ...['flotador', 'heladero', 'pamela', 'socorrista', 'surfista', 'turista'].flatMap((n) => each('models/zombies/', '', `${colorFile(n)} ${n}_normal.webp ${n}_mask.webp`)),

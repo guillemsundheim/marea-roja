@@ -7,7 +7,7 @@ import numpy as np, json, struct, math, zlib
 from contextlib import contextmanager
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-LAYERS = 'stucco stucco_worn concrete planks paintwood paintmetal rust steel corrugated teja rubber plastic canvas straw palmtrunk palmdate bark rock terracotta azulejo masonry burnt louver sand tilefloor gravel terry wicker hay osb gloss matte'.split()
+LAYERS = 'stucco stucco_worn concrete planks paintwood paintmetal rust steel corrugated teja rubber plastic canvas straw palmtrunk palmdate bark rock terracotta azulejo masonry burnt louver sand tilefloor gravel terry wicker hay sillar gloss matte'.split()
 TILE = dict(zip(LAYERS, [2.5, 3, 2.5, 1, 1, 1.2, 1, 1.2, 1, 1.7, .5, 1, .5, 1, 1, 1, 1, 2.2, .6, .6, 2, 1.3, .6, .6, 1.2, 1.2, .5, .3, .8, 1.2, 1, 1]))
 DIR = {'planks', 'paintwood', 'straw', 'bark', 'corrugated'}
 A = lambda *a: np.array(a, float)

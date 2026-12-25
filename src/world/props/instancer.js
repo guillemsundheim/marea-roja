@@ -18,7 +18,7 @@ export const RANGE = {
   table: [24, 200, 40], chair: [22, 170, 35], stool: [20, 150, 30], chiringuito: [80, 1000, 160], rowboat: [40, 500, 70], boat_wreck: [60, 700, 100], buoy: [40, 500, 0], bottle_crate: [15, 90, 15],
   lamp: [48, 600, 110], lamp_wall: [30, 220, 40], bench: [26, 260, 45], bin: [24, 230, 40], billboard: [90, 1100, 160], busstop: [45, 420, 80], kiosk: [45, 520, 90], bollard: [30, 220, 35], flagbanner: [40, 400, 70], trafficlight: [40, 320, 60], cone: [24, 230, 35], tires: [32, 420, 60], jersey: [1e9, 420, 60],
   fence: [30, 320, 50], roadblock: [32, 320, 50], barrel: [30, 340, 50], barrel_blue: [30, 340, 50], crate: [28, 320, 50], plank: [1e9, 90, 30], pallet: [1e9, 180, 30], hay: [40, 320, 50], speaker: [40, 320, 60], phone: [40, 320, 60], gantry: [120, 1300, 160], grandstand: [45, 900, 140], car_wreck: [45, 480, 70], van_wreck: [45, 480, 70],
-  ramp_wood: [50, 600, 80], ramp_metal: [50, 600, 80], ramp_big: [80, 900, 120], arch_street: [90, 1000, 140], ferris_base: [150, 3000, 260], ferris_cabin: [1e9, 3000, 220], ferris_wheel: [130, 3000, 220], lighthouse: [180, 3000, 200], church: [120, 2000, 180], sailboat: [120, 2000, 0], bulb: [1e9, 320, 0],
+  ramp_wood: [50, 600, 80], ramp_metal: [50, 600, 80], ramp_big: [80, 900, 120], arch_street: [90, 1000, 140], lighthouse: [180, 3000, 200], sg_esglesia: [170, 3000, 260], sg_maricel: [150, 3000, 260], sg_escala: [70, 900, 160], sg_fanal: [40, 600, 110], sg_ajuntament: [90, 1500, 160], sg_ermita: [90, 3000, 160], sg_cano: [30, 260, 45], sg_monument: [45, 420, 80], sg_sirena: [40, 320, 60], sailboat: [120, 2000, 0], bulb: [1e9, 320, 0],
   p_plain: [1e9, 1500, 200], roofsign: [150, 1500, 160], shopsign: [40, 400, 60], tank: [50, 600, 80], antenna: [45, 260, 50], chimney: [50, 700, 80], ac: [30, 170, 35], laundry: [40, 300, 60], awning: [50, 700, 110], awning_shop: [50, 600, 100], shutter: [38, 500, 70], shutter_v: [38, 500, 70],
   b_rail: [55, 700, 130], b_glass: [55, 1200, 130], b_solid: [55, 1500, 130], b_village: [45, 420, 90],
 };
@@ -26,7 +26,7 @@ for (const k of 'abcdef') RANGE['crowd_' + k] = [16, 330, 0];
 for (const k of ['p_win', 'p_door', 'p_glass', 'p_shop', 'p_entrance', 'p_arch', 'p_village', 'p_grille', 'p_vdoor', 'p_garage']) RANGE[k] = [58, 1500, 180];
 
 /** Movil: modelo lejano mucho antes, lo menudo se corta pronto y solo da sombra lo que de verdad la echa de menos, dentro de la unica cascada. */
-const BIG = /^(p_|b_|ferris|lighthouse|church|gantry)/, TREE = /^(palm_|pine|cypress)/, CASTS = /^(palm_|pine|cypress|lamp$|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard|ferris)/;
+const BIG = /^(p_|b_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress)/, CASTS = /^(palm_|pine|cypress|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
 const APART = /^palm_[bc]$/, LASTS = /^(arch_street|bouga_wall|agave_flor|geranium)/; // el modelo lejano de esas palmeras se nota mucho; lo otro son pocos y se les ve aparecer
 function lightRange(name, [lod, cut, shadow], radius) {
   return [lod > 1e8 ? lod : /^[pb]_/.test(name) ? 14 : lod * (APART.test(name) ? 0.45 : 0.22), BIG.test(name) ? Math.min(cut, 700) : TREE.test(name) ? 380 : LASTS.test(name) ? Math.min(cut * 0.65, 600) : radius < 1 ? Math.min(cut * 0.25, 70) : Math.min(cut * 0.4, 260), shadow && CASTS.test(name) ? 30 : 0];

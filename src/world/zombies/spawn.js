@@ -34,8 +34,10 @@ export function layout(ctx, names) {
   const sideOnly = (x, z) => { project(x, z, q); const a = Math.abs(q.lat), sw = T.sidewalk(q.s)[q.lat < 0 ? 0 : 1]; return a > q.hw + 0.4 && a < q.hw + sw - 0.4; };
 
   // playa: corros densos entre el paseo y la orilla
-  for (let x = -455; x < 325; x += rnd(33, 43)) { const zc = coastZ(x), p = project(x, zc - 22, {}), z0 = zc - 58 + 0 * p.s; const c = rnd(Math.max(z0, -8), zc - 7); group(x, c, 8 + (R() * 6 | 0), rnd(3.4, 5.4), 'playa', { ok: (a, b) => { project(a, b, q); return q.dist > q.hw + 8.5; } }); }
-  for (let i = 0; i < 14; i++) { const x = rnd(-450, 320); group(x, coastZ(x) - rnd(4, 42), 1, 2, 'playa', { ok: (a, b) => { project(a, b, q); return q.dist > q.hw + 8.5; } }); }
+  for (let x = -455; x < 236; x += rnd(33, 43)) { const zc = coastZ(x), p = project(x, zc - 22, {}), z0 = zc - 58 + 0 * p.s; const c = rnd(Math.max(z0, -8), zc - 7); group(x, c, 8 + (R() * 6 | 0), rnd(3.4, 5.4), 'playa', { ok: (a, b) => { project(a, b, q); return q.dist > q.hw + 8.5; } }); }
+  for (let i = 0; i < 14; i++) { const x = rnd(-450, 236); group(x, coastZ(x) - rnd(4, 42), 1, 2, 'playa', { ok: (a, b) => { project(a, b, q); return q.dist > q.hw + 8.5; } }); }
+  // visita a la iglesia: la plaza, el paseo de detras y la calle que baja
+  for (const [x, z, n, a] of [[269, 21, 5, 5], [270, 36, 6, 4.5], [269.5, 57, 4, 3.5], [297, 61.4, 3, 2.2], [303, 20, 3, 3]]) group(x, z, n, a, 'pueblo', { ok: (a, b) => T.terraceAt(a, b, project(a, b, q)) > 0 });
   // paseo
   for (let i = 0, n = 13; i < n; i++) lane(Z.paseo[0] + 30 + ((i + rnd(0.1, 0.9)) * (L(Z.paseo) - 60)) / n, i % 4 === 3 ? -10.5 : 11.6, 2 + (R() * 3 | 0), 4, 'paseo', { ok: sideOnly });
   // pasos de cebra: cruzan de lado a lado

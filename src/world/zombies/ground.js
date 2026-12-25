@@ -8,7 +8,9 @@ export function exact(x, z) {
   if (a <= p.hw) return p.y; const sw = T.sidewalk(p.s)[p.lat < 0 ? 0 : 1]; if (sw && a <= p.hw + sw) return p.y + 0.11; return T.heightAt(x, z);
 }
 const node = (i, j) => { const k = j * W + i; let v = grid[k]; if (v !== v) v = grid[k] = exact(BB.minX + i, BB.minZ + j); return v; };
+const { stair: ST, F: FLOOR } = T.PUNTA;
 export function groundY(x, z) {
+  if (x >= ST.x0 && x < ST.x1 + 1.3 && z >= ST.z0 - 0.6 && z <= ST.z1 + 0.6) return ST.y + (FLOOR - ST.y) * Math.min(1, (x - ST.x0) / (ST.x1 - ST.x0)); // escalinata: a ras de peldaño, de baranda a baranda
   const u = Math.min(W - 2.001, Math.max(0, x - BB.minX)), v = Math.min(H - 2.001, Math.max(0, z - BB.minZ)), i = floor(u), j = floor(v), f = u - i, g = v - j;
   const a = node(i, j), b = node(i + 1, j), c = node(i, j + 1), d = node(i + 1, j + 1); return (a + (b - a) * f) * (1 - g) + (c + (d - c) * f) * g;
 }

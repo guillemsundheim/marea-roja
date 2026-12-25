@@ -27,7 +27,7 @@ export async function createOcean(ctx) {
     if (D < 95 && D > -3) y += shoreHeight(x, D, rock);
     if (D < 9) {
       const s = swashReach(x, rock), t = s.x + D;
-      if (D < 0) y = t > 0 ? Math.max(y, Math.max(h, 0) + swashThick(t, s.up)) : Math.min(0, h - 0.05);
+      if (D < 0) y = t > 0 && h < 1.7 ? Math.max(y, Math.max(h, 0) + swashThick(t, s.up)) : Math.min(0, h - 0.05);
       else y += swashThick(t, s.up) * (1 - smoothstep(0, 9, D));
     }
     return y;

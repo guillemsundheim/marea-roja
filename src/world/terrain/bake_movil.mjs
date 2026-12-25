@@ -6,18 +6,14 @@ import fs from 'node:fs';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import * as T from '../../core/track.js';
-import { RELIEF, groundAt } from './layout.js';
-import { TARGET, buildGround } from './ground.js';
+import { RELIEF } from './layout.js';
+import { FINEST, TARGET, buildGround, offBy } from './ground.js';
 import { FILE, LIGHT, VERSION, encode, decode } from './pack.js';
 
 const far = (d) => (d < 24 ? 2 : d < 50 ? 4 : d < 115 ? 8 : d < 420 ? 16 : d < 1000 ? 32 : 64), q = {};
 // Taludes y rocas: donde la celda gruesa se aparta del suelo real mas de lo que se admite a esa distancia, se parte (nunca mas fina que la original)
-const TOL = (d) => (d < 26 ? 0.12 : d < 60 ? 0.35 : d < 140 ? 1.2 : 4), _o = {}, y = (x, z) => groundAt(x, z, _o);
-const rough = (d, x, z, size) => {
-  const f = TARGET(d), h = size / 2, tol = TOL(d); if (size <= f) return false; const a = y(x - h, z - h), b = y(x + h, z - h), c = y(x + h, z + h), e = y(x - h, z + h), st = Math.max(f, size / 8);
-  for (let i = 0; i <= size; i += st) for (let j = 0; j <= size; j += st) { const u = i / size, v = j / size; if (Math.abs((a * (1 - u) + b * u) * (1 - v) + (e * (1 - u) + c * u) * v - y(x - h + i, z - h + j)) > tol) return true; }
-  return false;
-};
+const TOL = (d) => (d < 26 ? 0.12 : d < 60 ? 0.35 : d < 140 ? 1.2 : 4);
+const rough = (d, x, z, size) => TARGET(d, x, z, size) < size && offBy(x, z, size, Math.max(FINEST(d, x, z), size / 8), TOL(d));
 const target = (d, x, z, size) => { const t = base(d, x, z, size); return size <= t && size <= 32 && d < 420 && rough(d, x, z, size) ? size / 2 : t; };
 const base = (d, x, z, size) => {
   if (d > 40 || size > 32) return far(d);

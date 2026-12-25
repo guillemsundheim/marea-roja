@@ -168,9 +168,18 @@ add('wicker', mix(flat('#5b4025'), flat('#c39c63'), ss(.3, 1.4, hh)) * (1 + .1 *
 # 28 paja de bala
 s = np.maximum(noise(8, 256, .5, 1, .08), np.maximum(noise(8, 256, .5, .1, 1), noise(12, 256, .4, .5, .12)))
 add('hay', mix(flat('#6b4f23'), flat('#dcbb6c'), ss(-.4, 2.2, s)), s * 1.8, .96)
-# 29 tablero OSB
-d, i = worley(240, 1, 1.0, 2.6); rn = R.random(240)[i]
-add('osb', mix(flat('#a37b4a'), flat('#d8b57e'), rn) * (.85 + .15 * ss(0, .02, d[..., 1] - d[..., 0]) + .04 * noise(8, 256, .6))[..., None], rn * 1.6, .8)
+# 29 silleria menuda: seis hiladas de 20 cm (en U, como las tablas) por 2,1 m de largo (en V), con restos de revoco que tapan juntas
+_R = R; R = np.random.default_rng(29)  # con su propio azar, para no mover las demas capas
+wu = U + .0035 * noise(2, 14, 1.2); b = np.floor(wu * 6).astype(int) % 6; u = (wu * 6) % 1; ev = np.full((N, N), 9.); tone = np.ones((N, N, 3)); face = np.zeros((N, N))
+for k in range(6):
+    n = R.integers(4, 7); c = (np.cumsum(R.uniform(.6, 1.5, n)) / n + R.random()) % 1; c.sort(); vv = (V + .004 * noise(3, 20, 1.2)) % 1; d = (vv[..., None] - c) % 1; i = d.argmin(-1); w = (np.roll(c, -1) - c) % 1; a = d.min(-1); m = b == k
+    ev[m] = np.minimum(a, w[i] - a)[m]; t = R.normal(1, .055, n)[:, None] * np.stack([np.ones(n), R.uniform(.955, 1.01, n), R.uniform(.88, 1.02, n)], 1); tone[m] = t[i][m]; face[m] = R.uniform(-1, 1, n)[i][m]
+eu = np.minimum(u, 1 - u) * .2; ev = ev * 2.1; e = np.minimum(eu, ev) - .012 * np.clip(1 - np.hypot(eu, ev) / .03, 0, 1) + .0035 * noise(8, 90, 1.1)  # metros hasta la junta, con las esquinas romas
+st = ss(.004, .0125, e); rev = ss(.2, 1.1, noise(1, 14, 1.35)); pit = ss(1.7, 2.5, noise(14, 200, .9)) * st
+alb = mix(flat('#d9cfbf'), flat('#e8dfd2') * tone * (1 + .035 * noise(3, 200, 1.1) - .05 * np.clip(noise(2, 40, 1.3), 0, 3))[..., None], st) * (1 - .3 * pit)[..., None] * (1 - .16 * ss(.02, .006, e) * st)[..., None]
+alb = mix(alb, flat('#ebe5da') * (1 + .02 * noise(2, 120, 1.3))[..., None], .82 * rev)
+add('sillar', alb, (ss(.002, .02, e) * 4.2 + face * 1.1 * st + noise(8, 220, .9) * .55 * st - pit * 2) * (1 - .8 * rev) + noise(20, 256, .7) * .35, .9)
+R = _R
 # 30 vidrio / brillo neutro
 add('gloss', flat('#f2f2f2'), noise(2, 12) * .04, .08 + .02 * noise(2, 60))
 # 31 emisivo / blanco mate

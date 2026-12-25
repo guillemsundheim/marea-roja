@@ -117,7 +117,7 @@ export function bakeShore(track) {
   for (let j = 0; j < sh; j++) for (let i = 0; i < sw; i++) {
     let gx = 0, gz = 0; for (let k = -1; k <= 1; k++) { gx += S(i + 2, j + k) - S(i - 2, j + k); gz += S(i + k, j + 2) - S(i + k, j - 2); }
     const l = Math.hypot(gx, gz) || 1, x = x0 + (i + 0.5) * c, o = (j * sw + i) * 4;
-    const rock = clamp(smoothstep(530, 600, x) + smoothstep(-590, -670, x), 0, 1);
+    const rock = track.rockyShore(x);
     sdT[o] = half(sd[j * sw + i]); sdT[o + 1] = half(gx / l); sdT[o + 2] = half(gz / l); sdT[o + 3] = half(rock);
   }
   // altura del fondo/arena: exacta cerca de la orilla, interpolada a 8 m lejos
@@ -138,7 +138,7 @@ export function bakeShore(track) {
   };
   const read = (x, z, out) => { // se llama por rueda y paso de fisica: sin crear objetos
     out.D = bil(sd, sw, sh, c, x, z); out.h = bil(H, w, h, 1, x, z);
-    out.rock = clamp(smoothstep(530, 600, x) + smoothstep(-590, -670, x), 0, 1); return out;
+    out.rock = track.rockyShore(x); return out;
   };
   return { sdf: mk(sdT, sw, sh, THREE.RGBAFormat), height: mk(HT, w, h, THREE.RedFormat), read };
 }

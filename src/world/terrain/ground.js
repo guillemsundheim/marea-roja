@@ -4,7 +4,17 @@ import * as T from '../../core/track.js';
 import { groundAt, masksAt } from './layout.js';
 
 const HALF = 4096, W = 8193;
-export const TARGET = (d) => (d < 27 ? 1 : d < 54 ? 2 : d < 104 ? 4 : d < 400 ? 8 : d < 950 ? 16 : d < 2300 ? 32 : 64);
+const BASE = (d) => (d < 27 ? 1 : d < 54 ? 2 : d < 104 ? 4 : d < 400 ? 8 : d < 950 ? 16 : d < 2300 ? 32 : 64), _o = {};
+/** Celda mas fina que puede llegar a haber en (x, z). */
+export const FINEST = (d, x, z) => (T.detailAt(x, z) ? 1 : BASE(d));
+/** true si la malla de celda size se aparta del suelo real mas de tol en algun punto de su interior. */
+export function offBy(x, z, size, st, tol) {
+  const h = size / 2, y = (a, b) => groundAt(a, b, _o), a = y(x - h, z - h), b = y(x + h, z - h), c = y(x + h, z + h), e = y(x - h, z + h);
+  for (let i = 0; i <= size; i += st) for (let j = 0; j <= size; j += st) { const u = i / size, v = j / size; if (Math.abs((a * (1 - u) + b * u) * (1 - v) + (e * (1 - u) + c * u) * v - y(x - h + i, z - h + j)) > tol) return true; }
+  return false;
+}
+/** Lado maximo de la celda de centro (x, z) a d metros de la pista: en la Punta y los espigones se parte hasta seguir cada canto. */
+export const TARGET = (d, x, z, size) => { const t = BASE(d); return size <= t && size > 1 && size <= 8 && T.detailAt(x, z) && offBy(x, z, size, 1, size > 2 ? 0.12 : 0.3) ? size / 2 : t; };
 
 /** even: parte las celdas que tocan otra de menos de la mitad de lado (el cosido solo sabe salvar un nivel).
  *  target(d, x, z, lado): lado maximo de la celda de centro (x, z) que queda a d metros de la pista; piece(s): lado del trozo para celdas de lado s. */

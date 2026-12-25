@@ -41,6 +41,8 @@ export function curbHeight(s, zone) {
   return h;
 }
 export const SIDEWALKS = [['paseo', 5, 7], ['pueblo', 3, 3], ['puente', 1.6, 1.6], ['tunel', 1.4, 1.4]];
+/** Frente de casas y bocacalle de la Punta: ni cuneta ni quitamiedos. */
+const punta = (s) => s > 590 && s < 690;
 const plain = (s) => !SIDEWALKS.some(([z]) => inRange(s, Z[z], 1.5)) && s >= 0;
 /** Pianos: amplitud 0..1 en los bordes de las curvas sin acera. */
 const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N1), dr = new Float32Array(N1), dtc = new Float32Array(N1);
@@ -52,14 +54,14 @@ const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N
   for (const [side, out] of [[-1, dl], [1, dr]]) {
     const r = new Float32Array(N1);
     for (let i = 0; i < N1; i++) {
-      if (!plain(i)) continue; const p = sample(i), q = sample(i, side * (p.hw + 9)), q2 = sample(i, side * (p.hw + 15));
+      if (!plain(i) || punta(i) && side > 0) continue; const p = sample(i), q = sample(i, side * (p.hw + 9)), q2 = sample(i, side * (p.hw + 15));
       if (p.y - Math.min(T.heightAt(q.x, q.z), T.heightAt(q2.x, q2.z)) > 1.9) r[i] = 1;
     }
     spread(r, 8, 18); for (let i = 0; i < N1; i++) out[i] = r[i];
   }
   // cuneta de hormigon en el lado del monte
   const r = new Float32Array(N1);
-  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0) continue; const p = sample(i); for (const s of [-1, 1]) { const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
+  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i)) continue; const p = sample(i); for (const s of [-1, 1]) { const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
   const m = r.map(Math.abs); spread(m, 0, 6); fade(m, dtc, 5); let last = 1; for (let i = 0; i < N1; i++) { if (r[i]) last = r[i]; dtc[i] *= last; }
 }
 /** Une huecos cortos y quita tramos sueltos. */
@@ -91,7 +93,7 @@ export function reliefAt(x, z) {
   return cr(row(o - n), row(o), row(o + n), row(o + 2 * n), v);
 }
 /** Crestas y barrancos de la sierra; nulo a menos de 70 m de la pista (alli manda heightAt). */
-function sierra(x, z, dist) { const a = smoothstep(70, 125, dist), n = a < 1 ? T.naturalHeight(x, z) : 0; return a > 0 ? lerp(n, reliefAt(x, z), a) : n; }
+function sierra(x, z, p) { const a = smoothstep(70, 125, p.dist); if (T.detailAt(x, z)) return T.terrace(x, z, T.naturalHeight(x, z), p); const n = a < 1 ? T.naturalHeight(x, z) : 0; return a > 0 ? lerp(n, reliefAt(x, z), a) : n; }
 export const farHeight = reliefAt;
 /** Costa y llanos de fuera de BOUNDS, antes de erosionar (solo bake). farBase.d: distancia a la orilla. */
 export function farBase(x, z) {
@@ -107,7 +109,7 @@ const _p = {};
 export function groundAt(x, z, out = {}) {
   const p = project(x, z, _p); out.p = p; out.lid = 0;
   const B = T.BOUNDS; if (x < B.minX || x > B.maxX || z < B.minZ || z > B.maxZ) { out.far = 1; return farHeight(x, z); }
-  out.far = 0; if (p.dist > 90) return sierra(x, z, p.dist);
+  out.far = 0; if (p.dist > 90) return sierra(x, z, p);
   const { s, lat, hw, y } = p, al = Math.abs(lat);
   if (inRange(s, Z.tunel, 30)) {
     const di = tunnelDepth(s), over = 1.15 * Math.max(0, al - 11.5), top = y + VAULT.roof + 0.5 + over + 1.0 * Math.max(0, di);
@@ -124,9 +126,11 @@ function sink(h, s, al, lat, hw, y) {
   if (!sw) { const d = ditchAt(s); if (d && d * lat > 0) h = Math.min(h, y - 0.02 - 0.34 * Math.abs(d) * smoothstep(1.35, 0.95, Math.abs(al - hw - 1.85))); }
   return h;
 }
+/** Los espigones son escollera, no arena: 1 en su lomo, desde la orilla mar adentro. */
+const groyne = (x, d) => { let k = 0; if (d < 4) for (const [gx, len] of T.GROYNES) if (d > -len - 8) k = Math.max(k, smoothstep(5, 3, Math.abs(x - gx)) * smoothstep(4, 0, d)); return k; };
 /** Mascaras de material: [arena, hierba, roca, borde de carretera, sierra] en 0..1. */
 export function masksAt(x, z, g, out) {
-  const p = g.p, d = T.coastZ(x) - z, cape = clamp(smoothstep(545, 600, x) + smoothstep(-605, -665, x), 0, 1), n = fbm(x / 22, z / 22, 3, 88);
+  const p = g.p, d = T.coastZ(x) - z, cape = clamp(smoothstep(545, 600, x) + smoothstep(-605, -665, x) + (T.terraceAt(x, z, p) > 5 ? 1 : Math.max(T.apron(x, z, p), groyne(x, d), smoothstep(-9, -3, T.puntaRock(x, z)))), 0, 1), n = fbm(x / 22, z / 22, 3, 88);
   let sand = (1 - smoothstep(64, 92, d + n * 26)) * (1 - cape), near = 0;
   if (g.far) sand *= 0.6 + 0.4 * n;
   if (!g.lid && p.dist < p.hw + 9) { const a = Math.abs(p.lat) - p.hw - T.sidewalk(p.s)[p.lat < 0 ? 0 : 1]; near = (1 - smoothstep(1.2, 4.5 + n * 2, a)) * (1 - sand); }

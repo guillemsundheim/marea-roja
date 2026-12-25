@@ -10,9 +10,10 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 // Postales para el menu: [s, lat, alto] de camara -> [s, lat, alto] de mirada, y cuanto se desplaza (m) durante el plano
 const POSTALS = [
+  { a: [500, 62, 3], b: [606, 20, 17], move: [26, -4, 1.4], fov: 46 }, // la iglesia de Sitges desde la playa; a la derecha, que el menu tapa la izquierda
   { a: [60, 30, 2.6], b: [190, -2, 5], move: [26, 0, 1.2], fov: 46 },
   { a: [2790, 13, 1.5], b: [2920, 2, 3], move: [30, 0, 0.6], fov: 52 },
-  { a: [640, 46, 14], b: [800, -4, 2], move: [34, -14, 4], fov: 44 },
+  { a: [676, 14, 13], b: [820, -4, 2], move: [30, -6, 3], fov: 44 },
   { a: [1010, 34, 20], b: [1130, 0, 5], move: [22, 6, -5], fov: 48 },
   { a: [1650, -5, 3.4], b: [1790, 2, 2], move: [34, 3, -0.6], fov: 50 },
   { a: [1880, 5, 3], b: [2010, -2, 3.4], move: [38, 0, 1], fov: 48 },

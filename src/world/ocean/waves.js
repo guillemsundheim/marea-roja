@@ -36,8 +36,8 @@ uniform vec4 uWave[NW];   // kx, kz, amplitud, fase
 uniform float uShoreP;    // t / T_SHORE (envuelto)
 
 float coastZ(float x){
-  float a=(x-440.)/62., b=(x-655.)/88.;
-  return 44.+9.*sin(x/95.+.6)+5.*sin(x/41.)-88.*exp(-a*a)+100.*exp(-b*b)+60.*smoothstep(520.,700.,-x);
+  float a=(x-440.)/62., b=(x-655.)/88., c=(x-276.)/72.;   // la misma formula que core/track.js
+  return 44.+9.*sin(x/95.+.6)+5.*sin(x/41.)-88.*exp(-a*a)+100.*exp(-b*b)+30.*exp(-c*c*c*c)+60.*smoothstep(520.,700.,-x);
 }
 /* Desplazamiento Gerstner; cutoff = longitud de onda minima representable */
 vec3 gerstner(vec2 p,float cutoff){

@@ -10,11 +10,14 @@ export function createMinimap(ctx, cv) {
   for (let i = 0; i <= N; i += 5) { const j = i % N; road.lineTo(S.x[j], S.z[j]); } road.closePath();
   for (const [p, off] of [[sea, 0], [beach, -72]]) { p.moveTo(B.minX - 900, B.maxZ + 900); for (let x = B.minX - 900; x <= B.maxX + 900; x += 14) p.lineTo(x, T.coastZ(Math.max(B.minX, Math.min(B.maxX, x))) + off); p.lineTo(B.maxX + 900, B.maxZ + 900); p.closePath(); }
   { const [a, b] = T.ZONES.tunel, l = T.wrapS(b - a); for (let s = 0; s <= l; s += 6) { const q = T.sample(a + s); tunnel.lineTo(q.x, q.z); } }
+  // la Punta: plaza, calle y la planta de la iglesia
+  const punta = new Path2D(), church = new Path2D(), F = T.PUNTA; { for (let z = 63; z > -4; z -= 3) for (let x = F.x0 + 1.5; x < F.x1; x += 3) if (T.terraceAt(x, z, T.project(x, z)) > 6.5) punta.rect(x - 1.6, z - 1.6, 3.2, 3.2); const { x, z } = F.church; church.rect(x, z - 8, 38, 16); church.rect(x + 20, z - 13, 9, 26); church.rect(x - 1, z - 13, 9, 26); }
   const start = T.sample(T.START_S), cps = T.CHECKPOINTS.map((s) => T.sample(s)), shape = Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + 0.08, r = 0.965 + Math.sin(i * 9.1) * 0.022; return [Math.cos(a) * r, Math.sin(a) * r]; });
   const arrow = (x, y, a, s, col) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); g.closePath(); g.lineWidth = s * 0.5; g.strokeStyle = C.tinta; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); };
   /** Lo que no se mueve: playa, mar y carretera. `m` = metros que ocupa un trazo de 1 unidad del marcador. */
   function land(q, m) {
     q.fillStyle = '#dcb877'; q.fill(beach); q.fillStyle = '#167b82'; q.fill(sea); q.strokeStyle = 'rgba(243,227,195,.55)'; q.lineWidth = 2.4 * m; q.stroke(sea);
+    q.fillStyle = '#b9895a'; q.fill(punta); q.strokeStyle = C.tinta; q.lineWidth = Math.max(5, 2.4 * m); q.lineJoin = 'round'; q.stroke(church); q.fillStyle = '#f7efdf'; q.fill(church);
     q.lineJoin = 'round'; q.strokeStyle = C.tinta; q.lineWidth = Math.max(23, 13 * m); q.stroke(road); q.strokeStyle = C.crema; q.lineWidth = Math.max(14, 7 * m); q.stroke(road);
     q.strokeStyle = C.tinta; q.lineWidth = Math.max(7, 3.4 * m); q.setLineDash([9, 9]); q.stroke(tunnel); q.setLineDash([]);
   }

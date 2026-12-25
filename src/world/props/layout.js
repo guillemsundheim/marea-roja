@@ -6,6 +6,7 @@ import { LAYER as L, TILE } from './assets.js';
 import { Buildings } from './buildings.js';
 import { SPEC } from './destruct.js';
 import { MOVIL } from '../../core/device.js';
+import { COLLIDERS, nucli, punta } from './sitges.js';
 
 // solidos: 'cyl', radio, alto  |  'box', hx, hy, hz (semiejes)
 const SOLID = {
@@ -16,7 +17,7 @@ const SOLID = {
 const PALETAS = [['#c8312b', '#f3ece0'], ['#1d6f8c', '#f3ece0'], ['#e3a324', '#f3ece0'], ['#2f7f5b', '#f6e7b0'], ['#d8578a', '#f3ece0'], ['#e0662b', '#fff2d8']];
 const VIENTO = Math.atan2(0.65, -0.75); // giro con el que el +X local de una bandera mira a sotavento (uWind en assets.js)
 const TELAS = ['#d23f33', '#2b78a0', '#efb83a', '#3c9a78', '#e27aa4', '#f1ede2', '#6a4fa0', '#e8772f'];
-const MUROS = ['#f3e6cf', '#eed3ae', '#e8b98e', '#f2efe6', '#dfa68a', '#e9d59b', '#cfe0dc', '#e4c3b4', '#f6dfc0'];
+const MUROS = ['#f6f2e8', '#f3e2c2', '#fbf9f3', '#efcfa4', '#f7f4ec', '#f4e9cf', '#f9f6ef', '#ecc3a2', '#f8f0dc']; // blancos y cremas de Sitges, con algun ocre
 
 export function populate(ctx, { field, solids, destruct, landmarks }) {
   const T = ctx.track, Z = T.ZONES, wrap = T.wrapS, r = rng(90210), rnd = (a, b) => a + (b - a) * r(), pick = (a) => a[Math.floor(r() * a.length)];
@@ -55,12 +56,13 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
 
   // ================================================================== RAMPAS (antes que nada: reservan sitio)
   const rampAt = (kind, s, lat, turn = 0) => { const p = T.sample(wrap(s), lat, {}); ramp(kind, p.x, p.z, p.heading + turn); };
-  rampAt('ramp_metal', 232, 11.4); rampAt('ramp_wood', 330, 36, 0.05); rampAt('ramp_big', 408, 40); rampAt('ramp_wood', 2790, 34); rampAt('ramp_metal', 560, 33, -0.04);
+  rampAt('ramp_metal', 232, 11.4); rampAt('ramp_wood', 330, 36, 0.05); rampAt('ramp_big', 408, 40); rampAt('ramp_wood', 2790, 34); rampAt('ramp_metal', 468, 34, -0.04);
   rampAt('ramp_wood', 1045, 10.2); rampAt('ramp_metal', 2700, 10.6);
 
   // ================================================================== PASEO
   const P0 = Z.paseo[0], PL = wrap(Z.paseo[1] - P0), S0 = T.START_S;
   const edif = new Buildings(field, solids, (x, z) => ground(x, z));
+  punta(ctx, { field, solids, edif, put, take, ground }); // la iglesia y lo que la rodea van primero: reservan el extremo este
   // portico de salida y gradas
   { const p = T.sample(S0, 0, {}), ry = p.heading; put('gantry', p.x, p.z, { ry, y: p.y, soft: true }); for (const s of [-1, 1]) { const q = T.sample(S0, s * 10.6, {}); solids.box(q.x, q.y + 3, q.z, 0.5, 3.2, 0.7, ry, 'static', 'gantry'); take(q.x, q.z, 1.4); } }
   // publico: ~36 por grada, de pie o sentados segun la postura del modelo; botan con el shader (aTint.a = 2 de pie, 3 sentado)
@@ -80,20 +82,23 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
   for (const l of [-11.8, 12.6]) for (const d of [-3, 3.2]) at('speaker', S0 + d, l, { ry: face(S0, l < 0 ? 1 : -1), rad: 0.6 });
   for (let i = 0; i < 5; i++) at('tires', S0 + 6 + i * 2.75, -10.4, { ry: face(S0, 1), rad: 1 });
 
-  // hoteles en primera linea y torres detras
+  // casas y hoteles en primera linea, seguidos, y el nucleo antiguo detras
   {
     const libre = (a, b) => wrap(a - (S0 - 62) + 1420) - 1420 > 86 || wrap(b - (S0 - 62) + 1420) - 1420 < 0; let u = 10, n = 0, last = -1; const estilos = ['clasico', 'arcos', 'moderno', 'clasico', 'arcos'];
     while (u < PL - 18) {
       let nb = 4 + Math.floor(r() * 4), w = nb * 3.6, s = wrap(P0 + u + w / 2); if (!libre(wrap(P0 + u), wrap(P0 + u + w))) { u += 6; continue; }
-      let st = Math.floor(r() * 5); if (st === last) st = (st + 1) % 5; last = st; const style = estilos[st], floors = style === 'arcos' ? 3 + Math.floor(r() * 2) : style === 'moderno' ? 6 + Math.floor(r() * 3) : 4 + Math.floor(r() * 3), nd = 3 + Math.floor(r() * 2);
+      let st = Math.floor(r() * 5); if (st === last) st = (st + 1) % 5; last = st; const style = estilos[st], floors = style === 'arcos' ? 3 + Math.floor(r() * 2) : style === 'moderno' ? 4 + Math.floor(r() * 2.3) : 3 + Math.floor(r() * 2.6), nd = 3 + Math.floor(r() * 2);
       const p0 = T.sample(s, 0, {}), y = p0.y + 0.16, p = T.sample(s, -15.4, {}), hotel = nb > 4 && r() < 0.7;
       const b = edif.make({ x: p.x, z: p.z, ry: face(s, 1), nb, nd, floors, style, y, wall: style === 'moderno' ? pick(['#f3f0e8', '#ece4d6', '#dfe6e4']) : MUROS[(n * 4 + 1) % MUROS.length], seed: 700 + n * 13, hotel, rail: style === 'moderno' ? pick(['b_glass', 'b_solid']) : pick(['b_rail', 'b_solid', 'b_rail']), roof: style === 'arcos' ? 'teja' : 'plana', sign: hotel ? pick([4, 4, 8, 11]) : null });
       take(b.cx, b.cz, Math.hypot(b.w, b.d) / 2 - 1); const G = edif.chunk(b.cx, b.cz).frame(p.x, 0, p.z, face(s, 1)); G.box(0, y - 0.72, 1.35, w + 3, 1.36, 2.7, L.tilefloor, TILE[L.tilefloor], [0.95, 0.9, 0.84], 'xXZY');
       // terraza del bajo
       for (let i = 0; i < nb; i++) { if (r() < 0.4) { const q = b.world((i - (nb - 1) / 2) * 3.6, b.d / 2 + 2.3); put('table', q[0], q[1], { rad: 0.5 }); for (const a of [0.4, 3.5]) put('chair', q[0] + Math.sin(a) * 0.75, q[1] + Math.cos(a) * 0.75, { ry: a + Math.PI, tint: pick(['#ffffff', '#c23b2a', '#1c6f78']) }); } else if (r() < 0.45) { const q = b.world((i - nb / 2) * 3.6, b.d / 2 + 0.7); put('pot', q[0], q[1], { s: rnd(1, 1.5), ry: r() * 6 }); } }
-      n++; const g = r() < 0.3 ? rnd(6, 9) : rnd(1.2, 3); if (g > 5) { const q = T.sample(wrap(P0 + u + w + g / 2), -19, {}); put(pick(['palm_b', 'palm_c', 'cypress']), q.x, q.z, { ry: r() * 6, s: rnd(0.85, 1.1), rad: 1.5 }); } u += w + g;
+      n++; const g = r() < 0.16 ? rnd(6, 9) : 0.04; if (g > 5) { const q = T.sample(wrap(P0 + u + w + g / 2), -19, {}); put(pick(['palm_b', 'palm_c', 'cypress']), q.x, q.z, { ry: r() * 6, s: rnd(0.85, 1.1), rad: 1.5 }); } u += w + g;
     }
-    for (let i = 0, v = 30; v < PL - 40; i++) { const nb = 5 + Math.floor(r() * 3), s = wrap(P0 + v + 12), p = T.sample(s, -47 - r() * 9, {}); edif.make({ x: p.x, z: p.z, ry: face(s, 1) + (r() - 0.5) * 0.3, nb, nd: 3, floors: 7 + Math.floor(r() * 4), style: r() < 0.5 ? 'moderno' : 'clasico', wall: pick(MUROS), seed: 4000 + i * 7, rail: pick(['b_solid', 'b_glass']), roof: 'plana', sign: r() < 0.6 ? pick([8, 11, 4]) : null }); take(p.x, p.z, 11); v += nb * 3.6 + rnd(26, 60); }
+    { // al otro lado de la carretera, frente a la Punta, sigue la hilera de casas
+      let s = 604, i = 0; while (s < 646) { const nb = [3, 2, 3, 2][i % 4], w = nb * 3.6, m = s + w / 2, p = T.sample(m, m < 620 ? -15.4 : -13.2, {}), b = edif.make({ x: p.x, z: p.z, ry: face(m, 1), nb, nd: 3, floors: [3, 4, 3, 3][i % 4], style: 'pueblo', y: T.sample(m, 0, {}).y + 0.14, wall: ['#fbf8f1', '#f4e3bd', '#f7f3ea', '#f1cfac'][i % 4], seed: 5400 + i * 19, roof: i % 2 ? 'teja' : 'azotea', socle: [null, '#2f64a0', '#8a8f86'][i % 3] }); take(b.cx, b.cz, 7.5); s += w + 0.02; i++; }
+    }
+    nucli(ctx, { solids, edif, take, free, ground });
   }
   // aceras: palmeras y farolas alternas, bancos, papeleras, maceteros...
   const puntosGuirnalda = [];
@@ -101,7 +106,7 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
     const s = wrap(P0 + u), h = along(s), okS = (d) => !nearCross(s, d), sea = face(s, 1), land = face(s, -1);
     const spot = (lat, rad) => { const p = T.sample(s, lat, {}); return free(p.x, p.z, rad); }, grid = Math.abs(wrap(s - S0 + 1420) - 1420) < 9;
     if (i % 2 === 0) { // farolas
-      if (okS(2) && !grid) { if (spot(9.3, 0.3)) at('lamp', s, 9.3, { ry: sea + Math.PI / 2, rad: 0.5 }); if (spot(-9.3, 0.3)) at('lamp', s + 6, -9.3, { ry: sea + Math.PI / 2, rad: 0.5 }); }
+      if (okS(2) && !grid) { if (spot(9.3, 0.3)) at('sg_fanal', s, 9.3, { ry: sea + Math.PI / 2, rad: 0.5 }); if (spot(-9.3, 0.3)) at('sg_fanal', s + 6, -9.3, { ry: sea + Math.PI / 2, rad: 0.5 }); }
     } else if (okS(3) && spot(-9.6, 0.6) && !grid) at(r() < 0.4 ? 'palm_e' : 'palm_a', s + 6, -9.6, { ry: r() * 6, s: rnd(0.88, 1.16), rad: 0.8 });
     // las del lado del mar van en la arena, detras del murete: un coche que resbala por el no tiene donde clavarse
     const lp = nearGap(s, 6) ? 17.3 : 15.9; if (!nearGap(s, 1) && spot(lp, 0.5)) { const k = i % 3 === 0 ? 'palm_b' : r() < 0.42 ? 'palm_e' : 'palm_a', q = T.sample(s, lp, {}), y = ground(q.x, q.z) - 0.05; put(k, q.x, q.z, { y, ry: r() * 6, s: rnd(0.88, 1.14), rad: 0.8 }); puntosGuirnalda.push([i, q.x, y + 4.9, q.z]); for (let j = 0; j < 3; j++) { const t = r() * 6; field.add('grass_dune', q.x + Math.sin(t) * 0.6, y, q.z + Math.cos(t) * 0.6, { ry: t, s: rnd(0.6, 1) }); } }
@@ -114,7 +119,7 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
   for (const g of gaps) for (const d of [-1, 1]) for (let k = 0; k < 2; k++) at('bollard', g.s + d * (g.w / 2 - 0.4 - k * 1.5), 14.6, { rad: 0.2 });
   for (const s of cross) if (T.inRange(s, Z.paseo)) for (const l of [-9, 9]) at('trafficlight', s + (l < 0 ? -3.4 : 3.4), l, { ry: along(s) + (l < 0 ? Math.PI : 0), rad: 0.4 });
   for (const [u, l] of [[62, 11.6], [205, 12], [330, 12], [468, 11.8], [640, 12]]) { const s = wrap(P0 + u), p = T.sample(s, l, {}); if (free(p.x, p.z, 1.8)) put('kiosk', p.x, p.z, { ry: face(s, -1), tint: pick(TELAS), rad: 2.4 }); }
-  [[86, 17.5], [262, 17.8], [398, 17.6], [520, 17.5], [688, 17.6]].forEach(([u, l], i) => { let s = wrap(P0 + u); for (let k = 1; k < 9; k++) { const p = T.sample(s, l, {}); if (free(p.x, p.z, 3.2)) break; s = wrap(P0 + u + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4); } at('billboard', s, l, { ry: along(s) + Math.PI + 0.55, a: i % 8, rad: 3, dy: -0.1 }); });
+  [[86, 17.5], [262, 17.8], [398, 17.6], [520, 17.5]].forEach(([u, l], i) => { let s = wrap(P0 + u); for (let k = 1; k < 9; k++) { const p = T.sample(s, l, {}); if (free(p.x, p.z, 3.2)) break; s = wrap(P0 + u + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4); } at('billboard', s, l, { ry: along(s) + Math.PI + 0.55, a: i % 8, rad: 3, dy: -0.1 }); });
   for (const [s, l] of [[2760, -9.1], [150, 9], [340, -9.1], [505, 9]]) at(pick(['sign_30', 'sign_zombi', 'sign_shark']), s, l, { ry: along(s) + Math.PI, rad: 0.3 });
   // caos suelto en los bordes
   const lio = (s, side, kind) => { // los barriles rojos, a 2,5 m o mas del asfalto y como mucho dos juntos
@@ -140,16 +145,13 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
     for (const side of [-1, 1]) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { const [px, pz] = W(side * (6.6 + i * 2.6), -3.4 + j * 3.3); if (!free(px, pz, 0) && i) continue; put('table', px, pz, { rad: 0.6 }); if ((i + j) % 2 === 0) put('parasol_big', px + 0.02, pz, { ry: r() }); for (let k = 0; k < 3; k++) { const a = k * 2.1 + r(); put('chair', px + Math.sin(a) * 0.85, pz + Math.cos(a) * 0.85, { ry: a + Math.PI + (r() - 0.5) * 0.5, tint: side < 0 ? '#c8312b' : '#f2ede0' }); } }
     for (let i = 0; i < 4; i++) { const [px, pz] = W(-3 + i * 1.6, -4.8); put(r() < 0.5 ? 'bottle_crate' : 'barrel_blue', px, pz, { ry: r() * 6 }); } const [sx, sz] = W(-13.5, 3); put('surfrack', sx, sz, { ry: f, tint: pick(TELAS), rad: 2 }); take(...W(-8, 0), 3.4); take(...W(8, 0), 3.4); const [bx, bz] = W(3, 9.5); if (free(bx, bz, 0.6)) put('palm_c', bx, bz, { ry: 1, rad: 1.4 });
   }
-  { // noria: hito del extremo este del paseo
-    const s = 566, p = T.sample(s, 47, {}), x = p.x, z = p.z, y = Math.max(ground(x, z), 1.0) + 0.1, ry = p.heading + 0.42; field.add('ferris_base', x, y, z, { ry, cell: 'noria' }); landmarks.ferris(x, y, z, ry); solids.box(x, y + 1, z, 8.2, 1.6, 4.5, ry, 'static', 'noria'); take(x, z, 12);
-  }
   for (let i = 0; i < gaps.length; i++) { // pasarelas de tablas hacia el agua
     const g = gaps[i], h = along(g.s); for (let l = 17; l < 60; l += 3) { const p = T.sample(g.s, l, {}), x = p.x, z = p.z; if (agua(x, z) < 9 || !free(x, z, 0.8)) continue; field.add('footwalk', x, ground(x, z) + 0.02, z, { ry: h + Math.PI / 2, rx: Math.atan2(ground(p.x, p.z) - ground(x + p.rx * 1.5, z + p.rz * 1.5), 1.5) * 0.9 }); }
     if (i % 2) at('shower', g.s + 0.8, 21, { ry: h, rad: 0.8 }); at(i % 4 === 1 ? 'flagpole_half' : 'flagpole', g.s - 0.6, 17.6, { ry: VIENTO + rnd(-0.3, 0.3), a: [0, 1, 2, 0, 1, 3][i % 6], rad: 0.5 });
   }
   for (const u of [58, 262, 372, 640]) { const s = wrap(P0 + u); let l = 60; for (; l > 34; l -= 1) { const p = T.sample(s, l, {}); if (agua(p.x, p.z) > 20) break; } const p = T.sample(s, l, {}); if (free(p.x, p.z, 2)) { put('lifeguard', p.x, p.z, { ry: face(s, 1), rad: 2.6 }); put('flagpole', p.x + 3, p.z, { ry: VIENTO, a: u % 3 }); } }
   { const p = T.sample(12, 40, {}); put('volley', p.x, p.z, { ry: along(12) + 1.5, rad: 6, soft: true }); const q = T.sample(12, 40, {}); put('ball', q.x + 2, q.z + 1.5, { tint: '#ffffff' }); }
-  for (const [s, l, ry, k] of [[2752, 40, 0.7, 'boat_wreck'], [95, 27, 1.9, 'rowboat'], [99, 28.5, 1.7, 'rowboat'], [104, 27, 2.2, 'rowboat'], [456, 28, 0.4, 'rowboat'], [470, 50, 0.1, 'pedalo'], [473, 50.4, -0.1, 'pedalo'], [476, 50, 0.05, 'pedalo'], [604, 46, 2.4, 'rowboat']]) at(k, s, l, { ry, rad: k === 'boat_wreck' ? 4 : 1.8, dy: k === 'boat_wreck' ? -0.35 : 0, tint: pick(TELAS) });
+  for (const [s, l, ry, k] of [[2752, 40, 0.7, 'boat_wreck'], [95, 27, 1.9, 'rowboat'], [99, 28.5, 1.7, 'rowboat'], [104, 27, 2.2, 'rowboat'], [456, 28, 0.4, 'rowboat'], [470, 50, 0.1, 'pedalo'], [473, 50.4, -0.1, 'pedalo'], [476, 50, 0.05, 'pedalo']]) at(k, s, l, { ry, rad: k === 'boat_wreck' ? 4 : 1.8, dy: k === 'boat_wreck' ? -0.35 : 0, tint: pick(TELAS) });
   // palmerales de playa
   for (let i = 0; i < 46; i++) { const s = wrap(P0 + r() * PL), l = 18 + r() * r() * 20, p = T.sample(s, l, {}); if (!free(p.x, p.z, 1.2) || nearGap(s, 1)) continue; const n = 1 + Math.floor(r() * 3), k = r() < 0.6 ? 'palm_c' : 'palm_d', x = p.x, z = p.z; for (let j = 0; j < n; j++) { const a = r() * 6.28, d = j * rnd(1.2, 2.2); if (free(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.6)) put(j ? pick(['palm_c', 'palm_d']) : k, x + Math.cos(a) * d, z + Math.sin(a) * d, { ry: r() * 6.28, s: rnd(0.8, 1.15), rad: 0.8 }); } }
   // clubes de playa: filas de sombrillas con hamacas, un color por concesion
@@ -197,7 +199,7 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
       }
       if (row === 0) for (let q = a0; q < a1; q += 5) { const p = T.sample(wrap(q), side * 14, {}); take(p.x, p.z, 4.5); }
     }
-    // plaza elevada con iglesia, escalinata y muro de contencion (el cerro sube detras)
+    // plaza elevada con el ayuntamiento, escalinata y muro de contencion (el cerro sube detras)
     {
       const sc = (plaza[0] + plaza[1]) / 2, cry = face(sc, 1), y0 = T.sample(sc, 0, {}).y + 0.12, F = T.sample(sc, -12.6, {}), W = (a, b) => [F.x + Math.cos(cry) * a + Math.sin(cry) * b, F.z - Math.sin(cry) * a + Math.cos(cry) * b];
       const hw = (plaza[1] - plaza[0]) / 2 + 1, D = 26; let py = y0 + 0.5; for (let a = -hw; a <= hw; a += 3) for (let b = -D; b <= 0; b += 2) { const [x, z] = W(a, b); py = Math.max(py, ground(x, z) + 0.06); }
@@ -206,7 +208,7 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
       for (const d of [-1, 1]) { G.box(d * (hw + 3.4) / 2, py + 0.4, 0, hw - 3.4, 0.8, 0.32, L.stucco, 2.5, [0.96, 0.94, 0.9], 'xXzZ'); G.box(d * (hw + 3.4) / 2, py + 0.84, 0, hw - 3.3, 0.1, 0.46, L.terracotta, 0.6, [1, 0.95, 0.9], 'xXzZY'); }
       for (let i = 0; i < n; i++) G.box(0, y0 - 0.6 + ((n - i) * st + 0.6) / 2, 0.15 + (i + 0.5) * 0.3, 6.4, (n - i) * st + 0.6, 0.3, L.tilefloor, 1.6, [0.98, 0.94, 0.88], 'xXZY');
       const [bx, bz] = W(0, -D / 2); solids._add(ctx.RAPIER.ColliderDesc.cuboid(hw, 3, D / 2 + 0.15).setTranslation(bx, py - 3, bz).setRotation(solids._rot(cry)), 'static', { name: 'plaza' }); const [ex, ez] = W(0, 0.15 + n * 0.12); solids.box(ex, y0 + (py - y0) * 0.3, ez, 3.2, (py - y0) * 0.34, n * 0.12, cry, 'static', 'escalinata');
-      const [cx, cz] = W(-1, -11); field.add('church', cx, py, cz, { ry: cry, cell: 'iglesia' }); const [nx, nz] = W(-1, -18); solids.box(nx, py + 4, nz, 5, 5, 8, cry, 'static', 'iglesia'); const [tx, tz] = W(5.4, -11); solids.box(tx, py + 8, tz, 2.2, 9, 2.4, cry, 'static', 'campanario'); take(...W(0, -14), 13);
+      const [cx, cz] = W(0, -14); field.add('sg_ajuntament', cx, py, cz, { ry: cry, cell: 'ajuntament' }); solids.box(cx, py + 6, cz, 10, 7, 5, cry, 'static', 'ajuntament'); take(cx, cz, 13);
       for (const [a, b, k, q] of [[-13, -3, 'cypress', 0], [13, -3, 'cypress', 0], [-10.5, -8, 'palm_b', 1], [12, -9.5, 'palm_b', 2], [-7.5, -2.2, 'bench', 0], [8, -2.2, 'bench', 0], [-4.6, -1.4, 'planter', 0], [4.6, -1.4, 'planter', 0], [-6, 1.6, 'pot', 0], [6, 1.6, 'pot', 1], [-9, 1.6, 'planter', 0], [9.4, 1.6, 'planter', 0]]) { const [x, z] = W(a, b); put(k, x, z, { y: b > 0 ? surf(x, z) : py, ry: cry + (k === 'palm_b' ? q : 0), rad: 1 }); }
     }
     // banderines y cables de fachada a fachada
@@ -231,6 +233,9 @@ export function populate(ctx, { field, solids, destruct, landmarks }) {
   // ================================================================== CABO, SUBIDA, BAJADA Y CURVAS
   {
     const p = T.sample(1016, 62, {}), x = p.x, z = p.z; let y = 1e9; for (const [a, b] of [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3], [9, 0]]) y = Math.min(y, ground(x + a, z + b)); y = Math.max(y, ground(x, z) - 0.6); field.add('lighthouse', x, y, z, { ry: 0.4, cell: 'faro' }); solids.cyl(x, y, z, 2.8, 20, 'faro'); solids.box(x + 6.6, y + 1.5, z - 2.7, 3.2, 2, 2.6, 0.4, 'static', 'faro'); take(x + 3, z, 11); landmarks.beam(x, y + 19.2, z);
+  }
+  { // ermita de Sant Sebastia: blanca, al otro lado de la bahia, de cara al puente
+    const x = 648, z = 84, ry = -Math.PI / 2 - 0.15, y = ground(x - 6, z) + 0.1; field.add('sg_ermita', x, y, z, { ry, cell: 'ermita' }); const cs = Math.cos(ry), sn = Math.sin(ry); for (const { c, h } of COLLIDERS.sg_ermita) solids.box(x + c[0] * cs + c[2] * sn, y + c[1], z - c[0] * sn + c[2] * cs, h[0], h[1], h[2], ry, 'static', 'ermita'); for (const a of [-20, 0, 20]) take(x + Math.cos(ry) * a, z - Math.sin(ry) * a, 13); take(x - 18, z, 13);
   }
   // restos quemados, control de carretera y vallas publicitarias
   for (const [k, s, l, a] of [['car_wreck', 1092, 9.4, 0.5], ['van_wreck', 1402, -9.6, 0.2], ['car_wreck', 2268, 9.2, 2.4], ['car_wreck', 2350, -9.4, 0.7], ['van_wreck', 2596, 10.9, 1.0], ['car_wreck', 2660, -10.4, 0.3], ['car_wreck', 1640, 9.0, 0.3], ['car_wreck', 306, -11.4, 1.4], ['van_wreck', 498, 12, 0.3]]) at(k, s, l, { ry: along(s) + a, rad: 2.6, tint: pick(['#8a2a20', '#355a78', '#a8894a', '#777']) });

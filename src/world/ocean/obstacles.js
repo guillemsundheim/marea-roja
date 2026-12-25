@@ -1,8 +1,8 @@
-// Mapa de "que corta el agua": busca los triangulos de la escena que cruzan y = 0 en la bahia y el cabo
+// Mapa de "que corta el agua": busca los triangulos de la escena que cruzan y = 0 entre la playa y el cabo
 // (pilares, rocas, pantalanes, de quien sean) y guarda la distancia a esa linea de flotacion. La espuma sale de aqui.
 import * as THREE from 'three';
 
-const R = { x0: 320, z0: -70, w: 456, h: 330, c: 0.5, max: 8 };
+const R = { x0: -340, z0: -70, w: 1116, h: 330, c: 0.5, max: 8 }; // de los espigones del paseo al cabo
 
 export function bakeObstacles(ctx, shore, skip) {
   const W = R.w / R.c, H = R.h / R.c, INF = 1e6, dx = new Float32Array(W * H).fill(INF), dz = new Float32Array(W * H).fill(INF);

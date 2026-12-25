@@ -223,7 +223,7 @@ void main(){
     float line=exp(-pow((-D-(sw.w+lobe))*3.2,2.))*step(.1,sw.w)*(1.-cover)*sw.z*.52; cov=max(cov,line*k);
     fresh=sw.z*(1.-cover); wet=max(fresh,uWet.x*smoothstep(8.6,4.2,-D+(g2.b-.5)*3.+lobe*.6))*(1.-rock);
     depthV=mix(depthV,max(swashThick(t,sw.y),.004),k); path=mix(path,depthV/max(V.y,.12),k);
-    if((cover<.002&&wet<.004)||(rock>.5&&D<-1.2)) discard;
+    if((cover<.002&&wet<.004)||(rock>.5&&D<-1.2)||(D<.5&&bed>1.7)) discard; // la lamina no trepa por muros ni rocas altas
     float a2=smoothstep(.2,-1.2,D);
     // sobre la arena la lamina es casi un espejo
     s=mix(s,s*.22+vec2(0.,-.02),a2); N=normalize(vec3(-s.x,1.,-s.y)); var=mix(var,mix(.0035,.0009,max(fresh,cover)),a2);

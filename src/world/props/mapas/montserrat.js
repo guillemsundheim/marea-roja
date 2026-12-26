@@ -9,7 +9,7 @@ import { esllavissada } from './montserrat_esllavissada.js';
 export function populate(ctx, parts) {
   const T = ctx.track, Z = T.ZONES, k = createKit(ctx, parts, { seed: 1881 }), { at, along, face, lio, pick, rnd, wrap, put, free } = k, hw = (s) => T.sample(wrap(s), 0, {}).hw;
   // rampas: antes que nada, reservan carrerilla y aterrizaje. Todas en media calzada y en recta: la otra media queda libre, y lejos de la trazada: pisadas con una rueda tiraban el coche al barranco
-  k.rampAt('ramp_metal', T.START_S + 190, 5.2); k.rampAt('ramp_wood', 752, -3.4); k.rampAt('ramp_wood', 2372, 3.4); k.rampAt('ramp_wood', 3416, -4.2);
+  k.rampAt('ramp_metal', T.START_S + 190, 5.2); k.rampAt('ramp_wood', 704, 4.2); k.rampAt('ramp_wood', 2372, 3.4); k.rampAt('ramp_wood', 3416, -4.2);
   esllavissada(k, 1901);
   // meta, gradas y publico, al pie de la placa
   k.portico(); k.salida({ lat: -15.4 });
@@ -29,7 +29,7 @@ export function populate(ctx, parts) {
 
   // ------------------------------------------------------------------ coches quemados y trastos
   const mudats = []; for (const [q, s, side, off, a] of [['car_wreck', 640, 1, 2.6, 0.5], ['van_wreck', 884, -1, 2.9, 0.25], ['car_wreck', 1034, 1, 2.6, 2.5], ['car_wreck', 1262, 1, 2.7, 0.4], ['car_wreck', 1484, 1, 2.5, 1.0], ['van_wreck', 1706, 1, 2.8, 0.3], ['car_wreck', 1800, 1, 2.6, 2.2], ['car_wreck', 2058, 1, 2.5, 0.2], ['van_wreck', 2514, 1, 2.9, 0.4], ['car_wreck', 2640, 1, 2.6, 0.8], ['car_wreck', 3188, 1, 2.6, 0.5], ['car_wreck', 3352, -1, 2.6, 0.3]]) { const p = pla(s, side, off, 1.8) ?? { s, l: side * (hw(s) + off) }, tint = pick(['#8a2a20', '#355a78', '#a8894a', '#777', '#5d6b52']); if (k.railed(p.s, side)) { const w = T.sample(p.s, p.l, {}); k.take(w.x, w.z, 2.6); mudats.push([q, s, -side, a, tint]); } else at(q, p.s, p.l, { ry: along(p.s) + a, rad: 2.6, tint }); }
-  for (const [s, side, q] of [[600, 1, 0], [668, -1, 2], [820, 1, 3], [930, -1, 1], [1050, -1, 0], [1216, 1, 3], [1240, -1, 2], [1468, 1, 0], [1512, -1, 1], [1660, 1, 3], [1764, -1, 0], [1826, 1, 1], [1986, -1, 2], [2076, 1, 0], [2128, -1, 3], [2432, 1, 1], [2500, 1, 0], [2612, -1, 3], [2930, 1, 2], [3176, 1, 0], [3254, -1, 1], [3330, 1, 3], [3444, 1, 0]]) lio(s, side, q);
+  for (const [s, side, q] of [[600, 1, 0], [868, -1, 2], [820, 1, 3], [930, -1, 1], [1050, -1, 0], [1216, 1, 3], [1240, -1, 2], [1468, 1, 0], [1512, -1, 1], [1660, 1, 3], [1764, -1, 0], [1826, 1, 1], [1986, -1, 2], [2076, 1, 0], [2128, -1, 3], [2432, 1, 1], [2500, 1, 0], [2612, -1, 3], [2930, 1, 2], [3176, 1, 0], [3254, -1, 1], [3330, 1, 3], [3444, 1, 0]]) lio(s, side, q);
 
   // ------------------------------------------------------------------ curvas: neumaticos y pacas por fuera, y paneles blancos y azules
   const salta = (s) => T.inRange(s, Z.plaza, 8) || T.inRange(s, Z.puente, 6) || T.inRange(s, Z.tunel, 14), boca = (x, z) => DRECERES.some((d) => [d[0], d.at(-1)].some(([a, b]) => Math.hypot(a - x, b - z) < 17)); // boca de un atajo: sin barrera

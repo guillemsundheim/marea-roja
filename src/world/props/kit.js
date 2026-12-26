@@ -69,8 +69,7 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
   const salida = ({ lat = -16.6 } = {}) => {
     const graderio = []; for (let i = -2; i <= 1; i++) { const s = S0 - 16 + i * 14.2; graderio.push(s); const p = T.sample(wrap(s), lat, {}), x = p.x, z = p.z; put('grandstand', x, z, { ry: face(wrap(s), 1), y: T.sample(wrap(s), 0, {}).y + 0.05, rad: 6 }); publico(x, T.sample(wrap(s), 0, {}).y + 0.05, z, face(wrap(s), 1)); }
     const bot = T.LLOC?.ESCALA, salt = (s) => bot && Math.abs(T.sample(wrap(s), 0, {}).x - (bot.x0 + bot.x1) / 2) < 13; // ni un mastil donde se cae saltando la escalinata
-    const veles = T.LLOC && [0, 7, 5, 0, 3, 7, 0]; // en la montana, ni banderas de playa ni banos
-    for (let i = 0; i < 14; i++) { const s = S0 - 54 + i * 6; if (!nearCross(s, 3) && !salt(s)) at(i % 5 === 3 && !veles ? 'flagpole_half' : 'flagbanner', s, -12.5, { ry: VIENTO + rnd(-0.35, 0.35), a: veles ? veles[i % 7] : i % 5 === 3 ? i % 4 : (i * 3) % 8, rad: 0.4 }); }
+    for (let i = 0; i < 14; i++) { const s = S0 - 54 + i * 6; if (!nearCross(s, 3) && !salt(s)) at(T.LLOC ? 'flagpole' : i % 5 === 3 ? 'flagpole_half' : 'flagbanner', s, -12.5, { ry: VIENTO + rnd(-0.35, 0.35), a: T.LLOC ? 4 : i % 5 === 3 ? i % 4 : (i * 3) % 8, rad: 0.4 }); } // en la montana, senyeres (a: 4) en vez de banderas de playa
     for (let i = 0; i < 12; i++) { const s = S0 - 40 + i * 3.6; if (!nearCross(s, 3)) at('fence', s, -10.2, { ry: face(wrap(s), 1), rad: 0.5 }); }
     for (const l of [-11.8, 12.6]) for (const d of [-3, 3.2]) at('speaker', S0 + d, l, { ry: face(S0, l < 0 ? 1 : -1), rad: 0.6 });
     for (let i = 0; i < 5; i++) at('tires', S0 + 6 + i * 2.75, -10.4, { ry: face(S0, 1), rad: 1 });

@@ -245,6 +245,14 @@ export async function loadAssets(ctx) {
   };
   W.customProgramCacheKey = () => 'props_window2';
 
+  /** Senyera (bandera con indice 4, solo en la montana): nueve franjas iguales, cuatro rojas sobre amarillo, dibujadas aqui para que el canto salga limpio de lejos. */
+  const SENYERA = MAPA !== 'montserrat' ? '' : `
+        if (vDat.x < 1.5 && vTint.a > 3.5) {
+          float sv = (vPUv.y - 0.28125) * 57.6, su = vPUv.x * 4.0, sw = max(fwidth(sv), 1e-4); // sv: 0..9 de abajo arriba; las franjas impares, rojas
+          float roja = smoothstep(-0.5, 0.5, (abs(mod(sv + 0.5, 2.0) - 1.0) - 0.5) / sw);
+          float hilo = 0.965 + 0.035 * sin(su * 900.0) * sin(sv * 95.0) * (1.0 - smoothstep(0.02, 0.10, sw)), uso = 0.93 + 0.07 * sin(su * 5.0 + vTint.r * 3.0) * sin(sv * 0.7 + 1.0);
+          diffuseColor.rgb = mix(vec3(0.90, 0.60, 0.010), vec3(0.62, 0.008, 0.012), roja) * hilo * uso * (1.0 - 0.18 * step(su, 0.03));
+        }`;
   // --- T: banderas (1), banderolas (2), pancartas (3) y cierres metalicos (4) del atlas deco; indice en aTint.a. _data.y > 0 = desgarrada
   const T = new THREE.MeshStandardMaterial({ name: 'props_cloth', map: deco, side: THREE.DoubleSide, roughness: 0.86, metalness: 0 });
   T.defines = { ...T.defines, TRANSLUCENCY: '( vDat.x < 3.5 ? 0.30 : 0.0 )' };
@@ -256,7 +264,7 @@ export async function loadAssets(ctx) {
       ['#include <begin_vertex>', 'vec3 transformed = cPos;\nvCol = vec4(pow(color.rgb, vec3(2.2)), color.a); vDat = _data; vTint = aTint; vPUv = uv;']]);
     sh.fragmentShader = inject(sh.fragmentShader, [['#include <common>', '#include <common>\n' + FRAG_PARS],
       ['#include <map_fragment>', `vec2 tUv = vMapUv; if (vDat.x > 1.5 && vDat.x < 2.5 && !gl_FrontFacing) { float o = ((1.0 - tUv.y) * 2048.0 - 1472.0) / 144.0; tUv.y = 1.0 - (1472.0 + (floor(o) + 1.0 - fract(o)) * 144.0) / 2048.0; } // banderolas a dos caras: se leen tambien por detras
-        diffuseColor *= textureGrad(map, tUv, dFdx(vMapUv), dFdy(vMapUv));`],
+        diffuseColor *= textureGrad(map, tUv, dFdx(vMapUv), dFdy(vMapUv));` + SENYERA],
       ['#include <color_fragment>', `diffuseColor.rgb *= vCol.rgb;
         if (vDat.x < 1.5) { // orilla deshilachada; la desgarrada pierde jirones
           float e = vDat.w / 255.0, y = vPUv.y * 6.4, h = fract(sin(floor(vPUv.y * 640.0) * 12.9898) * 43758.5453), j = vDat.y > 0.0 ? 0.30 * abs(sin(y * 9.0) * sin(y * 23.0 + 1.0)) + 0.05 : 0.0;

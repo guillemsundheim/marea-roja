@@ -1,5 +1,6 @@
 // Mesa de mezclas: buses, envios a reverberacion, compresor y limitador; banco de sonidos y voces espaciales.
 import { SFX, sfxJobs } from './sfx.js';
+import { MAR } from '../core/track.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -14,7 +15,7 @@ export class Synth {
 export class Bank {
   constructor(sr) {
     this.sr = sr; this.raw = new Map(); this.buffers = new Map(); this.done = 0; const rank = (n) => (/^(ui_|cuenta|ya$)/.test(n) ? 0 : /^b_/.test(n) ? 1 : /^(chapa|atropello|explosion)/.test(n) ? 2 : /^bocina/.test(n) ? 4 : 3);
-    const jobs = sfxJobs().sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]); this.total = jobs.length; const s = new Synth(sr), t0 = performance.now();
+    const otro = MAR ? 'sierra' : 'mar', jobs = sfxJobs().filter(([n]) => SFX[n].aire !== otro).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]); this.total = jobs.length; const s = new Synth(sr), t0 = performance.now();
     this.impulses = {}; const ir = ['calle', 'tunel'].map(async (k) => { this.impulses[k] = (await s.call({ impulse: k }))?.chs; }); this.reverb = Promise.all(ir);
     this.ready = Promise.all([...ir, ...jobs.map(async ([sfx, variant]) => { const o = await s.call({ sfx, variant }); if (o) { const l = this.raw.get(sfx) ?? []; l[variant] = o.chs; this.raw.set(sfx, l); } this.done++; })]).then(() => { s.end(); this.ms = Math.round(performance.now() - t0); });
   }
@@ -43,6 +44,8 @@ export class Mixer {
     bank.reverb.then(() => { for (const k in this.wet) { const c = bank.impulses[k]; if (!c) continue; const v = ac.createConvolver(); v.normalize = false; const b = ac.createBuffer(2, c[0].length, ac.sampleRate); c.forEach((x, i) => b.copyToChannel(x, i)); v.buffer = b; this.send.connect(v).connect(this.wet[k]).connect(this.world); } });
     this.ear = { x: 0, y: 0, z: 0, rx: 1, ry: 0, rz: 0, fx: 0, fz: 1 };
   }
+  /** Rebote de la pared en los golpes, bocinas y explosiones: un solo retardo oscuro. set(d, k): distancia (m) y fuerza. */
+  eco() { const { ac } = this, d = ac.createDelay(1.2), lp = this.F('lowpass', 1700), hp = this.F('highpass', 180), g = this.G(0); d.delayTime.value = .5; this.bus.sfx.connect(d).connect(lp).connect(hp).connect(g).connect(this.world); return { set: (m, k) => { this.set(d.delayTime, clamp((2 * m) / 343, .12, 1.1), 1.2); this.set(g.gain, k, .4); } }; }
   /** Coloca el oido en la camara. */
   listen(cam) { const e = cam.matrixWorld.elements, o = this.ear; o.x = e[12]; o.y = e[13]; o.z = e[14]; o.rx = e[0]; o.ry = e[1]; o.rz = e[2]; o.fx = -e[8]; o.fy = -e[9]; o.fz = -e[10]; }
   /** Ganancia, panorama y filtro de un punto. ref: distancia (m) a la que suena a tope. */

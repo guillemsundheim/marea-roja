@@ -29,7 +29,7 @@ export function createTextures(ctx) {
     renderer.setRenderTarget(old); renderer.autoClear = auto; renderer.shadowMap.autoUpdate = xr; for (const k in src) src[k].forEach((t) => t.dispose()); quad.geometry.dispose(); quad.material.dispose();
     uniforms.tPuffA.value = out.humo[0]; uniforms.tPuffB.value = out.humo[1]; uniforms.tExpA.value = out.explosion[0]; uniforms.tExpB.value = out.explosion[1]; packed = true;
   };
-  if (MOVIL) ctx.events?.on('render:restored', () => { if (packed) pack(ctx.renderer); }); // los flipbooks solo existian en la GPU
+  ctx.events?.on('render:restored', () => { if (packed) pack(ctx.renderer); }); // los flipbooks solo existian en la GPU
   return {
     puffGrid: 6, decals, ready: Promise.all(all),
     bind(u) { uniforms = u; u.tFlame.value = flame; u.tLiquid.value = liquid; },

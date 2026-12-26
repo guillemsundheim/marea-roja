@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { RELIEF } from './layout.js';
 import { TILE } from './textures.js';
+import { DEF } from '../../core/track.js';
+import { MOVIL } from '../../core/device.js';
 
 const COMMON = /* glsl */`
 uniform sampler2DArray tLayA; uniform sampler2DArray tLayB; uniform sampler2D tWear;
@@ -54,9 +56,47 @@ vec3 lampLight(vec3 p, vec3 N, vec3 V, float rough, out vec3 spec){
     float at = smoothstep(0.02, 0.70, l.y) / (d2 + 1.5), nl = sat(dot(N, l) * 0.86 + 0.14);
     E += at * nl + 0.0022 / (1.0 + d2 * 0.02); vec3 h = normalize(l + V); float nh = sat(dot(N, h)), q = nh*nh*(a2 - 1.0) + 1.0; spec += at * nl * a2 / (q*q) * 0.012;
   }
+#ifdef CONGLO
+  { float b = smoothstep(0.0, 7.0, min(p.x - uTun.x, uTun.y - p.x)); E *= b; spec *= b; } // en las bocas de roca se veia el canto de la caja
+#endif
   spec *= uLampColor; return E * uLampColor;
 }
 vec3 C_; float R_, AO_, M_, SUN_; vec3 N_, E_;
+#ifdef CONGLO
+// Conglomerado de Montserrat: gris claro algo rosado, bancos separados por grietas horizontales, chorretones oscuros de agua,
+// caras frescas anaranjadas y cantos rodados de cerca. hueco: 0..1, surcos entre dedos (los trae la malla de las agujas).
+void congloW_(inout Lay r, vec3 wp, vec3 N, float D, float n2, float n3, float hueco, float w){
+  float lum = dot(r.c, vec3(0.34, 0.48, 0.18)) / 0.275, steep = smoothstep(0.70, 0.42, N.y) * smoothstep(-0.95, -0.55, N.y); // en un techo, la grieta de un banco se abria en una mancha de metros
+  r.g *= 0.36; r.ao = mix(1.0, r.ao, 0.40); float big = vn(vec2(w * 0.012 + 17.0, wp.y * 0.009)), mid = vn(vec2(w * 0.060, wp.y * 0.034) + 5.0), fine = vn(vec2(w * 0.35, wp.y * 0.22));
+  vec3 c = mix(vec3(0.215, 0.203, 0.190), vec3(0.345, 0.286, 0.238), smoothstep(0.15, 0.85, 0.20 + 0.45 * big + 0.60 * (mid - 0.4))); c = mix(c, vec3(0.400, 0.250, 0.165), 0.60 * smoothstep(0.64, 0.84, vn(vec2(w * 0.030, wp.y * 0.042) + 51.0)) * steep);
+  c *= mix(1.0, clamp(lum, 0.6, 1.5), 0.26) * (0.90 + 0.20 * fine);
+  float drip = smoothstep(0.50, 0.78, vn(vec2(w * 0.23, wp.y * 0.014) + 9.0) * 0.60 + vn(vec2(w * 0.85, wp.y * 0.045)) * 0.40); c = mix(c, c * vec3(0.46, 0.47, 0.50), drip * steep * 0.85);
+  // bancos: grieta principal cada ~9 m y otra fina cada ~3, casi horizontales
+  float wob = 0.9 * vn(vec2(w * 0.022, 3.0)) + 0.20 * vn(vec2(w * 0.15, 8.0)) + 0.025 * vn(vec2(w * 0.8, 2.0)), s1 = wp.y * 0.085 + wob, s2 = wp.y * 0.31 + 2.6 * vn(vec2(w * 0.022, 11.0)) + 0.16 * vn(vec2(w * 0.30, 21.0)), f1 = fract(s1), f2 = fract(s2);
+  float g1 = (0.35 + 0.65 * h21(vec2(floor(s1), 4.0))) * smoothstep(0.30, 0.62, vn(vec2(w * 0.045, floor(s1) * 7.3))), g2 = smoothstep(0.40, 0.72, vn(vec2(w * 0.08, floor(s2) * 5.1 + 40.0))) * smoothstep(420.0, 120.0, D);
+  float k1 = max(smoothstep(0.045, 0.0, f1), 0.45 * smoothstep(0.30, 0.0, f1)) * g1, k2 = max(smoothstep(0.10, 0.0, f2), 0.4 * smoothstep(0.45, 0.0, f2)) * g2; c *= 1.0 + steep * (0.10 * smoothstep(0.55, 1.0, f1) * g1 + 0.06 * (h21(vec2(floor(s1), 9.0)) - 0.5) * 2.0);
+  float flut = smoothstep(0.62, 0.80, vn(vec2(w * 0.115, wp.y * 0.006) + 23.0)) * steep; c *= 1.0 - 0.34 * flut; hueco = max(hueco, 0.55 * flut * vn(vec2(w * 0.2, wp.y * 0.05) + 3.0)); // canales verticales
+  float crk = max(k1, 0.55 * k2) * steep; c *= 1.0 - 0.50 * crk; r.ao *= 1.0 - 0.40 * crk; r.g.y -= 0.5 * crk;
+  float nearK = 1.0 - smoothstep(16.0, 55.0, D);
+  if (nearK > 0.0) for (int j = 0; j < 2; j++) { vec2 q = vec2(w, abs(N.y) > 0.75 ? (abs(N.x) > abs(N.z) ? wp.x : wp.z) : wp.y) * (j == 0 ? 2.3 : 6.1) + float(j) * 37.0, i = floor(q), f = fract(q) - 0.5, o = (vec2(h21(i + 3.7), h21(i + 9.1)) - 0.5) * 0.42; float a = h21(i), d = length(f - o) / (0.20 + 0.20 * a), pb = smoothstep(1.0, 0.70, d) * step(0.42, a), h = h21(i + 5.5);
+    c = mix(c, c * mix(vec3(0.60, 0.61, 0.66), vec3(1.40, 1.30, 1.16), h) * (h > 0.86 ? vec3(1.08, 0.80, 0.68) : vec3(1.0)), pb * 0.62 * nearK); r.g += vec3(0.0, 1.0, 0.0) * (f.y - o.y) * pb * nearK * 0.5; r.ao *= 1.0 - 0.22 * nearK * smoothstep(1.35, 1.0, d) * smoothstep(0.8, 1.0, d) * step(0.42, a); }
+  // matorral en repisas, surcos y cabezas
+  float tuft = vn(wp.xz * 0.55 + wp.y * 0.4) * 0.55 + n2 * 0.45, veg = max(smoothstep(0.50, 0.74, N.y + (tuft - 0.5) * 0.55), smoothstep(0.42, 0.75, hueco + (tuft - 0.5) * 0.9)) ;
+  c = mix(c, mix(vec3(0.030, 0.040, 0.014), vec3(0.092, 0.098, 0.036), tuft), veg * 0.93); r.ao *= 1.0 - 0.35 * veg; r.r = mix(r.r, 0.95, 0.5); r.g *= 1.0 - 0.5 * veg; r.c = c;
+}
+// El dibujo corre por x o por z segun a donde mire la cara. Donde se cruzan, las dos y fundidas: con un corte seco salia una raya
+// vertical en cada aguja y manchas recortadas en el techo del tunel.
+void conglo_(inout Lay r, vec3 wp, vec3 N, float D, float n2, float n3, float hueco){
+  float k = smoothstep(-BANDA, BANDA, abs(N.x) - abs(N.z)); Lay q = r;
+  if (k < 1.0) congloW_(r, wp, N, D, n2, n3, hueco, wp.x);
+  if (k > 0.0) { congloW_(q, wp, N, D, n2, n3, hueco, wp.z); if (k < 1.0) { r.c = mix(r.c, q.c, k); r.g = mix(r.g, q.g, k); r.ao = mix(r.ao, q.ao, k); r.r = mix(r.r, q.r, k); } else r = q; }
+}
+// Suelo de bosque: tierra gris con guijarro cerca de la carretera, hojarasca parda y musgo; de lejos, copas de encina.
+void bosque_(inout Lay o, vec2 p, float camino, float D, float n1, float n2, float n3, float n4){
+  float lum = clamp(dot(o.c, vec3(0.34, 0.48, 0.18)) / 0.22, 0.45, 1.7); vec3 tierra = mix(vec3(0.215, 0.182, 0.145), vec3(0.275, 0.232, 0.185), n3), hoja = mix(vec3(0.098, 0.074, 0.044), vec3(0.150, 0.110, 0.062), n1 * 0.6 + n2 * 0.4), verde = mix(vec3(0.048, 0.060, 0.020), vec3(0.092, 0.104, 0.034), n2);
+  vec3 c = mix(hoja, verde, smoothstep(0.38, 0.66, vn(p * 0.23 + 4.0) * 0.55 + n1 * 0.25 + n3 * 0.25)); c = mix(c, tierra, smoothstep(0.35, 0.75, camino + (n2 - 0.5) * 0.5)); o.c = c * lum;
+}
+#endif
 `;
 
 const VERT_PARS = /* glsl */`
@@ -74,7 +114,7 @@ vWP = (modelMatrix * wp4_).xyz; vWN = normalize(mat3(modelMatrix) * wn_);
 /** surface: GLSL que rellena C_, R_, AO_, M_, N_ (normal en mundo) y E_ (emision). */
 function build(shared, name, { pars = '', vpars = '', vert = '', surface, side, extra = {} }) {
   const m = new THREE.MeshStandardMaterial({ side: side ?? THREE.FrontSide, ...extra }); m.name = 'terrain.' + name;
-  m.defines = { ...m.defines, LAMPS: shared.uLamp.value.length };
+  m.defines = { ...m.defines, LAMPS: shared.uLamp.value.length }; if (DEF.roca === 'conglomerado') { m.defines.CONGLO = 1; m.defines.BANDA = MOVIL ? '0.07' : '0.15'; }
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, shared);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS + vpars).replace('#include <begin_vertex>', VERT + vert);
@@ -159,12 +199,22 @@ const GROUND = /* glsl */`
     if (wg > 0.02) { Lay g = layXZ(2.0, p, gx, gy, k + 5.0);
       if (D > 14.0) { float q = smoothstep(14.0, 55.0, D); Lay g2 = layXZ(2.0, p * 0.23, gx * 0.23, gy * 0.23, n3 * 7.0); g.c = mix(g.c, mix(g2.c, vec3(0.29, 0.22, 0.12), 0.35), q * 0.8); g.g = mix(g.g, g2.g, q * 0.7); g.ao = mix(g.ao, 0.85, q); }
       g.c *= mix(vec3(0.80, 0.74, 0.66), vec3(1.06, 0.88, 0.80), n3 * 0.6 + n4 * 0.4); if (has) put(l, g, wg); else l = g; }
+#if defined(CONGLO) && !defined(ROCKS)
+    bosque_(l, p, side_, D, n1, n2, n3, n4);
+#endif
     if (first) o = l; else put(o, l, rel); first = false;
   }
   if (wr > 0.01 && Mt < 0.99) {
     Lay r = layTri(4.0, wp, g3x, g3y, N, 1.0, k * 0.35), R = layTri(4.0, wp + 13.0, g3x, g3y, N, 0.137, vn(wp.xz * 0.02 + wp.y * 0.017) * 5.0);
     float fr = smoothstep(50.0, 210.0, D); r.c = mix(r.c, vec3(0.40, 0.285, 0.19), fr * 0.85); r.h = mix(r.h, 0.5, fr); r.ao = mix(r.ao, 0.85, fr);
     r.c = mix(r.c, r.c * R.c / vec3(0.38, 0.27, 0.18), 0.50); r.g = r.g * 0.9 * (1.0 - fr) + R.g * (0.62 - 0.12 * fr); r.ao *= mix(1.0, R.ao, 0.6); r.h = mix(r.h, R.h, 0.3);
+#ifdef CONGLO
+#ifdef ROCKS
+    conglo_(r, wp, N, D, n2, n3, vHueco);
+#else
+    conglo_(r, wp, N, D, n2, n3, 0.0);
+#endif
+#endif
     if (first) o = r; else put(o, r, wr);
   }
   // --- variacion macro y repeticion rota a distancia
@@ -173,6 +223,9 @@ const GROUND = /* glsl */`
   { // matorral mediterraneo visto de lejos: da escala a las laderas
     float far_ = smoothstep(30.0, 90.0, D) * (1.0 - beach) * (1.0 - side_) * smoothstep(0.55, 0.78, N.y) * smoothstep(1.2, 3.5, wp.y);
     if (far_ > 0.01 && Mt < 0.99) { float dn = smoothstep(0.30, 0.75, vn(p * 0.021 + 60.0) * 0.6 + n3 * 0.4 + 0.12 * grass), b1 = vn(p * 0.62 + 3.0) * 0.44 + vn(p * 1.55) * 0.30 + vn(p * 3.7) * 0.14 + vn(p * 0.13 + 8.0) * 0.22; scr = smoothstep(0.69 - 0.22 * dn, 0.79 - 0.18 * dn, b1) * far_;
+#ifdef CONGLO
+      scr = smoothstep(0.50 - 0.20 * dn, 0.62 - 0.18 * dn, b1) * far_; // bosque casi cerrado
+#endif
       o.c = mix(o.c, mix(vec3(0.050, 0.055, 0.020), vec3(0.095, 0.088, 0.034), n2) * (0.7 + 0.6 * n1), scr * 0.92); o.r = mix(o.r, 0.95, scr); o.ao *= 1.0 - 0.35 * scr; }
     o.c = mix(o.c, o.c * vec3(0.80, 0.80, 0.70), (1.0 - beach) * (1.0 - wr) * smoothstep(20.0, 120.0, D) * 0.8);
   }
@@ -209,11 +262,20 @@ Lay sierra_(vec3 wp, vec3 g3x, vec3 g3y, vec3 N, vec4 rel, float n2, float n3, f
   if (cliff > 0.05 && fp < 1.4) { Lay r1 = layTri(4.0, wp, g3x, g3y, N, 0.52, m2 * 4.0); float q = 0.55 * smoothstep(1.4, 0.4, fp); R.c = mix(R.c, r1.c * 1.05, q); R.g += r1.g * q; R.ao *= mix(1.0, r1.ao, q); }
   float bd = (vn(vec2(st * 0.27, dot(p, vec2(0.011, 0.007)))) - 0.5) * smoothstep(3.0, 1.0, fp) + (vn(vec2(st * 0.75, dot(p, vec2(0.02, -0.013)))) - 0.5) * smoothstep(1.1, 0.4, fp);
   vec3 rk = mix(vec3(0.335, 0.232, 0.150), vec3(0.42, 0.325, 0.228), hard) * (0.80 + 0.40 * m1) * (1.0 + 0.42 * bd * cliff); rk *= mix(vec3(1.0), R.c / vec3(0.40, 0.285, 0.19), 0.75);
+#ifdef CONGLO
+  { Lay q = R; q.c = vec3(0.275); conglo_(q, wp, vec3(N.x, 0.2, N.z), D, n2, n3, 0.0); rk = q.c * (0.82 + 0.36 * hard) * mix(vec3(1.0), R.c / vec3(0.40, 0.285, 0.19), 0.35); }
+#endif
   // derrubios y suelo
   vec3 so = mix(vec3(0.300, 0.215, 0.120), vec3(0.355, 0.270, 0.170), smoothstep(0.95, 0.80, N.y)) * (0.85 + 0.30 * m2); so = mix(so, vec3(0.30, 0.235, 0.115), 0.5 * smoothstep(0.4, 0.8, m1));
+#ifdef CONGLO
+  so = mix(vec3(0.115, 0.098, 0.060), vec3(0.190, 0.160, 0.115), m2);
+#endif
   Lay o = Lay(mix(so, rk, cliff), 0.5, R.g * cliff * 1.15, 0.92, mix(1.0, R.ao, 0.8 * cliff));
   // matorral: denso en vaguadas, margas y rellanos; ralo en la roca y en las aristas
   float dn = 0.70 + 0.46 * smoothstep(0.05, 0.55, flow) + 0.9 * (0.5 - cav) + 0.80 * (m1 - 0.5) + 0.50 * (m2 - 0.5) - 0.46 * cliff - 0.10 * hard - 0.20 * smoothstep(160.0, 420.0, wp.y);
+#ifdef CONGLO
+  dn = dn * 0.6 + 0.62 * (1.0 - cliff);
+#endif
   float th = 0.80 - 0.62 * sat(dn), b = bush_(p, fp), w = 0.055 + 0.02 * fp, scr = smoothstep(th - w, th + w, b), lit = bush_(p + vec2(1.9, 2.2), fp), sh = smoothstep(th - w, th + w, lit) * (1.0 - scr) * smoothstep(2.5, 1.0, fp);
   vec3 gc = mix(vec3(0.050, 0.056, 0.022), vec3(0.112, 0.106, 0.042), sat(0.45 + (b - lit) * 2.6 + (m2 - 0.5) * 0.7)); gc = mix(gc, vec3(0.040, 0.052, 0.022), 0.6 * flow);
   o.c *= 1.0 - 0.42 * sh; o.c = mix(o.c, gc, scr * 0.93); o.g *= 1.0 - scr; o.r = mix(o.r, 0.97, scr);
@@ -337,7 +399,7 @@ export function createMaterials(tex, { lamps, tunnelBox, crosswalks, decals, sta
     extra: { polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 2 },
   });
   { const { n, rows } = tex.relief, dx = (2 * RELIEF.half) / n; Object.assign(ground.defines, { RELIEF: 1, REL: `vec4(${RELIEF.half}.0, ${1 / (n * dx)}, ${1 / (rows * dx)}, 0.0)`, RELO: `vec2(${0.5 / n}, ${0.5 / rows})` }); }
-  const rocks = build(shared, 'rocks', { pars: '#define ROCKS\n', surface: GROUND });
+  const rocks = build(shared, 'rocks', { pars: '#define ROCKS\nvarying float vHueco;\n', vpars: 'attribute float aHueco; varying float vHueco;\n', vert: 'vHueco = aHueco;\n', surface: GROUND });
   const road = build(shared, 'road', { pars: ROAD_PARS, vpars: 'attribute vec4 aR; attribute vec4 aQ; varying vec4 vR; varying vec4 vQ;\n', vert: 'vR = aR; vQ = aQ;', surface: ROAD });
   Object.assign(road.defines, { CROSS: crosswalks.length, DECALS: decals.length });
   const bp = { pars: BUILT_PARS + 'float band_(float x, float w){ float a = fwidth(x); return smoothstep(w + a, w - a, abs(x)); }\n', vpars: 'attribute vec2 aUv; attribute vec4 aL; attribute vec3 aTint; varying vec2 vUV2; varying vec4 vL; varying vec3 vTint;\n', vert: 'vUV2 = aUv; vL = aL; vTint = aTint;', surface: BUILT };

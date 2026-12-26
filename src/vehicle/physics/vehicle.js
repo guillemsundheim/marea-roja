@@ -3,12 +3,15 @@
 import * as track from '../../core/track.js';
 import { GROUPS } from '../../core/groups.js';
 import { clamp, lerp, smoothstep } from '../../core/noise.js';
+import { JOC } from '../../core/mapas/joc.js';
 import { makeTuning, hullPoints, powerCurve } from './tuning.js';
 import { DamageModel } from '../damage/damage.js';
 
 const G = 9.81, ALPHA_PEAK = 0.115, WEAK = 0.25; // WEAK: vida por debajo de la cual un rival cojea y se le puede rematar
 const _t = { x: 0, y: 0, z: 0 }, _q = { x: 0, y: 0, z: 0, w: 1 }, _f = { x: 0, y: 0, z: 0 }, _tq = { x: 0, y: 0, z: 0 };
 const _proj = {};
+const gapS = (a, b) => { const d = track.wrapS(a - b); return d > track.LENGTH / 2 ? d - track.LENGTH : d; };
+const FALLS = JOC.caida < Infinity, HOP = 20, CUT = 260, LEDGE = 4.5, JAM = 5; // HOP: salto de la proyeccion que delata otro tramo; CUT: atajo mas largo que vale; LEDGE: repisa de la que no se sale; JAM: s apretando sin moverse
 let ray = null;
 
 /** Curva de adherencia lateral: sube suave hasta el pico y cae a `tail` derrapando. */
@@ -39,6 +42,8 @@ export class Vehicle {
     this.steerIn = 0; this.betaF = 0; this.steerAngle = 0; this.shiftT = 0; this.stun = 0; this.tumble = 0; this.frozen = false; this.ghost = false; this.ghostT = 0;
     this.driftOn = 0; this.drownT = 0; this.flipT = 0; this.splashT = 0; this.waterDepth = 0; this.contacts = 0; this.powerScale = 1; this.gripScale = 1; this.surfTick = 0; this.brakeLight = 0; this.dirt = 0;
     this.lastHitBy = null; this.lastHitT = -99; this.airPeakV = 0; this.removed = false;
+    this.safeS = null; this.safeY = 0; this.safeT = 0; this.hop = 0; this.hopS = 0; this.fallT = 0; this.ledgeT = 0; this.below = 0; // ultima calzada pisada y caida en curso
+    this.jamT = this.jamX = this.jamZ = this.jamX0 = this.jamZ0 = 0;
 
     const t = this.tune;
     this.wheels = [0, 1, 2, 3].map((i) => {
@@ -65,7 +70,7 @@ export class Vehicle {
       return col;
     });
     this.dmg = new DamageModel(ctx, this);
-    this.readState(); this.prevPos.copy(this.pos); this.prevRot.copy(this.rot); this.interpolate(1); this.placeWheels(0);
+    this.readState(); this.prevPos.copy(this.pos); this.prevRot.copy(this.rot); this.interpolate(1); this.placeWheels(0); this.mark();
   }
 
   /** Rival tocado: humea, pierde fuerza y encaja el doble. */
@@ -105,7 +110,7 @@ export class Vehicle {
     else if (!stalled) {
       if (brake > 0.05 && throttle < 0.05 && vz < 1.2) { reverse = brake; brake = 0; }
       else if (throttle > 0.05 && vz < -1.2) { brake = throttle; throttle = 0; }
-      else if (throttle < 0.05 && brake < 0.05 && planar < 0.5) brake = 0.6; // sujecion en parado
+      else if (throttle < 0.05 && brake < 0.05 && planar < (FALLS && Math.max(Math.abs(Z.y), Math.abs(X.y)) > 0.078 ? 1.5 : 0.5)) brake = 0.6; // sujecion en parado; en cuesta fuerte los pesados se escapaban
     }
     this.brakeLight = brake > 0.05 && !this.wrecked ? 1 : 0;
 
@@ -299,14 +304,14 @@ export class Vehicle {
     if (kind === 'prop' || kind === 'static' || kind === 'ramp') return 'paving';
     const s = track.surfaceAt(p.x, p.z);
     // bajo el puente surfaceAt responde por la calzada de arriba
-    if (s === 'asphalt' && this.pos.y < this.trackPos.y - 2.5) return p.y < 0 ? 'water' : 'wetSand';
+    if (s === 'asphalt' && this.pos.y < this.trackPos.y - 2.5) return !track.MAR ? 'dirt' : p.y < 0 ? 'water' : 'wetSand';
     return s;
   }
 
   water(h, m, force) {
     const { pos, velocity: v, ctx } = this;
     let depth = 0;
-    if (pos.y < 2.2 && pos.z > track.coastZ(pos.x) - 14) depth = (ctx.ocean?.heightAt?.(pos.x, pos.z) ?? 0) - pos.y;
+    if (track.MAR && pos.y < 2.2 && pos.z > track.coastZ(pos.x) - 14) depth = (ctx.ocean?.heightAt?.(pos.x, pos.z) ?? 0) - pos.y;
     this.waterDepth = depth = Math.max(0, depth); this.inWater = depth > 0.22;
     if (depth > 0.02) {
       const sp = this.speedAbs, k = Math.min(depth, 1.5);
@@ -329,7 +334,39 @@ export class Vehicle {
     if (this.wrecked) return;
     this.flipT = this.up.y < 0.4 && sp < 5 ? this.flipT + h : 0;
     if (this.flipT > 1.8 || this.drownT > 2.4) this.recover();
+    if (FALLS) { this.watchFall(h); if (this.isPlayer) this.watchJam(h); }
     if (this.ghostT > 0 && (this.ghostT -= h) <= 0) { if (this.overlapsCar()) this.ghostT = 0.25; else this.setGhost(false); }
+  }
+
+  /** Da por buena la calzada que pisa (o sobre la que lo acaban de poner). */
+  mark(tp = this.trackPos) { this.safeS = tp.s; this.safeY = tp.y; this.safeT = this.ctx.time.t; this.hop = 0; this.hopS = tp.s; this.fallT = this.ledgeT = this.below = 0; }
+  /** Caidas de los mapas de montana: el coche que acaba muy por debajo de la carretera, o en otro tramo sin haber ido por un
+   *  atajo, vuelve a donde se salio. Asi caerse nunca adelanta. */
+  watchFall(h) {
+    const tp = this.trackPos, ds = gapS(tp.s, this.hopS); this.hopS = tp.s; if (Math.abs(ds) > HOP) this.hop += ds;
+    const road = this.contacts > 1 && Math.abs(tp.lat) < tp.hw + 1 && tp.dist < tp.hw + 1 && Math.abs(this.pos.y - tp.y) < 1.5;
+    const cut = Math.abs(this.hop) > HOP && Math.abs(this.hop) < CUT && JOC.atajos.some((z) => track.inRange(this.safeS, track.ZONES[z]) && track.inRange(tp.s, track.ZONES[z])), same = cut || Math.abs(this.hop) <= HOP;
+    if (road && same) { this.mark(); return; }
+    this.below = Math.max(0, (cut ? Math.min(this.safeY, tp.y) : this.safeY) - this.pos.y);
+    this.fallT = this.below > JOC.caida || (road && !same) ? this.fallT + h : 0; this.ledgeT = this.below > LEDGE ? this.ledgeT + h : 0;
+    if (this.fallT > 0.3 || this.ledgeT > (this.isPlayer ? 4 : 2)) this.fell();
+  }
+  /** Varado de pie en un pretil, un escalon o un hueco del monte (sin vuelco ni caida que lo delate): tras apretar un rato sin moverse viene la grua,
+   *  como si la pidiera. Con un coche encima no cuenta (es una pelea), ni con el freno de mano (es quemar rueda). */
+  watchJam(h) {
+    const c = this.controls, x = this.pos.x - this.jamX, z = this.pos.z - this.jamZ;
+    if (x * x + z * z > 36) { // se olvida poco a poco (en un hueco de diez metros se va y viene sin salir) y de golpe si avanza, aunque sea despacio
+      const u = this.pos.x - this.jamX0, w = this.pos.z - this.jamZ0; this.jamT *= u * u + w * w > 90 ? 0 : 0.6; this.jamX0 = this.jamX; this.jamZ0 = this.jamZ; this.jamX = this.pos.x; this.jamZ = this.pos.z;
+    }
+    if (this.frozen || this.speedAbs > 3 || Math.max(c.throttle, c.brake) < 0.3 || c.handbrake > 0.3 || this.overlapsCar()) return;
+    if ((this.jamT += h) > JAM) { this.jamT = 0; this.ctx.events.emit('action:recover'); }
+  }
+  /** Despenado: avisa (by: quien lo echo) y lo devuelve a la calzada. */
+  fell() {
+    const { ctx } = this, by = this.lastHitBy && !this.lastHitBy.removed && this.lastHitT > this.safeT - 3 ? this.lastHitBy : null, from = this.safeS;
+    ctx.events.emit('car:fell', { car: this, by, position: this.pos.clone(), drop: this.below, s: from });
+    if (by?.isPlayer) this.applyDamage(0.15, null, null, by); // al rival despenado el viaje le sale caro
+    if (!this.wrecked) this.recover(track.wrapS(from - 8));
   }
 
   overlapsCar() {
@@ -362,11 +399,13 @@ export class Vehicle {
     const b = this.body, s = Math.sin(heading / 2), c = Math.cos(heading / 2), o = { x: 0, y: 0, z: 0 };
     b.setTranslation({ x, y, z }, true); b.setRotation({ x: 0, y: s, z: 0, w: c }, true); b.setLinvel(o, true); b.setAngvel(o, true);
     this.steerIn = this.betaF = 0; this.drownT = this.flipT = this.stun = this.tumble = this.airTime = this.airPeakV = 0; if (this.gear !== 1) this.gear = 1;
-    this.readState(); this.prevPos.copy(this.pos); this.prevRot.copy(this.rot); this.interpolate(1);
+    this.readState(); this.prevPos.copy(this.pos); this.prevRot.copy(this.rot); this.interpolate(1); this.mark();
   }
-  /** Devuelve el coche al centro del circuito, mirando en el sentido de la carrera. */
-  recover() {
-    const s = Number.isFinite(this.trackPos.s) ? this.trackPos.s : track.START_S, others = this.ctx.vehicles?.list ?? [];
+  /** Devuelve el coche al centro del circuito, mirando en el sentido de la carrera. En la montana, si esta en un tramo que no
+   *  es el suyo o por debajo de la carretera, a la ultima calzada que piso: la grua tampoco adelanta. */
+  recover(at) {
+    const tp = this.trackPos, lost = FALLS && this.safeS != null && (Math.abs(this.hop) > HOP || (tp.y - this.pos.y > 3 && gapS(tp.s, this.safeS) > 10));
+    const s = at ?? (lost ? this.safeS : Number.isFinite(tp.s) ? tp.s : track.START_S), others = this.ctx.vehicles?.list ?? [];
     let best = 0, bd = -1, bs = s;
     for (const ds of [0, 7, -7]) for (const l of [0, 3, -3]) {
       const p = track.sample(s + ds, l); let d = 99;

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { FullPass } from './pass.js';
 import { shadowGLSL } from './shadows.js';
+import { LOOK, v3 } from './atmosphere.js';
 
 const HF = THREE.HalfFloatType, LIN = THREE.LinearFilter, NEAR = THREE.NearestFilter;
 const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: HF, depthBuffer: false, minFilter: LIN, magFilter: LIN, ...o });
@@ -140,13 +141,13 @@ export class Post {
       uniform highp sampler2D tDepth; uniform mat4 uCam; uniform vec3 uCamPos; uniform float uFrame;
       void main(){ float z = min(linZ(texelFetch(tDepth, ivec2(vUv*vec2(textureSize(tDepth,0))), 0).r), 190.0);
         vec3 v = vec3((vUv*2.0-1.0)*uProj.xy, -1.0), d = mat3(uCam)*v; float j = ign(gl_FragCoord.xy + 5.588238*mod(uFrame,64.0)), s = 0.0, pr = 0.0;
-        for (int i=0;i<VSTEPS;i++){ float f = (float(i)+j)/float(VSTEPS), t = z*f*f + 0.2*f; vec3 p = uCamPos + d*t; float den = exp(-max(p.y,0.0)/26.0); s += (t-pr) * den * mrSunShadow(p, vec3(0.0), j); pr = t; }
+        for (int i=0;i<VSTEPS;i++){ float f = (float(i)+j)/float(VSTEPS), t = z*f*f + 0.2*f; vec3 p = uCamPos + d*t; float den = exp(-max(p.y - ${LOOK.haces.base.toFixed(1)},0.0)/${LOOK.haces.h.toFixed(1)}); s += (t-pr) * den * mrSunShadow(p, vec3(0.0), j); pr = t; }
         o = s * length(v); }`,
     { tDepth: this.A.depthTexture, uProj: this.proj, tSunShadow: { value: null }, uSunMats: s.sunMats, uSunCasc: s.sunCasc, uCam: M4(), uCamPos: s.cameraPos, uFrame: common.uFrame }, { defines: { VSTEPS: Math.max(1, q.volSteps) }, name: 'haces' });
     p.volBlur = new FullPass(/* glsl */`in vec2 vUv; out float o; uniform sampler2D tV; void main(){ vec2 px = 1.0/vec2(textureSize(tV,0)); float s = 0.0; for (int y=-1;y<=2;y++) for (int x=-1;x<=2;x++) s += texture(tV, vUv+(vec2(x,y)-0.5)*px).r; o = s/16.0; }`, { tV: this.vol.texture }, { name: 'haces blur' });
     p.volAdd = new FullPass(/* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D tV; uniform vec4 uProj; uniform vec3 uSunVS, uSunC; uniform float uK;
       void main(){ float mu = dot(normalize(vec3((vUv*2.0-1.0)*uProj.xy, -1.0)), uSunVS); float g = 0.72; float ph = (1.0-g*g)/(12.566*pow(1.0+g*g-2.0*g*mu, 1.5)) + 0.002;
-        o = vec4(uSunC * (1.0-exp(-texture(tV, vUv).r*0.0028)) * ph * uK, 0.0); }`, { tV: this.vol2.texture, uProj: this.proj, uSunVS: sunVS, uSunC: s.sunColor, uK: 2.2 }, { blending: THREE.AdditiveBlending, name: 'haces sumar' });
+        o = vec4(uSunC * (1.0-exp(-texture(tV, vUv).r*0.0028)) * ph * uK, 0.0); }`, { tV: this.vol2.texture, uProj: this.proj, uSunVS: sunVS, uSunC: s.sunColor, uK: LOOK.haces.k }, { blending: THREE.AdditiveBlending, name: 'haces sumar' });
 
     // TAA con reescalado: muestras a resolucion de dibujo, historia a resolucion de salida
     p.taa = new FullPass(LUM + /* glsl */`in vec2 vUv; out vec4 o; uniform sampler2D tC, tH, tV; uniform highp sampler2D tDepth; uniform vec2 uR, uO, uJ; uniform float uReset, uGamma;
@@ -374,7 +375,7 @@ void main(){
   c *= uExposure * texelFetch(tE, ivec2(0), 0).r;
   float vig = 1.0 - smoothstep(0.25, 1.25, r2)*0.42 - uSpeed*uSpeed*smoothstep(0.2,1.0,r2)*0.12; c *= vig;
   c += uFlash*uFlash*(uFlash*vec3(1.35,1.05,0.7) + bl*0.7); // fogonazo: solo a fuerza 1 se acerca al blanco
-  c *= vec3(0.955, 1.0, 1.085); // balance de blancos: la luz ya es calida, no hace falta un filtro
+  c *= ${v3(LOOK.blancos)}; // balance de blancos: la luz ya es calida, no hace falta un filtro
   c = max(vec3(0.0), mix(vec3(lum(c)), c, 1.10));
   c = agx(c);
   // --- gradacion en espacio AgX: contraste, sombras azul petroleo, luces ambar

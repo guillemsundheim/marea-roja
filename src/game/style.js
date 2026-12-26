@@ -103,13 +103,26 @@ export function createStyle(ctx, game) {
     if (propCount % 12 === 0) say(phrase('prop'), tr('aviso.cosasRotas', { n: propCount }), 'info');
   });
 
+  // Montana: echar a un rival al vacio paga lo mismo que echarlo al mar; si el que cae eres tu, pagas la grua y el vuelo no cuenta
+  events.on('car:fell', ({ car, by }) => {
+    if (!live()) return;
+    if (car.isPlayer) {
+      air = airKills = drift = 0; const cost = Math.min(game.credits, RULES.recoverCost); game.addCredits(-cost, 'grúa');
+      say(phrase('caida'), cost ? tr('aviso.gruaSub', { coste: num(cost) }) : tr('aviso.gruaGratis'), 'bad'); return;
+    }
+    if (!by?.isPlayer && now - (hitAt.get(car) ?? -99) > 6) return;
+    const got = chain(RULES.seaBonus, tr('golpe.abismo'), 3); game.addCredits(got, 'abismo'); game.addTime(12, 'abismo'); game.stats.crashCredits += got;
+    say(phrase('abismo'), `${tr('aviso.despenado', { piloto: car.name })}  +${num(got)}`, 'big'); game.slowmo(0.4, 0.9);
+  });
+
   /** Por frame: vuelo, derrape, empujones al mar y caducidad del combo. */
   function update(dt) {
     now += dt; const v = ctx.vehicles?.player; if (!v || !live()) return;
     if (combo.timer > 0 && (combo.timer -= dt) <= 0) bank();
-    // vuelo
+    // vuelo; si acaba muy por debajo de la carretera no se cobra hasta volver a pisarla: por despeñarse no se paga
+    const sunk = v.below > 4;
     if (v.airTime > 0.05) air = Math.max(air, v.airTime);
-    else if (air > 0) {
+    else if (air > 0 && !sunk) {
       if (air > 0.95 && !v.inWater && Math.abs(v.speed ?? 0) > 4) {
         const tier = air > 2.6 ? 3 : air > 1.6 ? 2 : 1, got = chain([0, 200, 600, 1500][tier], tr('golpe.vuelo'), tier);
         game.addCredits(got, 'vuelo'); game.addTime(tier * 2, 'vuelo'); game.stats.styleCredits += got; game.stats.bestAir = Math.max(game.stats.bestAir, air);
@@ -118,7 +131,7 @@ export function createStyle(ctx, game) {
       }
       air = 0; airKills = 0;
     }
-    if (air > 2 && airJudged < 1) { airJudged = 1; game.slowmo(0.4, 0.9); }
+    if (air > 2 && airJudged < 1 && !sunk) { airJudged = 1; game.slowmo(0.4, 0.9); }
     if (air === 0) airJudged = 0;
     // derrape largo (metros recorridos de lado)
     const sp = Math.abs(v.speed ?? 0), sliding = grounded(v) && sp > 9 && slipOf(v) > 0.25;

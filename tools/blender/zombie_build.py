@@ -9,7 +9,7 @@ import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy
 from zombie_sdf import *
-import zombie_tipos as T
+import zombie_tipos as T, zombie_montserrat as TM
 
 ARG = sys.argv[sys.argv.index('--') + 1:]
 BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'accA', 'accB', 'jaw']
@@ -209,13 +209,16 @@ def build(z, out, N):
     Tt, Bb = cot_frame(P[vi], U, I0); Tt, Bb = Tt[t], Bb[t]; Tt = Tt - nn * (Tt * nn).sum(1, keepdims=True); Bb = Bb - nn * (Bb * nn).sum(1, keepdims=True); sc = 1 / np.sqrt(np.maximum(np.maximum((Tt * Tt).sum(1), (Bb * Bb).sum(1)), 1e-12)); Tt *= sc[:, None]; Bb *= sc[:, None]
     Mx = np.stack([Tt, Bb, nn], 2).astype(np.float64); Mx += np.eye(3) * 1e-6; ts = np.linalg.solve(Mx, gn[..., None].astype(np.float64))[..., 0]; ts[~np.isfinite(ts).all(1)] = (0, 0, 1); ts[:, 2] = np.maximum(ts[:, 2], .15); ts /= np.maximum(np.linalg.norm(ts, axis=1, keepdims=True), 1e-9)
     def save(name, val, q):
-        im = np.zeros((N, N, 3), F); im[msk] = val; im = dilate(im, msk, 12); e = im.sum(-1) == 0; im[e] = val.mean(0); b = bpy.data.images.new(name, N, N); b.colorspace_settings.name = 'Non-Color'; b.pixels.foreach_set(np.concatenate([im[::-1], np.ones((N, N, 1), F)], 2).astype(F).ravel())
+        im = np.zeros((N, N, 3), F); im[msk] = val; im = dilate(im, msk, 12); e = im.sum(-1) == 0; im[e] = val.mean(0); n_, q = z.salida[name] if z.salida else (N, q); k = N // n_
+        if k > 1: im = im[:n_ * k, :n_ * k].reshape(n_, k, n_, k, 3).mean((1, 3))
+        b = bpy.data.images.new(name, n_, n_); b.colorspace_settings.name = 'Non-Color'; b.pixels.foreach_set(np.concatenate([im[::-1], np.ones((n_, n_, 1), F)], 2).astype(F).ravel())
         b.file_format = 'WEBP'; b.filepath_raw = os.path.join(out, f'{z.name}_{name}.webp'); s = bpy.context.scene.render.image_settings; b.save(filepath=b.filepath_raw, quality=q); log(name, os.path.getsize(b.filepath_raw) // 1024, 'KB')
     save('color', col, 88); save('normal', ts.astype(F) * .5 + .5, 93); save('mask', np.stack([rough, occ, K], 1), 84)
     # ---- LODs: sin textura, con el color horneado promediado en los vertices
     lod = [(vi, U, I0, P, Nv, W, M, part, None)]; sel = np.random.RandomState(1).permutation(len(t))[:70000]; kc = KDTree(len(sel)); [kc.insert(v, k) for k, v in enumerate(p3[sel].tolist())]; kc.balance(); lin = np.concatenate([col[sel] ** 2.2 * occ[sel][:, None] ** .5, rough[sel][:, None], K[sel][:, None]], 1)
     kd = KDTree(len(P)); [kd.insert(v, k) for k, v in enumerate(P.tolist())]; kd.balance()
-    for hv, off, tgts in ((.015, .002, (1400, 300, 260)), (.030, .008, (270, 80, 60))):
+    T1, T2 = z.lods or ((1400, 300, 260), (270, 80, 60))
+    for hv, off, tgts in ((.015, .002, T1), (.030, .008, T2)):
         pp, tt, nr, nn2, base = [], [], [], [], 0
         for i, m in enumerate(ms):
             p, q = memo('lod%d_%d' % (hv * 1000, i), lambda: mesh(m, hv, off)); o2 = to_mesh('l', p, q); tg = tgts[i] + (tgts[2] if len(ms) == 2 and i == 1 else 0); decimate(o2, tg, None); p2, t2, _ = arrays(o2); g, _ = m.grad(p2, .008, False)
@@ -240,7 +243,7 @@ def build(z, out, N):
 def geometry(z, ms):
     """Malla ligera unida y desplegada -> P, tri, uv, W, G, M, part, Nv."""
     from mathutils.kdtree import KDTree
-    parts = []; budget = dict(turista=(5600, 620, 500), flotador=(5200, 1500, 700), socorrista=(6000, 700), pamela=(6100, 800, 700), surfista=(7600, 700), heladero=(5400, 420, 1100))[z.name]
+    parts = []; budget = z.malla or dict(turista=(5600, 620, 500), flotador=(5200, 1500, 700), socorrista=(6000, 700), pamela=(6100, 800, 700), surfista=(7600, 700), heladero=(5400, 420, 1100)).get(z.name)
     for i, m in enumerate(ms):
         p, q = memo('malla%d' % i, lambda: mesh(m, .0045)); D, M, G = ordered(lambda x: m.ev(x), p); log('malla', i, len(p)); has = [bool(z.accA), bool(z.accB)]; acc = -1 if i == 0 else [k for k in (0, 1) if has[k]][i - 1]
         W = weights(z, p, G, acc)
@@ -284,7 +287,7 @@ def geometry(z, ms):
         sc_ = np.ones(len(tri), F)
         if i == 0:
             h = np.isin(lab // 10, (T.HEAD, 40, 41)); sc_[h] = 1.75; sc_[h & (lab // 10 == T.HEAD) & (lab % 10 == 0)] = 1.0; sc_[lab // 10 == 40] = .8; sc_[np.isin(lab // 10, (T.HANDL, T.HANDR))] = 1.12; sc_[np.isin(lab // 10, (T.LEGL, T.LEGR, T.LEGL + 20, T.LEGR + 20))] = .85
-        else: sc_[:] = dict(flotador=(.72, 1.0), pamela=(.72, .72), surfista=(1, .62), socorrista=(.75, 1)).get(z.name, (.9, .9))[acc]
+        else: sc_[:] = (z.uvs or dict(flotador=(.72, 1.0), pamela=(.72, .72), surfista=(1, .62), socorrista=(.75, 1)).get(z.name, (.9, .9)))[acc]
         parts.append(dict(ob=ob, lab=lab, sc=sc_, W=W[near], G=G[near], M=M[near], n=len(P), i=i)); log('pieza', i, len(tri), 'islas', len(np.unique(lab)))
     bpy.ops.object.select_all(action='DESELECT'); [p['ob'].select_set(True) for p in parts]; bpy.context.view_layer.objects.active = parts[0]['ob']
     for k, p in enumerate(parts): p['ob'].data.attributes.new('src', 'INT', 'POINT').data.foreach_set('value', np.arange(p['n'], dtype=np.int32) + k * 100000)
@@ -299,17 +302,40 @@ def geometry(z, ms):
     return P, tri, uv, W, G, M, part, Nv
 
 
-def pack(out, dst):
-    """Un .bin con todas las mallas y un .json con el indice."""
+def en_tira(tri, nv):
+    """Orden de triangulos en tira (cada uno pegado al anterior) y vertices por primer uso: los indices y los atributos comprimen a menos de la mitad."""
+    edge = {}; [edge.setdefault((min(a, b), max(a, b)), []).append(k) for k, t in enumerate(tri.tolist()) for a, b in ((t[0], t[1]), (t[1], t[2]), (t[2], t[0]))]
+    near = [set() for _ in tri]; [near[a].add(b) for l in edge.values() for a in l for b in l if a != b]; done = np.zeros(len(tri), bool); order, stack = [], []
+    for s in range(len(tri)):
+        if done[s]: continue
+        k = s
+        while k is not None:
+            done[k] = True; order.append(k); stack.append(k); k = None
+            while stack and k is None: c = [j for j in near[stack[-1]] if not done[j]]; k = min(c, key=lambda j: sum(not done[q] for q in near[j])) if c else (stack.pop(), None)[1]
+    new, out, seen = np.full(nv, -1), [], []
+    for t in tri[order].tolist():
+        r = max(range(3), key=lambda r: (new[t[(r + 2) % 3]] < 0, new[t[(r + 1) % 3]] < 0, -abs(new[t[r]]))); t = t[r:] + t[:r] # el vertice nuevo, al final
+        for v in t:
+            if new[v] < 0: new[v] = len(seen); seen.append(v)
+        out.append([new[v] for v in t])
+    return np.array(out, np.uint16), np.array(seen)
+
+
+def pack(out, dst, types=T.TYPES, apretar=False):
+    """Un .bin con todas las mallas y un .json con el indice. apretar: redondeo de medio milimetro y orden en tira, para que ocupe menos comprimido."""
     blob = bytearray(); js = dict(bones=BONES, types=[])
-    for t in T.TYPES:
+    for t in types:
         f = os.path.join(out, t.__name__ + '.npz')
         if not os.path.exists(f): continue
         d = np.load(f); m = json.loads(str(d['meta'])); m['lods'] = []
         for i in range(3):
-            L = dict(verts=len(d[f'p{i}']), tris=len(d[f'i{i}']))
+            L = dict(verts=len(d[f'p{i}']), tris=len(d[f'i{i}'])); tira, vs = en_tira(d[f'i{i}'].astype(int), L['verts']) if apretar else (None, None); L['verts'] = len(vs) if apretar else L['verts']
             for k in ('pnujwei' if i == 0 else 'pnjweick'):
                 a = d[f'{k}{i}']
+                if apretar: a = tira if k == 'i' else a[vs]
+                if apretar and k == 'p': a = (np.round(a * 1024) / 1024).astype(np.float32)
+                if apretar and k == 'n': a = np.clip(np.round(a / 4.) * 4, -127, 127).astype(np.int8)
+                if apretar and k == 'u': a = (np.minimum(a.astype(int) + 4, 65535) // 8 * 8).astype(np.uint16) # un octavo de texel
                 while len(blob) % 4: blob.append(0)
                 L[k] = len(blob); blob += a.tobytes()
             m['lods'].append(L)
@@ -319,7 +345,8 @@ def pack(out, dst):
 
 if __name__ == '__main__':
     if ARG[0] != 'pack':
-        np.random.seed(0); z = next(t for t in T.TYPES if t.__name__ == ARG[0])(); log('modelo', ARG[0])
+        np.random.seed(0); z = next(t for t in T.TYPES + TM.MONTANA if t.__name__ == ARG[0])(); log('modelo', ARG[0])
         if ARG[1] == 'preview': os.makedirs(ARG[2], exist_ok=True); preview(z, ARG[2])
         else: os.makedirs(ARG[2], exist_ok=True); build(z, ARG[2], int(ARG[3]) if len(ARG) > 3 else 1024)
+    elif len(ARG) > 3 and ARG[3] == 'montserrat': pack(ARG[1], ARG[2], TM.MONTANA, True)
     else: pack(ARG[1], ARG[2])

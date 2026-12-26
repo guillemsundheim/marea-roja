@@ -1,9 +1,10 @@
 // Consultas de suelo para FX: altura real por rayo contra los colliders fijos, con respaldo analitico.
 import { GROUPS } from '../core/groups.js';
+import { POLVO_MAPA } from '../core/mapas/look.js';
 
 export const SURF_COLOR = { // albedo del polvo que levanta cada superficie
   asphalt: [0.46, 0.42, 0.37], curb: [0.5, 0.46, 0.42], paving: [0.58, 0.5, 0.41], sand: [0.70, 0.53, 0.35], wetSand: [0.42, 0.31, 0.21],
-  water: [0.75, 0.82, 0.85], grass: [0.34, 0.29, 0.17], dirt: [0.50, 0.37, 0.25], rock: [0.52, 0.47, 0.41],
+  water: [0.75, 0.82, 0.85], grass: [0.34, 0.29, 0.17], dirt: [0.50, 0.37, 0.25], rock: [0.52, 0.47, 0.41], ...POLVO_MAPA,
 };
 
 export function createGround(ctx) {

@@ -7,7 +7,7 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quatern
 const _f = new THREE.Frustum(), _v = new THREE.Vector3(), _pm = new THREE.Matrix4();
 const ZERO = new Float32Array(16);
 
-/** Distancias por tipo: [cambio a LOD1, corte, corte de sombra]. */
+/** Distancias por tipo: [cambio a LOD1, corte, corte de sombra, cambio a LOD2 si el modelo lo tiene]. */
 export const RANGE = {
   default: [45, 260, 70],
   palm_a: [70, 1400, 170], palm_e: [70, 1400, 170], palm_b: [38, 1400, 150], palm_c: [42, 1400, 150], palm_d: [36, 700, 110], pine_a: [60, 1300, 150], pine_b: [60, 1300, 150], cypress: [60, 1100, 140],
@@ -25,10 +25,18 @@ export const RANGE = {
 for (const k of 'abcdef') RANGE['crowd_' + k] = [16, 330, 0];
 for (const k of ['p_win', 'p_door', 'p_glass', 'p_shop', 'p_entrance', 'p_arch', 'p_village', 'p_grille', 'p_vdoor', 'p_garage']) RANGE[k] = [58, 1500, 180];
 
+// monte de Montserrat: arboles sueltos cerca de la carretera y rodales (alzinar) en las laderas; el tercer nivel es una copa de 35 triangulos
+Object.assign(RANGE, {
+  alzina_a: [24, 900, 70, 150], alzina_b: [26, 900, 75, 150], alzinar: [44, 2600, 60, 190], pi_a: [34, 1300, 95, 190], pi_b: [30, 1200, 85, 170], xiprer: [34, 1300, 100, 160],
+  boix: [26, 210, 45], romani: [24, 140, 0], bruc: [24, 140, 0], tronc: [30, 200, 45], xebro: [70, 420, 60], xebro_i: [70, 420, 60], fita_bp: [35, 200, 40], retol_parc: [70, 420, 70],
+});
+for (const k of ['monestir', 'cova', 'pobles', 'cecilia', 'miquel']) RANGE['retol_' + k] = [70, 420, 60];
+
 /** Movil: modelo lejano mucho antes, lo menudo se corta pronto y solo da sombra lo que de verdad la echa de menos, dentro de la unica cascada. */
-const BIG = /^(p_|b_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress)/, CASTS = /^(palm_|pine|cypress|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
+const BIG = /^(p_|b_|mt_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress|alzina|pi_|xiprer)/, CASTS = /^(palm_|pine|cypress|mt_|alzina|pi_|xiprer|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
 const APART = /^palm_[bc]$/, LASTS = /^(arch_street|bouga_wall|agave_flor|geranium)/; // el modelo lejano de esas palmeras se nota mucho; lo otro son pocos y se les ve aparecer
-function lightRange(name, [lod, cut, shadow], radius) {
+function lightRange(name, [lod, cut, shadow, lod2], radius) {
+  if (lod2) return [lod * (name[0] === 'a' ? 0.55 : 0.35), name === 'alzinar' ? 800 : name[0] === 'a' ? 360 : 560, shadow && 26, lod2 * 0.84]; // monte: tres niveles; la copa de 47 triangulos se ve de papel a menos de 100 m
   return [lod > 1e8 ? lod : /^[pb]_/.test(name) ? 14 : lod * (APART.test(name) ? 0.45 : 0.22), BIG.test(name) ? Math.min(cut, 700) : TREE.test(name) ? 380 : LASTS.test(name) ? Math.min(cut * 0.65, 600) : radius < 1 ? Math.min(cut * 0.25, 70) : Math.min(cut * 0.4, 260), shadow && CASTS.test(name) ? 30 : 0];
 }
 
@@ -39,7 +47,7 @@ class Kind {
     for (const p of model[0]) { p.geometry.computeBoundingSphere(); const b = p.geometry.boundingSphere; this.radius = Math.max(this.radius, b.center.length() + b.radius); }
     if (MOVIL) this.range = lightRange(name, this.range, this.radius);
     this.make = (cap) => {
-      const near = model.length > 1 && this.range[0] < 1e8 ? model : [model[0]];
+      const near = model.length > 1 && this.range[0] < 1e8 ? model : [model[0]], doble = near.length > 2 && this.range[2] > 0; // monte: el arbol de cerca da en las cascadas lejanas la sombra de su modelo medio
       this.lods = near.map((parts, l) => {
         const matrix = new THREE.InstancedBufferAttribute(new Float32Array(cap * 16), 16).setUsage(THREE.DynamicDrawUsage), tint = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
         const lod = { matrix, tint, n: 0, nS: 0, nN: 0, sig: -1, blocks: [], near: [], mid: [], meshes: [], cap, tris: 0 };
@@ -48,10 +56,15 @@ class Kind {
           const m = new THREE.InstancedMesh(g, assets.materials[mat], 0); m.instanceMatrix = matrix; m.count = 1; m.frustumCulled = false; m.matrixAutoUpdate = false; m.name = `${name}@${l}`;
           m.castShadow = this.range[2] > 0 && mat !== 'W'; m.receiveShadow = true;
           // el pase de sombras solo dibuja los bloques cercanos: las instancias van ordenadas [cerca | con sombra | resto]
-          m.onBeforeShadow = (_, __, ___, sc) => { const w = sc.right; m.count = w < 22 ? lod.nN : (w > 70 && this.radius < 1.6) || (w > 200 && this.radius < 4.5) ? 0 : lod.nS; }; // lo menudo no proyecta en las cascadas lejanas
+          m.onBeforeShadow = (_, __, ___, sc) => { const w = sc.right; m.count = w < 22 ? lod.nN : doble && l === 0 ? 0 : (w > 70 && this.radius < 1.6) || (w > 200 && this.radius < 4.5) ? 0 : lod.nS; }; // lo menudo no proyecta en las cascadas lejanas
           m.onAfterShadow = () => { m.count = lod.n; }; if (assets.depth[mat]) m.customDepthMaterial = assets.depth[mat];
           lod.tris += geometry.index.count / 3; lod.meshes.push(m); root.add(m);
         }
+        lod.ombra = doble && l === 0 ? near[1].filter((p) => p.mat !== 'W').map(({ geometry, mat }) => { // solo existe en el pase de sombras: a la vista cuenta cero
+          const g = geometry.clone(); for (const k in geometry.attributes) g.setAttribute(k, geometry.attributes[k]); g.setIndex(geometry.index); g.setAttribute('aTint', tint);
+          const m = new THREE.InstancedMesh(g, assets.materials[mat], 0); m.instanceMatrix = matrix; m.count = 0; m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = true; m.name = `${name}@ombra`;
+          m.onBeforeShadow = (_, __, ___, sc) => { m.count = sc.right < 22 ? 0 : lod.nS; }; m.onAfterShadow = () => { m.count = 0; }; if (assets.depth[mat]) m.customDepthMaterial = assets.depth[mat]; root.add(m); return m;
+        }) : [];
         return lod;
       });
     };
@@ -65,7 +78,7 @@ export class Field {
     const model = this.assets.models[name]; if (!model) { console.error('[props] modelo desconocido', name); return null; }
     this.kinds.set(name, (k = new Kind(name, model, this.assets, this.root))); return k;
   }
-  /** Añade una instancia. o: { ry, rx, rz, s | [sx,sy,sz], tint, a, cell, q }. Devuelve su asa. */
+  /** Añade una instancia. o: { ry, rx, rz, s | [sx,sy,sz], tint, a, cell, q, cae: [dy/dx, dy/dz] }. cae inclina la base con la ladera sin tumbar nada. Devuelve su asa. */
   add(name, x, y, z, o = {}) {
     const k = this.kind(name); if (!k) return null;
     const key = o.cell ?? `${Math.floor(x / this.size)},${Math.floor(z / this.size)}`; let c = this.cells.get(key);
@@ -73,7 +86,7 @@ export class Field {
     let b = c.map.get(k); if (!b) { c.map.set(k, (b = { kind: k, m: [], t: [], n: 0, cell: c, id: 0 })); c.blocks.push(b); }
     if (o.q) _q.copy(o.q); else _q.setFromEuler(_e.set(o.rx ?? 0, o.ry ?? 0, o.rz ?? 0, 'YXZ'));
     const s = o.s ?? 1; if (Array.isArray(s)) _s.fromArray(s); else _s.setScalar(s);
-    _m.compose(_p.set(x, y, z), _q, _s); b.m.push(..._m.elements);
+    _m.compose(_p.set(x, y, z), _q, _s); if (o.cae) { const e = _m.elements; for (let i = 0; i < 12; i += 4) e[i + 1] += e[i] * o.cae[0] + e[i + 2] * o.cae[1]; } b.m.push(..._m.elements);
     if (o.tint) _c.set(o.tint); else _c.setRGB(1, 1, 1); b.t.push(_c.r, _c.g, _c.b, o.a ?? 1);
     const r = k.radius * Math.max(_s.x, _s.y, _s.z); c.min.min(_v.set(x - r, y - r * 0.5, z - r)); c.max.max(_v.set(x + r, y + r, z + r)); k.total++;
     return { block: b, i: b.n++ };
@@ -112,7 +125,7 @@ export class Field {
       }
       for (const b of c.blocks) {
         const k = b.kind, r = k.range; if (dist > r[1] || (near && dist > r[2])) continue;
-        const l = k.lods[dist > r[0] && k.lods.length > 1 ? 1 : 0]; const q = dist < 34 ? 0 : dist <= r[2] ? 1 : 2; (q === 0 ? l.near : q === 1 ? l.mid : l.blocks).push(b); l.hash = (l.hash + Math.imul(b.id * 3 + q + 1, 2654435761) + b.rev * 104729) | 0;
+        const n = k.lods.length, l = k.lods[dist <= r[0] || n < 2 ? 0 : n > 2 && dist > r[3] ? 2 : 1]; const q = dist < 34 ? 0 : dist <= r[2] ? 1 : 2; (q === 0 ? l.near : q === 1 ? l.mid : l.blocks).push(b); l.hash = (l.hash + Math.imul(b.id * 3 + q + 1, 2654435761) + b.rev * 104729) | 0;
       }
     }
     let draws = 0, tris = 0, inst = 0;
@@ -125,14 +138,14 @@ export class Field {
           for (const b of l.near) { M.set(b.m, o * 16); T.set(b.t, o * 4); o += b.n; }
           for (const d of k.dyn) {
             const x = d.m[12] - cp.x, y = d.m[13] - cp.y, z = d.m[14] - cp.z, q = Math.sqrt(x * x + y * y + z * z) * zoom; if (q > k.range[1] || o >= l.cap) continue;
-            if ((k.lods.length > 1 && q > k.range[0] ? 1 : 0) === li) { M.set(d.m, o * 16); T.set(d.t, o * 4); o++; }
+            if ((k.lods.length > 1 && q > k.range[0] ? (k.lods.length > 2 && q > k.range[3] ? 2 : 1) : 0) === li) { M.set(d.m, o * 16); T.set(d.t, o * 4); o++; }
           }
           l.nN = o;
           for (const b of l.mid) { M.set(b.m, o * 16); T.set(b.t, o * 4); o += b.n; } l.nS = o;
           for (const b of l.blocks) { M.set(b.m, o * 16); T.set(b.t, o * 4); o += b.n; }
           l.n = o;
           if (o) { l.matrix.clearUpdateRanges(); l.matrix.addUpdateRange(0, o * 16); l.matrix.needsUpdate = true; l.tint.clearUpdateRanges(); l.tint.addUpdateRange(0, o * 4); l.tint.needsUpdate = true; }
-          for (const m of l.meshes) { m.count = o; m.visible = o > 0; }
+          for (const m of l.meshes) { m.count = o; m.visible = o > 0; } for (const m of l.ombra) m.visible = o > 0;
         }
         if (l.n) { draws += l.meshes.length; tris += l.n * l.tris; inst += l.n; }
       }

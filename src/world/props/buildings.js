@@ -100,4 +100,32 @@ export class Buildings {
     this.solids.box(cx, y0 + (top - deep) / 2, cz, w / 2, (top + deep) / 2, d / 2, o.ry, 'static');
     const rad = Math.hypot(w, d) / 2; this.list.push({ x: cx, z: cz, r: rad, hx: w / 2, hz: d / 2, heading: o.ry, top: y0 + top }); return { top, y0, w, d, cx, cz, world };
   }
+  /** Edificio sobrio de planta libre (hosteleria, celdas): caras seguidas de izquierda a derecha, vistas de frente.
+   *  o: { x, z (centro de la primera cara), ry, y, cares: [[modulos, giro en grados hasta la siguiente], ...], floors, wall,
+   *  plafo(k, b, cara) -> panel o null (liso), faixes: [[cota, alto, vuelo, color]], teulada (solo con 4 caras a 90), alero, fons, llum, seed, xoc } */
+  sobri(o) {
+    const r = rng(o.seed), f = this.f, cell = 'sobri' + this.n++, wc = lin(o.wall), top = o.floors * H, y0 = o.y, st = TILE[L.stucco], deep = o.fons ?? 1.2, rad = Math.PI / 180, V = [], cares = [];
+    let a = o.ry, x = o.x - (Math.cos(a) * o.cares[0][0] * W) / 2, z = o.z + (Math.sin(a) * o.cares[0][0] * W) / 2;
+    for (const [n, gir] of o.cares) { const dx = Math.cos(a), dz = -Math.sin(a); cares.push({ n, a, x, z, dx, dz }); V.push([x, z]); x += dx * n * W; z += dz * n * W; a += gir * rad; }
+    const cx = V.reduce((q, p) => q + p[0], 0) / V.length, cz = V.reduce((q, p) => q + p[1], 0) / V.length, G = this.chunk(cx, cz);
+    cares.forEach((c, i) => {
+      const w = c.n * W; G.frame(c.x, y0, c.z, c.a); G.quad([0, -deep, 0], [w, -deep, 0], [w, 0, 0], [0, 0, 0], L.masonry, TILE[L.masonry], [0.94, 0.9, 0.84], { ao: [0.6, 0.6, 1, 1] });
+      const llis = (b, k, n) => G.quad([b * W, k * H, 0], [(b + n) * W, k * H, 0], [(b + n) * W, (k + 1) * H, 0], [b * W, (k + 1) * H, 0], L.stucco, st, wc);
+      for (let k = 0; k < o.floors; k++) { let b0 = -1; for (let b = 0; b <= c.n; b++) { // los modulos lisos seguidos son un solo pano
+        const kind = b < c.n ? o.plafo(k, b, i, c.n) : ''; if (kind === null) { if (b0 < 0) b0 = b; continue; } if (b0 >= 0) { llis(b0, k, b - b0); b0 = -1; } if (!kind) continue;
+        const t = (b + 0.5) * W; f.add(kind, c.x + c.dx * t, y0 + k * H, c.z + c.dz * t, { ry: c.a, tint: o.wall, a: (Math.floor(r() * 64) + (r() < (o.llum ?? 0.12) ? 0.75 : 0.25)) / 64, cell });
+      } }
+      G.frame(c.x, y0, c.z, c.a); for (const [y, h, v, col, lay = 'matte'] of o.faixes ?? []) G.box(w / 2, y, v / 2 - 0.05, w + (v - 0.05) * 0.9, h, v + 0.1, L[lay], TILE[L[lay]], lin(col), 'xXyYZ');
+    });
+    G.frame(0, y0, 0, 0); const tj = TILE[L.teja], terr = [0.9, 0.93, 0.95];
+    if (o.teulada) { // cuatro aguas sobre un alero de madera
+      const e = o.alero ?? 0.9, w = o.cares[0][0] * W + 2 * e, d = o.cares[1][0] * W + 2 * e, m = Math.min(w, d) / 2, hh = m * 0.38, yb = top + 0.16, nx = Math.sin(o.ry), nz = Math.cos(o.ry); G.frame(o.x - nx * (d / 2 - e), y0, o.z - nz * (d / 2 - e), o.ry);
+      G.box(0, top + 0.05, 0, w - 0.12, 0.2, d - 0.12, L.planks, 1, [0.32, 0.2, 0.13], 'xXyzZ'); const A = [-w / 2, yb, d / 2], B = [w / 2, yb, d / 2], C = [w / 2, yb, -d / 2], D = [-w / 2, yb, -d / 2], P = w > d ? [-w / 2 + m, yb + hh, 0] : [0, yb + hh, d / 2 - m], Q = w > d ? [w / 2 - m, yb + hh, 0] : [0, yb + hh, -d / 2 + m], sl = Math.hypot(m, hh) / tj;
+      const vessant = (p, q, s, t) => { const l = Math.hypot(q[0] - p[0], q[2] - p[2]), u = (v) => ((v[0] - p[0]) * (q[0] - p[0]) + (v[2] - p[2]) * (q[2] - p[2])) / l / tj; G.quad(p, q, s, t, L.teja, tj, terr, { uv: [[0, 0], [l / tj, 0], [u(s), sl], [u(t), sl]] }); };
+      if (w > d) { vessant(A, B, Q, P); vessant(B, C, Q, Q); vessant(C, D, P, Q); vessant(D, A, P, P); } else { vessant(A, B, P, P); vessant(B, C, Q, P); vessant(C, D, Q, Q); vessant(D, A, P, Q); }
+    } else { for (let i = 1; i + 1 < V.length; i++) G.tri([V[0][0], top - 0.5, V[0][1]], [V[i][0], top - 0.5, V[i][1]], [V[i + 1][0], top - 0.5, V[i + 1][1]], L.gravel, 1.2, [0.9, 0.88, 0.85]); }
+    if (o.xoc) for (const [bx, bz, hx, hz, ry] of o.xoc) this.solids.box(bx, y0 + (top - deep) / 2, bz, hx, (top + deep) / 2, hz, ry, 'static', 'sobri');
+    else { const hx = (o.cares[0][0] * W) / 2, hz = (o.cares[1][0] * W) / 2; this.solids.box(o.x - Math.sin(o.ry) * hz, y0 + (top - deep) / 2, o.z - Math.cos(o.ry) * hz, hx, (top + deep) / 2, hz, o.ry, 'static', 'sobri'); }
+    const R = Math.max(...V.map((p) => Math.hypot(p[0] - cx, p[1] - cz))); this.list.push({ x: cx, z: cz, r: R, hx: R * 0.7, hz: R * 0.7, heading: o.ry, top: y0 + top }); return { top, y0, cx, cz };
+  }
 }

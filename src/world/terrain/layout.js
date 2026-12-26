@@ -2,10 +2,10 @@
 import * as T from '../../core/track.js';
 import { clamp, lerp, smoothstep, fbm } from '../../core/noise.js';
 
-const { ZONES: Z, LENGTH, wrapS, sample, project, inRange } = T;
+const { ZONES: Z, LENGTH, DEF, wrapS, sample, project, inRange } = T;
 export const len = ([a, b]) => wrapS(b - a);
 /** 0 fuera del rango, sube a 1 en f metros hacia dentro. */
-export const taper = (s, [a, b], f) => { const l = wrapS(b - a), d = wrapS(s - a); return d > l ? 0 : smoothstep(0, f, Math.min(d, l - d)); };
+export const taper = (s, r, f) => { if (!r) return 0; const [a, b] = r, l = wrapS(b - a), d = wrapS(s - a); return d > l ? 0 : smoothstep(0, f, Math.min(d, l - d)); };
 
 // ---------------------------------------------------------------- tunel
 export const PORTAL_A = Z.tunel[0] + 7, PORTAL_B = Z.tunel[1] - 7;
@@ -29,10 +29,10 @@ export function tunnelDarkness(x, z) {
 
 // ---------------------------------------------------------------- bordillos y aceras
 /** Pasos de cebra (s). */
-export const CROSSWALKS = [118, 262, 418, 560, 1868, 1990, 2130];
+export const CROSSWALKS = DEF.pasos;
 /** Salidas del paseo a la playa: { s, w } (w = ancho libre en el murete). */
 export const beachGaps = [];
-for (let i = 0; i < 10; i++) { const s = wrapS(Z.paseo[0] + 36 + i * 70); if (inRange(s, Z.paseo, -20)) beachGaps.push({ s, w: 13 }); }
+for (let i = 0; i < 10 && Z.paseo; i++) { const s = wrapS(Z.paseo[0] + 36 + i * 70); if (inRange(s, Z.paseo, -20)) beachGaps.push({ s, w: 13 }); }
 export const gapDist = (s) => { let m = 1e9; for (const g of beachGaps) { const d = Math.abs(wrapS(s - g.s + LENGTH / 2) - LENGTH / 2) - g.w / 2; if (d < m) m = d; } return m; };
 /** Altura del bordillo: baja en los cruces y muere en los extremos de cada tramo de acera. */
 export function curbHeight(s, zone) {
@@ -40,18 +40,32 @@ export function curbHeight(s, zone) {
   for (const c of CROSSWALKS) h *= lerp(0.12, 1, smoothstep(2.4, 3.6, Math.abs(s - c)));
   return h;
 }
-export const SIDEWALKS = [['paseo', 5, 7], ['pueblo', 3, 3], ['puente', 1.6, 1.6], ['tunel', 1.4, 1.4]];
+/** Tramos con acera: [zona, ancho izquierdo, ancho derecho]; los mismos anchos que da T.sidewalk. */
+export const SIDEWALKS = DEF.aceras;
 /** Frente de casas y bocacalle de la Punta: ni cuneta ni quitamiedos. */
-const punta = (s) => s > 590 && s < 690;
+const punta = (s) => T.PUNTA && s > 590 && s < 690;
 const plain = (s) => !SIDEWALKS.some(([z]) => inRange(s, Z[z], 1.5)) && s >= 0;
+const MT = T.LLOC; // carretera de montana: medidas propias del mapa (nulo en Sitges)
+/** Bocas de los atajos de tierra: [{ s, side, w }]. Ahi no hay quitamiedos ni cuneta. */
+export const bocas = MT ? MT.dreceres.flatMap((d) => [d.a, d.b].map((b) => ({ ...b, w: 2 * d.half + 9 }))) : [];
+const enBoca = (s, side, m = 0) => bocas.some((b) => b.side === side && Math.abs(wrapS(s - b.s + LENGTH / 2) - LENGTH / 2) < b.w / 2 + m);
+/** Pretil bajo de mamposteria en vez de quitamiedos, junto a la Santa Cova: { side, a, b }. */
+export const PRETIL = MT ? { side: -1, a: project(-196, 145, {}).s, b: project(-318, 142, {}).s } : null;
+const pretil = (s, side) => PRETIL && side === PRETIL.side && s > PRETIL.a && s < PRETIL.b;
 /** Pianos: amplitud 0..1 en los bordes de las curvas sin acera. */
 const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N1), dr = new Float32Array(N1), dtc = new Float32Array(N1);
 {
   const raw = new Float32Array(N1);
-  for (let i = 0; i < N1; i++) raw[i] = plain(i) && Math.abs(sample(i).k) > 0.0062 ? 1 : 0;
+  for (let i = 0; i < N1; i++) raw[i] = plain(i) && !MT && Math.abs(sample(i).k) > 0.0062 ? 1 : 0;
   spread(raw, 8, 14); fade(raw, kf, 5);
   // quitamiedos: donde el terreno cae mas alla de la cuneta
-  for (const [side, out] of [[-1, dl], [1, dr]]) {
+  if (MT) for (const [side, out] of [[-1, dl], [1, dr]]) for (let i = 0; i < N1; i++) {
+    if (!plain(i) || inRange(i, Z.tunel, 2)) continue; const p = sample(i); const cau = (o) => { const q = sample(i, side * (p.hw + o)); return p.y - T.heightAt(q.x, q.z); }; out[i] = Math.max(cau(6), cau(9), cau(13)) > 1.1 || Math.max(cau(20), cau(28), cau(36)) > 9 ? 1 : 0;
+  }
+  if (MT) for (const [side, out] of [[-1, dl], [1, dr]]) { // todo lado abierto lleva barrera: se cierran los huecos de menos de 34 m, menos las bocas de los atajos
+    let gap = 0; for (let i = 0; i < N1 * 2; i++) { const j = i % N1; if (out[j]) { if (gap && gap < 34) for (let k = 1; k <= gap; k++) { const q = (j - k + N1) % N1; if (plain(q)) out[q] = 1; } gap = 0; } else gap++; }
+    for (let i = 0; i < N1; i++) if (enBoca(i, side) || pretil(i, side)) out[i] = 0; spread(out, 0, 14);
+  } else for (const [side, out] of [[-1, dl], [1, dr]]) {
     const r = new Float32Array(N1);
     for (let i = 0; i < N1; i++) {
       if (!plain(i) || punta(i) && side > 0) continue; const p = sample(i), q = sample(i, side * (p.hw + 9)), q2 = sample(i, side * (p.hw + 15));
@@ -61,7 +75,7 @@ const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N
   }
   // cuneta de hormigon en el lado del monte
   const r = new Float32Array(N1);
-  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i)) continue; const p = sample(i); for (const s of [-1, 1]) { const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
+  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i)) continue; const p = sample(i); for (const s of [-1, 1]) { if (MT && (enBoca(i, s, 5) || i > N1 - 26 || i < 12)) continue; const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
   const m = r.map(Math.abs); spread(m, 0, 6); fade(m, dtc, 5); let last = 1; for (let i = 0; i < N1; i++) { if (r[i]) last = r[i]; dtc[i] *= last; }
 }
 /** Une huecos cortos y quita tramos sueltos. */
@@ -78,9 +92,18 @@ export const rails = [];
 for (const [side, r] of [[-1, dl], [1, dr]]) for (let i = 0, s = -1; i <= N1; i++) { if (i < N1 && r[i]) { if (s < 0) s = i; } else if (s >= 0) { rails.push({ side, a: s, b: i - 1 }); s = -1; } }
 export const RAIL_LAT = 1.45;
 /** Los extremos se abren hacia fuera: nadie se clava de frente en la punta. Junto al puente o al tunel empalman con su muro. */
-export function railFlare({ a, b }, s) {
+export function railFlare({ a, b, fa, fb }, s) {
+  if (fa) return fa[0] * (1 - smoothstep(0, fa[1], s - a)) + fb[0] * (1 - smoothstep(0, fb[1], b - s));
   const end = (e) => (Math.abs(e - Z.puente[0]) < 9 ? 0.19 : Math.abs(e - PORTAL_A) < 45 ? 1.0 : 0.75);
   return end(a) * (1 - smoothstep(0, 6, s - a)) + end(b) * (1 - smoothstep(0, 6, b - s));
+}
+
+if (MT) for (const r of rails) for (const [k, q, d] of [['a', 'fa', -1], ['b', 'fb', 1]]) { // cada punta acaba metida en algo: [cuanto se abre, en cuantos metros]
+  const e = r[k], hay = (o, l) => { const p = sample(wrapS(e + d * o), 0, {}), c = sample(wrapS(e + d * o), r.side * (p.hw + l), {}); return T.heightAt(c.x, c.z) - p.y; };
+  if (Math.abs(e - Z.puente[k === 'a' ? 1 : 0]) < 9) r[q] = [0.19, 6]; else if (Math.min(Math.abs(e - PRETIL.a), Math.abs(e - PRETIL.b)) < 4) r[q] = [0.08, 4];
+  else if (d > 0 && Math.abs(e - PORTAL_A) < 20) { r.b = PORTAL_A - 15; r[q] = [2.1, 11]; } else if (d < 0 && Math.abs(e - PORTAL_B) < 20) { r.a = PORTAL_B + 15; r[q] = [2.1, 11]; } // detras del muro guia de la boca
+  else if (hay(12, 5) > 0.7 && !enBoca(wrapS(e + d * 4), r.side)) { r[k] = Math.max(1, Math.min(LENGTH - 1, e + d * 20)); r[q] = [3.4, 15]; } // sale de la roca del desmonte unos metros antes de que se acabe
+  else r[q] = [1.5, 10];
 }
 
 // ---------------------------------------------------------------- terreno visible (y de colision)
@@ -97,6 +120,7 @@ function sierra(x, z, p) { const a = smoothstep(70, 125, p.dist); if (T.detailAt
 export const farHeight = reliefAt;
 /** Costa y llanos de fuera de BOUNDS, antes de erosionar (solo bake). farBase.d: distancia a la orilla. */
 export function farBase(x, z) {
+  if (T.farHeight) { farBase.d = 1e4; return T.farHeight(x, z); }
   const B = T.BOUNDS, e = Math.hypot(Math.max(B.minX - x, 0, x - B.maxX), Math.max(B.minZ - z, 0, z - B.maxZ)); farBase.d = T.coastZ(x) - z;
   if (e <= 0) return T.naturalHeight(x, z);
   const f = smoothstep(0, 900, e), cz = T.coastZ(x) + f * (260 * fbm(x / 620, 3.7, 3, 61) + 90 * fbm(x / 170, 9.1, 3, 62)), d = (farBase.d = cz - z);
@@ -109,27 +133,28 @@ const _p = {};
 export function groundAt(x, z, out = {}) {
   const p = project(x, z, _p); out.p = p; out.lid = 0;
   const B = T.BOUNDS; if (x < B.minX || x > B.maxX || z < B.minZ || z > B.maxZ) { out.far = 1; return farHeight(x, z); }
-  out.far = 0; if (p.dist > 90) return sierra(x, z, p);
+  out.far = 0; if (p.dist > 90) return MT && T.detailAt(x, z) ? MT.subsol(x, z, sierra(x, z, p), p) : sierra(x, z, p);
   const { s, lat, hw, y } = p, al = Math.abs(lat);
   if (inRange(s, Z.tunel, 30)) {
-    const di = tunnelDepth(s), over = 1.15 * Math.max(0, al - 11.5), top = y + VAULT.roof + 0.5 + over + 1.0 * Math.max(0, di);
-    if (di > 0.4) { out.lid = 1; const n = T.naturalHeight(x, z); return Math.max(Math.min(n, top + smoothstep(18, 40, al) * 60), y + VAULT.roof - 0.55 * Math.max(0, al - 11)); }
+    const di = tunnelDepth(s), over = 1.15 * Math.max(0, al - 11.5), top = y + VAULT.roof + 0.5 + over + (MT ? 2.6 : 1.0) * Math.max(0, di);
+    if (di > 0.4) { out.lid = 1; const n = T.naturalHeight(x, z); return Math.max(Math.min(n, top + smoothstep(18, 40, al) * 60), y + VAULT.roof - (MT ? 2.4 : 0.55) * Math.max(0, al - (MT ? 13 : 11))); }
     const h = sink(T.heightAt(x, z), s, al, lat, hw, y); return di > -14 ? Math.min(h, top + smoothstep(18, 40, al) * 60) : h;
   }
-  return sink(T.heightAt(x, z), s, al, lat, hw, y);
+  const h = T.heightAt(x, z); return sink(MT ? MT.subsol(x, z, h, p) : h, s, al, lat, hw, y);
 }
 /** Distancia al extremo del tramo de acera: ahi el terreno no se hunde, o quedaria un hoyo al acabar la losa. */
 const endDist = (s) => { for (const [z] of SIDEWALKS) if (inRange(s, Z[z])) { const d = wrapS(s - Z[z][0]); return z === 'tunel' ? 9 : Math.min(d, len(Z[z]) - d); } return 9; };
 function sink(h, s, al, lat, hw, y) {
   const sw = T.sidewalk(s)[lat < 0 ? 0 : 1], e = sw ? hw + sw - 0.25 : hw + (pianoAt(s) > 0 ? 0.5 : -0.15);
   if (al < e) h = Math.min(h, y - 0.025 - 0.45 * smoothstep(e, e - 0.9, al) * (sw ? smoothstep(0.5, 3, endDist(s)) : 1));
-  if (!sw) { const d = ditchAt(s); if (d && d * lat > 0) h = Math.min(h, y - 0.02 - 0.34 * Math.abs(d) * smoothstep(1.35, 0.95, Math.abs(al - hw - 1.85))); }
+  if (!sw) { const d = ditchAt(s); if (d && d * lat > 0 && (!MT || al < hw + 3.2)) h = Math.min(h, y - 0.02 - 0.34 * Math.abs(d) * smoothstep(1.35, 0.95, Math.abs(al - hw - 1.85))); }
   return h;
 }
 /** Los espigones son escollera, no arena: 1 en su lomo, desde la orilla mar adentro. */
 const groyne = (x, d) => { let k = 0; if (d < 4) for (const [gx, len] of T.GROYNES) if (d > -len - 8) k = Math.max(k, smoothstep(5, 3, Math.abs(x - gx)) * smoothstep(4, 0, d)); return k; };
 /** Mascaras de material: [arena, hierba, roca, borde de carretera, sierra] en 0..1. */
 export function masksAt(x, z, g, out) {
+  if (T.masks) return T.masks(x, z, g, out);
   const p = g.p, d = T.coastZ(x) - z, cape = clamp(smoothstep(545, 600, x) + smoothstep(-605, -665, x) + (T.terraceAt(x, z, p) > 5 ? 1 : Math.max(T.apron(x, z, p), groyne(x, d), smoothstep(-9, -3, T.puntaRock(x, z)))), 0, 1), n = fbm(x / 22, z / 22, 3, 88);
   let sand = (1 - smoothstep(64, 92, d + n * 26)) * (1 - cape), near = 0;
   if (g.far) sand *= 0.6 + 0.4 * n;
@@ -137,6 +162,8 @@ export function masksAt(x, z, g, out) {
   out[0] = sand; out[1] = smoothstep(0.24, 0.0, fbm(x / 30, z / 30, 3, 77) + n * 0.12); out[2] = cape * (1 - smoothstep(45, 110, d)) + smoothstep(120, 260, g.y ?? 0) * 0.5; out[3] = near; out[4] = g.far ? 1 : smoothstep(85, 135, p.dist);
   return d;
 }
+/** Suelo a la vista para colocar cosas: la losa de un solar tapa la malla. */
+export function sueloAt(x, z) { if (MT) { const y = T.terraceAt(x, z, project(x, z, _p)); if (y === y) return y; } return groundAt(x, z, {}); }
 /** Altura de la superficie pisable mas alta: calzada, acera, tablero o terreno. */
 export function surfaceHeight(x, z) {
   const p = project(x, z, {}), a = Math.abs(p.lat); if (p.dist > p.hw + 7.5) return T.heightAt(x, z);

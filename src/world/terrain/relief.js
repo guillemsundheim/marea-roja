@@ -64,7 +64,7 @@ export function buildRelief(log = () => {}) {
       const x = (k % n) * dx - RELIEF.half, z = ((k / n) | 0) * dx - RELIEF.half, base = farBase(x, z), inB = x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ, dist = inB ? T.project(x, z, p).dist : 999;
       const edge = x <= -RELIEF.half || z <= -RELIEF.half || x >= RELIEF.half - dx || z >= RELIEF.half - dx, shore = farBase.d,
         w = smoothstep(90, 220, dist); // lejos de la pista la costa baja en cala: si no, la orilla fija dejaria una cresta afilada
-      fixed[k] = edge || shore < lerp(46, 14, w) || dist < 78 || (inB && insideLoop(x, z)) ? 1 : 0; h[k] = shore > 0 ? lerp(base, Math.min(base, 2.5 + 0.4 * shore), w) : base; if (shore > 46) h[k] = Math.max(h[k], 2.5); U[k] = shore;
+      fixed[k] = edge || shore < lerp(46, 14, w) || dist < 78 || (inB && insideLoop(x, z)) || T.still?.(x, z) ? 1 : 0; h[k] = shore > 0 ? lerp(base, Math.min(base, 2.5 + 0.4 * shore), w) : base; if (shore > 46) h[k] = Math.max(h[k], 2.5); U[k] = shore;
     }
     // distancia a lo fijo (chaflan) -> levantamiento
     const e = new Float32Array(n * n).fill(1e9), rel = (i, j, d) => { if (e[j] + d < e[i]) e[i] = e[j] + d; }; for (let i = 0; i < n * n; i++) if (fixed[i]) e[i] = 0;
@@ -73,7 +73,7 @@ export function buildRelief(log = () => {}) {
     for (let i = 0; i < n * n; i++) {
       const x = (i % n) * dx - RELIEF.half, z = ((i / n) | 0) * dx - RELIEF.half, wx = x + 260 * fbm(x / 700, z / 700, 2, 301), wz = z + 260 * fbm(x / 700, z / 700, 2, 302);
       const chain = fbm(wx / 1100, wz / 640, 3, 71), pk = fbm(wx / 420, wz / 420, 2, 72); // cadenas alargadas y collados
-      const shoreK = smoothstep(14, 380, U[i]); U[i] = fixed[i] ? 0 : (0.35 + 0.65 * smoothstep(0, 320, e[i])) * shoreK * clamp(0.62 + 0.95 * chain + 0.40 * pk + 0.55 * smoothstep(500, 2200, e[i]), 0.10, 2.2);
+      const shoreK = smoothstep(14, 380, U[i]); U[i] = fixed[i] ? 0 : (0.35 + 0.65 * smoothstep(0, 320, e[i])) * shoreK * clamp(0.62 + 0.95 * chain + 0.40 * pk + 0.55 * smoothstep(500, 2200, e[i]), 0.10, 2.2) * T.uplift(x, z);
     }
     return { h, fixed, U, dx, n, e };
   };

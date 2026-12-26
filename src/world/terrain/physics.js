@@ -7,6 +7,7 @@ import { GROUPS } from '../../core/groups.js';
 import { GUIDE, PORTAL_A, PORTAL_B, RAIL_LAT, VAULT, guideOff, railFlare, rails, tunnelDepth } from './layout.js';
 import { TIP, WALL, wallFlare, wallTop, wallRuns } from './road.js';
 import { BRIDGE } from './structures.js';
+import { fisica } from './obra_montserrat.js';
 
 export function createPhysics(ctx) {
   const { RAPIER: R, physics: W, colliderInfo } = ctx, body = W.createRigidBody(R.RigidBodyDesc.fixed()), fix = R.TriMeshFlags.FIX_INTERNAL_EDGES;
@@ -19,22 +20,26 @@ export function createPhysics(ctx) {
     for (let i = 0; i < idx.length; i++) { const v = idx[i]; if (loc[v] < 0) { P[n * 3] = pos[v * 3]; P[n * 3 + 1] = pos[v * 3 + 1]; P[n * 3 + 2] = pos[v * 3 + 2]; loc[v] = n++; } I[i] = loc[v]; } return mesh(P.slice(0, n * 3), I, kind, near ? fix : 0);
   };
   const q = new THREE.Quaternion(), m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Zz = new THREE.Vector3();
-  /** Cadena de cajas con la cara interior en lat = face(s) (del lado side) entre alturas y0..y1. */
-  function chain(a, b, side, face, y0, y1, thick, kind, step = 4, groups = GROUPS.rail) {
+  /** Cadena de cajas con la cara interior en lat = face(s) (del lado side) entre alturas y0..y1 (alto: numero o funcion de s). */
+  function chain(a, b, side, face, y0, alto, thick, kind, step = 4, groups = GROUPS.rail) {
     const n = Math.max(1, Math.ceil((b - a) / step)), r = 0.06;
     for (let i = 0; i < n; i++) {
       const s0 = a + ((b - a) * i) / n, s1 = a + ((b - a) * (i + 1)) / n, A = T.sample(s0, side * face(s0), {}), B = T.sample(s1, side * face(s1), {});
       Zz.set(B.x - A.x, B.y - A.y, B.z - A.z); const len = Zz.length(); Zz.divideScalar(len); Y.set(0, 1, 0); X.crossVectors(Y, Zz).normalize(); Y.crossVectors(Zz, X); q.setFromRotationMatrix(m.makeBasis(X, Y, Zz));
       // X = izquierda de la marcha: hacia fuera es -X si side > 0
-      const off = (-side * thick) / 2, hy = (y1 - y0) / 2, cy = (y0 + y1) / 2;
+      const y1 = typeof alto === 'function' ? alto((s0 + s1) / 2) : alto, off = (-side * thick) / 2, hy = (y1 - y0) / 2, cy = (y0 + y1) / 2;
       add(R.ColliderDesc.roundCuboid(thick / 2 - r, hy - r, len / 2 + 0.12, r).setTranslation((A.x + B.x) / 2 + X.x * off + Y.x * cy, (A.y + B.y) / 2 + X.y * off + Y.y * cy, (A.z + B.z) / 2 + X.z * off + Y.z * cy).setRotation(q), groups, { kind }, 0.12, 0.05);
     }
   }
   const hw = (s) => T.sample(s, 0, {}).hw;
   return {
-    body, mesh, part, add,
+    body, mesh, part, add, chain,
     walls() {
-      for (const r of rails) chain(r.a + 0.5, r.b - 0.5, r.side, (s) => hw(s) + RAIL_LAT - 0.05 + railFlare(r, s), -0.3, 0.86, 0.5, 'rail', 3);
+      // en la montana el tope sube un palmo por encima de la chapa: a 45 grados nadie la salta, solo quien va de cara y lanzado. Por dentro de las
+      // curvas con peralte el coche llega de morro hacia abajo y volcaria por encima: ahi, algo mas
+      const tope = (r) => (s) => 1.12 + 0.6 * Math.max(0, T.sample(s, 0, {}).y - T.sample(s, r.side * hw(s), {}).y);
+      for (const r of rails) chain(r.a + 0.5, r.b - 0.5, r.side, (s) => hw(s) + RAIL_LAT - 0.05 + railFlare(r, s), -0.3, T.LLOC ? tope(r) : 0.86, 0.5, 'rail', 3);
+      if (T.LLOC) return fisica(this, R, GROUPS);
       for (const side of [-1, 1]) {
         chain(BRIDGE.a, BRIDGE.b, side, (s) => hw(s) + BRIDGE.rail - 0.16, -0.2, 2.1, 1.0, 'rail', 4);
         chain(PORTAL_A - 1, PORTAL_B + 1, side, (s) => hw(s) + VAULT.half, -0.2, 3.4, 1.4, 'wall', 5);

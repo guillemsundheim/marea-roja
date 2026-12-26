@@ -17,6 +17,9 @@ export function kindDeck(kind = '') {
   if (/pamela|sombr/.test(k)) return 'hat';
   if (/helad|ice/.test(k)) return 'icecream';
   if (/abuel|gran|old|señora/.test(k)) return 'granny';
+  if (/excurs/.test(k)) return 'hiker';
+  if (/bolet/.test(k)) return 'mushroom';
+  if (/escal/.test(k)) return 'climber';
   if (/gord|big|fat|barr|turista/.test(k)) return 'big';
   return null;
 }

@@ -2,9 +2,9 @@
 export default {
   carga: {
     antiguo: 'Nabigatzaile hau zaharregia da jokorako. Eguneratu sistema edo nabigatzailea; iPhonean iOS 16.4 edo berriagoa behar da.', // pantalla de carga, una línea por módulo
-    inicio: 'Flotagailuak puzten', render: 'Eguzkia pizten', terrain: 'Hondarra zabaltzen', ocean: 'Itsasoa betetzen', props: 'Palmondoak landatzen', fx: 'Bolbora kargatzen',
+    inicio: 'Flotagailuak puzten', render: 'Eguzkia pizten', terrain: 'Hondarra zabaltzen', ocean: 'Itsasoa betetzen', nubes: 'Harana hodeiz betetzen', props: 'Palmondoak landatzen', fx: 'Bolbora kargatzen',
     vehicles: 'Paragolpeak zorrozten', zombies: 'Bainulariak esnatzen', game: 'Epaileak erosten', camRig: 'Kamerak jartzen', ui: 'Panela margotzen', audio: 'Motorrak afinatzen',
-    gpu: 'GPUa berotzen', fin: 'Jolastera!', error: 'Errorea abiaraztean: {error}',
+    gpu: 'GPUa berotzen', fin: 'Jolastera!', error: 'Errorea abiaraztean: {error}. Ukitu pantaila berriro saiatzeko.',
   },
   fallo: { // avisos de los que solo se sale recargando
     titulo: 'Hormaren kontra jo dugu', recargar: 'Birkargatu',
@@ -15,7 +15,7 @@ export default {
     recuperando: 'Txartel grafikoa berrabiarazi egin da. Irudia berreskuratzen…',
   },
   menu: {
-    elegir: 'Aukeratu autoa', rapida: 'Abiatu zuzenean', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
+    elegir: 'Aukeratu autoa', mapa: 'Aukeratu mapa', rapida: 'Abiatu zuzenean', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
     seguro: 'Ziur? Sakatu berriro',
     reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna <i>eta</i>Tía Chelo <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -138,12 +138,12 @@ export default {
     resucitado: 'Berpiztua', resucitadoSub: 'Bainulariak bezala, baina aseguruarekin', grua: 'Garabia', gruaSub: '-{coste} kreditu', gruaGratis: 'Oraingoan, doan',
     salida: 'Irteera perfektua', salidaSub: 'Nitroa goraino beteta  +500', quedaUno: 'Bat geratzen da', quedaUnoSub: 'Azkenak itzal dezala eguzkitakoa', quedan: '{n} geratzen dira', quedanSub: 'Zutik dauden bainulariak',
     combo: 'Konboa: {n}', comboSub: 'Beste {n} kreditu, geldi egoten ez jakiteagatik', sinCoche: '{piloto} autorik gabe', sinCocheSub: 'Eta zu, kobratu gabe', desguace: '{piloto}, txatarrara',
-    cosasRotas: '{n} gauza hautsita', enAire: '{s} s airean', blando: 'Lurreratze biguna', colchoneta: 'Koltxoneta bat', colchonetas: '{n} koltxoneta', deLado: '{m} m zeharka', bano: '{piloto} bainua hartzen',
+    cosasRotas: '{n} gauza hautsita', enAire: '{s} s airean', blando: 'Lurreratze biguna', colchoneta: 'Koltxoneta bat', colchonetas: '{n} koltxoneta', deLado: '{m} m zeharka', bano: '{piloto} bainua hartzen', despenado: '{piloto} amildegitik behera',
   },
   golpe: { // etiqueta corta del combo en marcha
     atropello: 'Harrapatua', enVuelo: 'Airetik harrapatua', pisoton: 'Zapaldua', granizado: 'Granizatua', reves: 'Atzeraka', deLado: 'Zeharka', nitro: 'Nitroarekin', fondo: 'Ziztu bizian', remojo: 'Beratzen',
     doble: 'Bikoitza', triple: 'Hirukoitza', multiple: 'Anizkoitza ×{n}', golpe: 'Kolpea', golpazo: 'Danbatekoa', aereo: 'Aireko kolpea', desguace: 'Txatarrara', pieza: 'Pieza soltea', destrozo: 'Txikizioa',
-    vuelo: 'Hegaldia', blando: 'Hegaldia eta lurreratze biguna', derrape: 'Irristada', agua: 'Uretara',
+    vuelo: 'Hegaldia', blando: 'Hegaldia eta lurreratze biguna', derrape: 'Irristada', agua: 'Uretara', abismo: 'Amildegira',
   },
   bidon: { // potenciadores: el nombre va pintado en el bidón, así que corto
     tiempo: { nombre: 'Aparteko orduak', nota: '+20 segundo' },
@@ -186,6 +186,9 @@ export default {
     lifeguard: ['Sorospena soroslearentzat', 'Bandera masta erdian', 'Gaur ez dago zaintzailerik'],
     diver: ['Airerik gabe geratu da', 'Murgilaldia asfaltoan'],
     granny: ['Gaur ez dago karta-partidarik', 'Akabo kakorratz-lanak'],
+    hiker: ['Motxila jaberik gabe', 'Gailurra egin du: kapotarena', 'Etapa bertan behera'],
+    mushroom: ['Gaur perretxikoa bera zen', 'Saskia beteta', 'Perretxikoa plantxan'],
+    climber: ['Soka eten da', 'Bidea zabalik', 'Rapela sokarik gabe'],
     hat: ['Kapela kendu, eta azpikoa ere bai', 'Kapela, behintzat, osorik'],
     icecream: ['Haragizko kukurutxoa', 'Gaur ez dago izozkirik', 'Bi bola eta paragolpe bat'],
     big: ['Betiko siesta', 'Hori bai koska', 'Bazkalostean ez da komeni'],
@@ -193,9 +196,50 @@ export default {
     crashBig: ['Ia-ia txatarra', 'Mekanikariari ere min egin dio', 'Trikitixa bihurtuta', 'Goitik beherako obra'],
     crashAir: ['Gainean aparkatuta', 'Borroka librea', 'Hirugarren sokatik jauzi'],
     sea: ['Plisti-plasta, uretara!', 'Itsasoko bataioa!', 'Norbait uretan! Eta autoa ere bai!', 'Marmitakoa prest!'],
+    abismo: ['Motorrik gabeko hegaldia!', 'Jaitsiera zuzena!', 'Kontuz behean!', 'Amildegira, zuzenean!'],
+    caida: ['Baimenik gabeko lasterbidea', 'Bihurgune hori benetakoa zen', 'Bistak bai, errepiderik ez', 'Mapak ezkerrera zioen'],
     prop: ['Txiringitoa berritzen', 'Hiri-altzariak: zero', 'Obrak pasealekuan', 'Udalak ordain dezala'],
     air1: ['Hau da hau koska', 'Lurreratze-trena kanpoan'], air2: ['Charter hegaldia', 'Itsasorako bistekin'], air3: ['Ohorezko kaioa', 'Kontrol-dorrea, erantzun'],
     drift1: ['Feriako irristada', 'Goma denontzat'], drift2: ['Patinaje artistikoa', 'Epaimahaiak 9,8 eman dizu'],
     position: ['Kendu hortik, sutan noa eta', 'Ezkerretik eta keinukaririk gabe', 'Autoeskolan debekatutako aurreratzea'],
+  },
+  mapas: {
+    titulo: 'Itsasoa ala mendia?', bajada: 'Zonbiak bietan daude. Ikuspegia da aldatzen den bakarra.',
+    largo: '{km} km-ko itzulia', garaje: 'Garajera', ir: '{mapa} aukeratu',
+    nota: 'Mapaz aldatzeko, jokoa berriro kargatu behar da: segundo batzuk.',
+    rescate: '{mapa} ezin izan da abiarazi gailu honetan. Oraingoz, {otro}.',
+    sitges: { nombre: 'Sitges', lema: 'Pasealekua, hondartza eta eliza itsasertzean. Korrika ez dabilena, igerian.' },
+    montserrat: {
+      nombre: 'Montserrat',
+      lema: 'Monasterioa, harrizko orratzak eta bazterbiderik gabeko bihurguneak. Hemen ez da inor itotzen: amildu egiten da.',
+      textos: {
+        menu: { reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna <i>eta</i>Tía Chelo <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho <i>eta</i>Padre Marejada <i>eta ehunka</i>mendizale <i>asegururik gabe</i>' },
+        carga: { inicio: 'Kantinplorak betetzen', terrain: 'Orratzei punta ateratzen', props: 'Arteak landatzen', zombies: 'Mendizaleak esnatzen' },
+        ajustes: { bajada: 'Beren kabuz gordetzen dira, lokatza botetan bezala.' },
+        cortina: { consejos: { 0: 'Aurkari batek gehiago balio du amildegian arekan baino.' } },
+        cuenta: { local: 'Azken Bihurgunea Taberna', banistas: 'Mendizaleak: {n} / {total}' },
+        aviso: { resucitadoSub: 'Mendizaleak bezala, baina aseguruarekin', quedaUnoSub: 'Azkenak itzal dezala argia', quedanSub: 'Zutik dauden mendizaleak' },
+        final: {
+          vueltas: { lines: ['Lasterketa irabazi duzu. Eta zein erraza zen trenez igotzea.', 'Garaikurra: makila puskatu bat eta bost piloturen gorrotoa.', 'Iristen lehena, eta bidean inork topatu nahi lukeen azkena.'] },
+          exterminio: {
+            title: 'Mendia hutsik',
+            lines: ['Mendizale bat ere ez. Azkenean, liburuxkak agindutako isiltasuna.', 'Parke naturalak eskertu dizu garbiketa. Ez du galdetuko nola egin duzun.', 'Gaur ez dago ilararik, ezta funikularrean ere.'],
+          },
+          tiempo: { lines: { 1: 'Lainoa jaitsi da, eta motorra bero duzula harrapatu zaitu.' } },
+          desguace: { lines: ['Zure autoa harkaitzaren parte da jada.', 'Ahuntzek eskertzen dizute. Zure aseguruak, ez.', 'Krediturik gabe ez dago txapistarik. Mendiko legea da.'] },
+          puesto: { title: 'Berandu eta arnasestuka', lines: { 1: 'Amaitu duzu, behintzat. Mendizale gehienek ezin dute gauza bera esan.', 2: 'Begiratokian lekua kendu dizute.' } },
+        },
+        frases: {
+          kill: ['Ibilaldia amaitu da', 'Hau ez da oinez jaitsiko', 'Bidetik atera da', 'Ogitarteko bat, jaberik gabe', 'Botak berriak ziren', 'Gailurra eginda, gutxi gorabehera', 'Kaskorik gabe zebilen', 'Jaitsiera azkarra', 'Bat gutxiago treneko ilaran', 'Haizetakoan itsatsita', 'Berandu egin zaio', 'Ibilbide zirkularra osatuta'],
+          drift: { 2: 'Mendiari erratza pasatuta' },
+          air2: { 1: 'Haranerako bistekin' },
+          prop: ['Begiratokia berritzen', 'Hiri-altzariak: zero', 'Obrak errepidean', 'Parke naturalak ordain dezala'],
+          three: { 2: 'Hirukotea begiratokian' },
+          many: { 1: 'Mendi pribatua' },
+          air3: { 0: 'Ohorezko basahuntza' },
+        },
+        bidon: { congelados: { nota: 'Mendizale izoztuak' }, explosivos: { nombre: 'Feriako mendizaleak', nota: 'Harrapatutakoek eztanda egiten dute' } },
+      },
+    },
   },
 };

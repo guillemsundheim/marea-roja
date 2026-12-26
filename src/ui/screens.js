@@ -7,6 +7,8 @@ import { LANGS, getLang, t, num as n, dec } from '../core/i18n.js';
 import { MOVIL } from '../core/device.js';
 import { APPLE } from './touch.js';
 import { svgIcon } from './icons.js';
+import { postal } from './postales.js';
+import { MAPA, MAPAS, KM, RESCATE } from '../core/mapa.js';
 
 const DONATE = 'https://paypal.me/gsundheim';
 
@@ -18,12 +20,30 @@ const page = (cls, html) => el(`<section class="pantalla entra ${cls}">${html}</
 export function createScreens(ctx, nav, open, view) {
   const G = () => ctx.game, S = () => G().save, tide = (w, small, art) => tideSvg(view.compact ? small : w, art);
 
+  let mapa = MAPA; // la postal elegida; fuera de la pantalla porque al cambiar de lengua o de tamaño se vuelve a pintar
+  const lugar = (id) => t(`mapas.${id}.nombre`);
+
   function menu() {
+    mapa = MAPA;
     const p = page('menu', `${tide(690, 800, `<g class="bicho"><g transform="${view.compact ? 'translate(690 420) rotate(9) scale(1.02)' : 'translate(530 468) rotate(7) scale(1.02)'}">${sharkSvg()}</g></g>`)}${logoSvg()}<div class="menu-ops"></div>
-<div class="cartela m">${t('menu.reparto')}</div>`);
+${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), otro: lugar(MAPA) })}</p>` : ''}<div class="cartela m">${t('menu.reparto')}</div>`);
     const ops = p.querySelector('.menu-ops');
-    ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.rapida'), () => G().startRace({})), nav.button(t('menu.ajustes'), () => open('ajustes')), nav.button(t('menu.controles'), () => open('controles')), nav.link(t('menu.donar'), DONATE, 'dona'));
+    ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.mapa'), () => open('mapas')), nav.button(t('menu.rapida'), () => G().startRace({})), nav.button(t('menu.ajustes'), () => open('ajustes')), nav.button(t('menu.controles'), () => open('controles')), nav.link(t('menu.donar'), DONATE, 'dona'));
     return p;
+  }
+
+  function mapas() {
+    const g = G(), p = page('mapas', `${tide(560, 700)}<div class="hoja"><h1 class="m gastado">${t('mapas.titulo')}</h1><p class="bajada">${t('mapas.bajada')}</p><div class="ficha-m"></div><div class="pila"></div></div><div class="postales"></div>`);
+    const box = p.querySelector('.postales'), info = p.querySelector('.ficha-m'), salir = () => g.elegirMapa(mapa);
+    const bs = MAPAS.map((id) => { const b = el(`<button type="button" tabindex="-1">${postal(id)}<em class="m">${lugar(id)}</em></button>`); b.addEventListener('click', () => { pick(id); ctx.events.emit('ui:pick'); }); return b; }); box.append(...bs);
+    const row = { el: box, side: (s) => pick(MAPAS[(MAPAS.indexOf(mapa) + s + MAPAS.length) % MAPAS.length]) }; nav.add(row); row.pick = salir; // despues de add(): el toque lo atiende cada postal, que elige pero no se va
+    const go = nav.button('', salir); p.querySelector('.pila').append(go, nav.button(t('menu.volver'), () => open('menu')));
+    function pick(id) {
+      mapa = id; bs.forEach((b, i) => b.classList.toggle('si', MAPAS[i] === id)); const { lap } = g.recordsOf(id);
+      info.innerHTML = `<h2 class="m">${lugar(id)}</h2><p>${t(`mapas.${id}.lema`)}</p><p class="m">${t('mapas.largo', { km: dec(KM[id], 1) })}<br>${t('cuenta.record')}: ${lap ? g.fmt(lap) : t('cuenta.porHacer')}</p>${id === MAPA ? '' : `<p class="avisa">${t('mapas.nota')}</p>`}`;
+      go.querySelector('span').textContent = id === MAPA ? t('mapas.garaje') : t('mapas.ir', { mapa: lugar(id) });
+    }
+    nav.back = () => open('menu'); pick(mapa); return p;
   }
 
   function garaje() {
@@ -118,5 +138,5 @@ ${lines.map((l) => `<div class="linea m ${l[2] < 0 ? 'menos' : ''}"><span>${t('c
     };
     return p;
   }
-  return { menu, garaje, ajustes, controles, pausa, resultados };
+  return { menu, mapas, garaje, ajustes, controles, pausa, resultados };
 }

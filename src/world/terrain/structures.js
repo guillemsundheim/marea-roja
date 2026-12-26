@@ -119,11 +119,14 @@ export function buildRails(M) {
   const W = [[-0.02, -0.155], [0.05, -0.13], [0.055, -0.075], [0.0, -0.03], [0.0, 0.03], [0.055, 0.075], [0.05, 0.13], [-0.02, 0.155]]; // doble onda; x hacia la calzada
   for (const rail of rails) {
     const { side, a, b } = rail;
-    const end = (s) => Math.min(s - a, b - s), h = (s) => 0.62 * smoothstep(-0.5, 5, end(s)) - 0.12, flare = (s) => railFlare(rail, s);
+    const end = (s) => Math.min(s - a, b - s), flare = (s) => railFlare(rail, s);
+    // en la montana, las puntas sueltas bajan hasta clavarse en el suelo; las que entran en el talud, unos metros antes
+    const punta = (s0, d, f) => { if (!f || f[0] === 2.1 || f[0] < 1) return null; const q = f[0] > 3 ? 3 : 0, s = s0 + d * q, l = side * (hwAt(s) + RAIL_LAT + flare(s)); return [q, Math.min(-0.12, groundY(s, l) - T.sample(s, l, {}).y - 0.26)]; }, pa = punta(a, 1, rail.fa), pb = punta(b, -1, rail.fb);
+    const h = (s) => { const p = s - a < b - s ? pa : pb, e = end(s); return p ? lerp(p[1], 0.5, smoothstep(p[0], p[0] + 7, e)) : 0.62 * smoothstep(-0.5, 5, e) - 0.12; };
     const prof = (s) => { const c = hwAt(s) + RAIL_LAT + flare(s), y = h(s), q = W.map(([x, yy]) => [side * (c - x), y + yy]); return side > 0 ? q.reverse() : q; };
     const step = 2; M.ribbon(a, b, prof, Array(W.length - 1).fill(g), { step, smooth: true });
     M.ribbon(a, b, (s) => prof(s).reverse().map(([l, y]) => [l + side * 0.006, y]), Array(W.length - 1).fill(g), { step, smooth: true });
-    for (let s = a + 1; s < b; s += 4) posts.push({ s, lat: side * (hwAt(s) + RAIL_LAT + flare(s) + 0.13), h: h(s) + 0.17 });
+    for (let s = a + 1; s < b; s += 4) if (!pa && !pb || h(s) > 0.02) posts.push({ s, lat: side * (hwAt(s) + RAIL_LAT + flare(s) + 0.13), h: h(s) + 0.17 });
   }
   for (const p of posts) M.box(p.s, p.lat, p.h / 2 - 0.35, [0.12, 0.14, p.h + 0.7], { layer: L.galva, tint: [0.8, 0.78, 0.75] });
 }

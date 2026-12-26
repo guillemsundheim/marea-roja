@@ -61,8 +61,8 @@ export function createTextures(ctx, { A, B }) {
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; return t;
   };
   const la = arrayTexture(A, true, aniso), lb = arrayTexture(B, false, aniso);
-  // Si el telefono quita el contexto, estos datos ya no estan en memoria: se vuelven a leer (casi siempre de la cache)
-  if (MOVIL) ctx.events?.on('render:restored', (ev) => ev.until(loadLayers().then((d) => { for (const [t, k] of [[la, 'A'], [lb, 'B']]) { t.image.data = new Uint8Array(d[k].buffer); t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; } }).catch((e) => console.error('[terrain] sin capas tras recuperar el contexto:', e))));
+  // Si se pierde el contexto (el telefono al salir, el controlador del ordenador), estos datos ya no estan en memoria: se vuelven a leer (casi siempre de la cache)
+  ctx.events?.on('render:restored', (ev) => ev.until(loadLayers().then((d) => { for (const [t, k] of [[la, 'A'], [lb, 'B']]) { t.image.data = new Uint8Array(d[k].buffer); t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; t.needsUpdate = true; } }).catch((e) => console.error('[terrain] sin capas tras recuperar el contexto:', e))));
   return {
     uniforms: { tLayA: { value: la }, tLayB: { value: lb }, tWear: { value: tex('roadwear.webp', false) } },
     /** { map, normalMap, roughnessMap (G), aoMap (R), tile (m) }. Comparte la instancia: clona si vas a cambiar repeat. */

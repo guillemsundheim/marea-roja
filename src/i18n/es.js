@@ -3,9 +3,9 @@
 export default {
   carga: {
     antiguo: 'Este navegador es demasiado antiguo para el juego. Actualiza el sistema o el navegador; en el iPhone hace falta iOS 16.4 o posterior.', // pantalla de carga, una línea por módulo
-    inicio: 'Inflando flotadores', render: 'Encendiendo el sol', terrain: 'Extendiendo la arena', ocean: 'Llenando el mar', props: 'Plantando palmeras', fx: 'Cargando la pólvora',
+    inicio: 'Inflando flotadores', render: 'Encendiendo el sol', terrain: 'Extendiendo la arena', ocean: 'Llenando el mar', nubes: 'Llenando el valle de nubes', props: 'Plantando palmeras', fx: 'Cargando la pólvora',
     vehicles: 'Afilando parachoques', zombies: 'Despertando bañistas', game: 'Sobornando a los jueces', camRig: 'Colocando cámaras', ui: 'Pintando el marcador', audio: 'Afinando motores',
-    gpu: 'Calentando la GPU', fin: '¡A jugar!', error: 'Error al arrancar: {error}',
+    gpu: 'Calentando la GPU', fin: '¡A jugar!', error: 'Error al arrancar: {error}. Toca la pantalla para volver a intentarlo.',
   },
   fallo: { // avisos de los que solo se sale recargando
     titulo: 'Nos hemos estrellado', recargar: 'Recargar',
@@ -16,7 +16,7 @@ export default {
     recuperando: 'La tarjeta gráfica se ha reiniciado. Recuperando la imagen…',
   },
   menu: {
-    elegir: 'Elegir coche', rapida: 'Carrera rápida', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
+    elegir: 'Elegir coche', mapa: 'Elegir mapa', rapida: 'Carrera rápida', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
     seguro: '¿Seguro? Pulsa otra vez',
     reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna <i>y</i>Tía Chelo <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -139,12 +139,12 @@ export default {
     resucitado: 'Resucitado', resucitadoSub: 'Como los bañistas, pero con seguro', grua: 'Grúa', gruaSub: '-{coste} créditos', gruaGratis: 'Por esta vez, gratis',
     salida: 'Salida perfecta', salidaSub: 'Depósito de nitro lleno  +500', quedaUno: 'Queda uno', quedaUnoSub: 'El último apaga la sombrilla', quedan: 'Quedan {n}', quedanSub: 'Bañistas en pie',
     combo: 'Combo de {n}', comboSub: 'Más {n} créditos por no saber parar', sinCoche: '{piloto} se queda sin coche', sinCocheSub: 'Y tú sin cobrarlo', desguace: '{piloto}, al desguace',
-    cosasRotas: '{n} cosas rotas', enAire: '{s} s en el aire', blando: 'Aterrizaje blando', colchoneta: '1 colchoneta', colchonetas: '{n} colchonetas', deLado: '{m} m de lado', bano: '{piloto} se da un baño',
+    cosasRotas: '{n} cosas rotas', enAire: '{s} s en el aire', blando: 'Aterrizaje blando', colchoneta: '1 colchoneta', colchonetas: '{n} colchonetas', deLado: '{m} m de lado', bano: '{piloto} se da un baño', despenado: '{piloto} ataja por el barranco',
   },
   golpe: { // etiqueta corta del combo en marcha
     atropello: 'Atropello', enVuelo: 'Atropello en vuelo', pisoton: 'Pisotón', granizado: 'Granizado', reves: 'Marcha atrás', deLado: 'De lado', nitro: 'Con nitro', fondo: 'A toda máquina', remojo: 'En remojo',
     doble: 'Doble', triple: 'Triple', multiple: 'Múltiple ×{n}', golpe: 'Golpe', golpazo: 'Golpazo', aereo: 'Golpe aéreo', desguace: 'Desguace', pieza: 'Pieza suelta', destrozo: 'Destrozo',
-    vuelo: 'Vuelo', blando: 'Vuelo con aterrizaje blando', derrape: 'Derrape', agua: 'Al agua',
+    vuelo: 'Vuelo', blando: 'Vuelo con aterrizaje blando', derrape: 'Derrape', agua: 'Al agua', abismo: 'Al barranco',
   },
   bidon: { // potenciadores: el nombre va pintado en el bidón, así que corto
     tiempo: { nombre: 'Horas extra', nota: '+20 segundos' },
@@ -187,6 +187,9 @@ export default {
     lifeguard: ['Socorro para el socorrista', 'Bandera a media asta', 'Hoy no vigila nadie'],
     diver: ['Se quedó sin aire', 'Inmersión en asfalto'],
     granny: ['Hoy no hay partida de cartas', 'Se acabó hacer ganchillo'],
+    hiker: ['Mochila sin dueño', 'Hizo cumbre: la del capó', 'Etapa neutralizada'],
+    mushroom: ['Hoy la seta era él', 'Cesta llena', 'Níscalo a la plancha'],
+    climber: ['Se rompió la cuerda', 'Vía abierta', 'Rápel sin cuerda'],
     hat: ['Quitarse el sombrero, y lo de debajo', 'La pamela ha quedado bien'],
     icecream: ['Cucurucho de carne', 'Hoy no hay helados', 'Dos bolas y un parachoques'],
     big: ['Siesta eterna', 'Buen badén', 'Con el estómago lleno, mal asunto'],
@@ -194,9 +197,47 @@ export default {
     crashBig: ['Siniestro casi total', 'Le duele hasta al mecánico', 'Acordeón', 'Reforma integral'],
     crashAir: ['Aparcado encima', 'Lucha libre', 'Desde la tercera cuerda'],
     sea: ['¡Al agua, patos!', '¡Bautizo de mar!', '¡Hombre al agua, coche también!', '¡Cocido marinero!'],
+    abismo: ['¡Vuelo sin motor!', '¡Bajada directa!', '¡Barranquismo exprés!', '¡Cuidado abajo!'],
+    caida: ['Atajo no homologado', 'Esa curva iba en serio', 'Vistas sí, carretera no', 'El mapa decía a la izquierda'], // barranco: cae un rival, cae el jugador
     prop: ['Reforma del chiringuito', 'Mobiliario urbano: cero', 'Obras en el paseo', 'Que lo pague el ayuntamiento'],
     air1: ['Buen bache', 'Tren de aterrizaje fuera'], air2: ['Vuelo chárter', 'Con vistas al mar'], air3: ['Gaviota honorífica', 'Torre de control, conteste'],
     drift1: ['Derrape de feria', 'Goma para todos'], drift2: ['Patinaje artístico', 'Un 9,8 del jurado'],
     position: ['Aparta, que quemo', 'Por la izquierda y sin intermitente', 'Adelantamiento de libro prohibido'],
+  },
+  mapas: { // textos: lo que cambia al jugar en ese mapa, con las mismas claves de arriba; { 1: ... } sobre una lista cambia solo esa frase
+    titulo: '¿Mar o montaña?', bajada: 'Zombis hay en los dos sitios. Solo cambian las vistas.',
+    largo: 'Vuelta de {km} km', garaje: 'Al garaje', ir: 'Vamos a {mapa}',
+    nota: 'Para cambiar de mapa hay que volver a cargar el juego: unos segundos.',
+    rescate: '{mapa} no ha podido arrancar en este aparato. De momento, {otro}.',
+    sitges: { nombre: 'Sitges', lema: 'Paseo, playa e iglesia al borde del mar. Quien no corre, nada.' },
+    montserrat: {
+      nombre: 'Montserrat',
+      lema: 'Monasterio, agujas de piedra y curvas sin arcén. Aquí no se ahoga nadie: se despeña.',
+      textos: {
+        menu: { reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna <i>y</i>Tía Chelo <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho <i>y el</i>Padre Marejada <i>cientos de</i>excursionistas <i>sin seguro</i>' },
+        carga: { inicio: 'Llenando cantimploras', terrain: 'Sacando punta a las agujas', props: 'Plantando encinas', zombies: 'Despertando excursionistas' },
+        ajustes: { bajada: 'Se guardan solos, como el barro en las botas.' },
+        cortina: { consejos: { 0: 'Un rival en el barranco vale más que en la cuneta.' } },
+        cuenta: { local: 'Cantina La Última Curva', banistas: 'Excursionistas {n} de {total}' },
+        aviso: { resucitadoSub: 'Como los excursionistas, pero con seguro', quedaUnoSub: 'El último apaga la linterna', quedanSub: 'Excursionistas en pie' },
+        final: {
+          vueltas: { lines: ['Has ganado una carrera. Con lo fácil que era subir en cremallera.', 'Trofeo: un bastón roto y el odio de cinco pilotos.', 'El primero en llegar y el último que querrían encontrarse en el sendero.'] },
+          exterminio: { title: 'Montaña desierta', lines: ['Ni un excursionista. Por fin se oye el silencio que anunciaban.', 'El parque natural agradece la limpieza. No preguntará cómo.', 'Hoy no hay cola ni para el funicular.'] },
+          tiempo: { lines: { 1: 'Ha bajado la niebla y te ha pillado con el motor caliente.' } },
+          desguace: { lines: ['Tu coche ya forma parte del conglomerado.', 'Las cabras te lo agradecen. Tu seguro, no.', 'Sin créditos no hay chapista. Es la ley de la montaña.'] },
+          puesto: { title: 'Tarde y con agujetas', lines: { 1: 'Has terminado, que ya es más que la mayoría de los excursionistas.', 2: 'Te han quitado el sitio en el mirador.' } },
+        },
+        frases: {
+          kill: ['Fin de la excursión', 'Este ya no baja andando', 'Se ha salido del sendero', 'Bocadillo sin dueño', 'Las botas eran nuevas', 'Cima alcanzada, más o menos', 'No llevaba casco', 'Descenso rápido', 'Uno menos en la cola del cremallera', 'Se le ha hecho tarde', 'Souvenir de parabrisas', 'Ruta circular terminada'],
+          drift: { 2: 'Barrido de montaña' },
+          air2: { 1: 'Con vistas al valle' },
+          prop: ['Reforma del mirador', 'Mobiliario urbano: cero', 'Obras en la carretera', 'Que lo pague el parque natural'],
+          three: { 2: 'Trío en el mirador' },
+          many: { 1: 'Montaña privada' },
+          air3: { 0: 'Cabra montesa honorífica' },
+        },
+        bidon: { congelados: { nota: 'Excursionistas congelados' }, explosivos: { nombre: 'Excursión con traca', nota: 'Los atropellados explotan' } },
+      },
+    },
   },
 };

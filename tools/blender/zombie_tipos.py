@@ -1,5 +1,6 @@
 """Los seis bañistas zombi: escultura (SDF) y pintura procedural."""
 import numpy as np
+from types import SimpleNamespace
 from zombie_sdf import *
 
 # materiales
@@ -24,7 +25,7 @@ class Z:
 
     def __init__(s, name, **k):
         s.name = name; s.m = Model(); s.wounds = []; s.tint = {}; s.w = 1; s.limb = 1; s.leg = 1; s.belly = 0; s.sw = .185; s.scale = 1; s.hs = 1.14; s.neck = 1
-        s.skin = '#8a9a72'; s.muscle = 0; s.accA = s.accB = None; s.drool = 1; s.disp = {}; s.keep = lambda p, M, G: np.zeros(len(p), bool); s.__dict__.update(k); s.J = s.joints()
+        s.skin = '#8a9a72'; s.muscle = 0; s.accA = s.accB = None; s.pelo = s.pinta = s.malla = s.uvs = s.lods = s.salida = None; s.drool = 1; s.disp = {}; s.keep = lambda p, M, G: np.zeros(len(p), bool); s.__dict__.update(k); s.J = s.joints()
 
     def joints(s):
         d = nrm(V(.669, -.743, 0)); S = V(s.sw, 1.425, -.012); E = S + d * .285; W = E + d * .255
@@ -396,7 +397,7 @@ def paint(z, p, n, M, G, cav, occ):
     # ojos: iris encendido; la emision sale de un atributo de vertice
     er = V(0, 0, 0); ex = np.where(L[:, 0] > 0, .033, -.033); q = np.stack([L[:, 0] - ex, L[:, 1] - .003, L[:, 2] - .0745], 1); q /= np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-6); a = np.arccos(np.clip(q @ nrm(V(0, -.05, 1)), -1, 1))
     ec = np.repeat(H('#e6dba0')[None], N, 0); ec = mix(ec, H('#b02818'), (sstep(.55, .8, ridge(q, 5, 3, 3)) * sstep(.4, 1.1, a))[:, None] * .9); ec = mix(ec, H('#ffb21e'), sstep(.72, .62, a)[:, None]); ec = mix(ec, H('#ff5a08'), sstep(.46, .62, a)[:, None] * sstep(.74, .64, a)[:, None]); ec[a < .19] = H('#180602'); put(M == EYE, ec, .12)
-    hc = dict(turista='#38261b', flotador='#4a2a16', socorrista='#c79a45', pamela='#b9b2b0', surfista='#b08a4a', heladero='#2c2220')[nm]; hairm = M == HAIR; put(hairm, H(hc) * (1 + noise(p * V(1, .12, 1), 300, 8) * .55 + cav * .9 + n2 * .2)[:, None], .55)
+    hc = dict(turista='#38261b', flotador='#4a2a16', socorrista='#c79a45', pamela='#b9b2b0', surfista='#b08a4a', heladero='#2c2220').get(nm, z.pelo); hairm = M == HAIR; put(hairm, H(hc) * (1 + noise(p * V(1, .12, 1), 300, 8) * .55 + cav * .9 + n2 * .2)[:, None], .55)
     # --- ropa
     fold = (1 + np.clip(cav, -.7, .5) * .55 + n2 * .06)[:, None]; an = np.arctan2(p[:, 0], p[:, 2]); arm = np.isin(G, (ARML, ARMR)); J = z.J; d, S = J['adir'], J['uarm']
     q = p * V(1, 1, 1); q[:, 0] = np.abs(q[:, 0]); ta = (q - S) @ d; aa = np.arctan2(p[:, 2] - S[2], (q - S) @ J['apalm'])
@@ -427,7 +428,8 @@ def paint(z, p, n, M, G, cav, occ):
     sb = np.sin(np.arctan2(p[:, 0], p[:, 2] - C[2]) * 160) * .5 + .5; put(M == STRAW, mix(H('#b98a45'), H('#e8c987'), (sb * .5 + (np.sin(p[:, 1] * 900) * .5 + .5) * .5)[:, None]) * (1 + n2 * .15)[:, None], .82)
     if nm == 'pamela': put(M == LEATHER, H('#8a5526') * (1 + n2 * .3)[:, None], .55)
     put(M == METAL, H('#b9b6ae') * (1 + n2 * .25)[:, None], .28); m = M == DARK; put(m, mix(H('#221c1a'), H('#5a4a34'), (np.isin(G, (HANDL, HANDR, LEGL, LEGR)) * (.6 if nm != 'heladero' else .0))[:, None]) * (1 + n2 * .4)[:, None], .45)
-    put(M == GLASS, H('#0d1418') * (1 + n1 * .5)[:, None], .06); 
+    put(M == GLASS, H('#0d1418') * (1 + n1 * .5)[:, None], .06)
+    if z.pinta: z.pinta(SimpleNamespace(**locals()))  # la ropa de los tipos de otros ficheros (zombie_montserrat.py)
     # --- mugre, arena y sangre
     leg = sstep(.42, .02, p[:, 1]); g = sstep(.05, .5, n1 * .6 + n2 * .5 + leg * .55 - .10) * .55 * np.where(hairm, .25, 1); c = mix(c, H('#8c7450'), (g * (M != EYE))[:, None]); stain = np.clip(sstep(.02, .5, fbm(p, 5, 4, 91)) * .55 + sstep(-.05, -.5, cav + n2 * .3) * .35, 0, .7) * np.isin(M, (CL1, CL2, CL3, SOCK)); c = mix(c, H('#4c3f22'), stain[:, None])
     bl = np.zeros(N, F)

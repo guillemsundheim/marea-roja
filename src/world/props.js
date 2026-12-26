@@ -4,13 +4,16 @@ import { Field } from './props/instancer.js';
 import { Solids } from './props/solids.js';
 import { Destructibles } from './props/destruct.js';
 import { Landmarks } from './props/landmarks.js';
-import { populate } from './props/layout.js';
+import { populate as sitges } from './props/mapas/sitges.js';
+import { populate as montserrat } from './props/mapas/montserrat.js';
+
+const MAPAS = { sitges, montserrat };
 
 export async function createProps(ctx) {
   const t0 = performance.now(), assets = await loadAssets(ctx), t1 = performance.now();
   const field = new Field(assets), solids = new Solids(ctx), destruct = new Destructibles(ctx, field), landmarks = new Landmarks(ctx, field);
   field.sun.copy(ctx.sunDir);
-  const world = populate(ctx, { field, solids, destruct, landmarks, assets });
+  const world = MAPAS[ctx.track.MAPA](ctx, { field, solids, destruct, landmarks, assets });
   field.build(); ctx.scene.add(field.root); ctx.render?.registerObject?.(field.root);
   landmarks.update(0);
 

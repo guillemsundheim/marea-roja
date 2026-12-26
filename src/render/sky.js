@@ -1,6 +1,7 @@
 // Cielo de hora dorada: dispersion Rayleigh/Mie integrada + cumulos volumetricos + cirros, horneado al arrancar.
 import * as THREE from 'three';
 import { MOVIL } from '../core/device.js';
+import { MAR } from '../core/track.js';
 import { FullPass } from './pass.js';
 import { LOOK, skyBakeGLSL, fitHorizon, v3 } from './atmosphere.js';
 
@@ -38,6 +39,30 @@ void main(){
   o = vec4(clamp((pf - (w1-1.0)) / (1.0 - (w1-1.0)), 0.0, 1.0), w1, w2, w3);
 }`;
 
+/**
+ * Sierras en el infinito, detras del relieve de verdad: capas cada vez mas palidas y las cimas reconocibles de cada mapa.
+ * capas: [altura (rad), rugosidad, bruma 0..1, desfase]; cimas: [azimut (rad, 0 = +X, hacia +Z), semiancho, altura, 1 si es una mola llana o 0 si es picuda, bruma].
+ */
+const sierrasGLSL = ({ capas, cimas }) => /* glsl */`
+float hs(float i, float m, float k){ return fract(sin(mod(i, m)*127.1 + k*311.7 + m)*43758.5453); }
+float on(float x, float m, float k){ x *= m; float i = floor(x), g = x - i; g = g*g*(3.0 - 2.0*g); return mix(hs(i, m, k), hs(i + 1.0, m, k), g); }
+float cresta(float a, float k){ float x = a*0.15915494 + 0.5, s = 0.0, w = 0.39; for (float m = 11.0; m < 900.0; m = floor(m*2.17)) { s += w*(1.0 - abs(2.0*on(x, m, k) - 1.0)); w *= 0.62; } return s; } // 0..1, periodica
+vec3 sierras(vec3 d, vec3 col){
+  if (d.y > 0.16) return col;
+  float a = atan(d.z, d.x), e = asin(clamp(d.y, -1.0, 1.0)); vec3 h = normalize(vec3(d.x, 0.035, d.z)); float mu = dot(h, SUN);
+  vec3 hz = mix(skyScatter(h), skyScatter(normalize(vec3(h.x, 0.30, h.z)))*vec3(1.0, 0.93, 1.04), 0.66*smoothstep(0.88, -0.25, mu)), roca = vec3(0.10, 0.125, 0.17) * SUN_E * 0.07;
+  float w = 0.0011, t;
+  ${capas.map(([al, ru, br, k]) => `t = ${al.toFixed(4)} * (1.0 + ${ru.toFixed(3)} * (cresta(a, ${k.toFixed(3)}) - 0.5)); col = mix(col, mix(roca, hz, ${br.toFixed(3)} + 0.10*smoothstep(t, 0.0, e)), smoothstep(t+w, t-w, e));`).join('\n  ')}
+  float m;
+  ${cimas.map(([az, sw, al, llana, br], i) => /* glsl */`{ float x = (a - ${az.toFixed(4)}) / ${sw.toFixed(4)}, n1 = on(x*0.11 + 0.5, 23.0, ${(1.3 + i).toFixed(1)}), n2 = on(x*0.11 + 0.5, 97.0, ${(2.1 + i).toFixed(1)}), n3 = on(x*0.11 + 0.5, 331.0, ${(3.7 + i).toFixed(1)}), f = max(abs(x) - 1.0, 0.0);
+    float falda = 0.76*exp(-pow(f, 1.25)*${llana ? '0.42' : '1.10'}) + (0.13*(n1 - 0.5) + 0.05*(n2 - 0.5) + 0.02*(n3 - 0.5))*exp(-f*0.35);
+    float cima = ${llana ? '1.0 + 0.045*x - 0.05*x*x + 0.05*(n2 - 0.5) + 0.03*(n3 - 0.5)' : '1.02*exp(-x*x*0.55) + 0.05*(n2 - 0.5) + 0.03*(n3 - 0.5)'}, borde = abs(x + 0.05) + 0.20*(n2 - 0.5) + 0.09*(n3 - 0.5);
+    m = ${al.toFixed(4)} * max(falda, mix(falda, cima, ${llana ? 'smoothstep(1.10, 0.93, borde)*0.62 + smoothstep(1.02, 0.84, borde)*0.38' : '1.0'}));
+    vec3 c = mix(roca, hz, ${br.toFixed(3)} + 0.14*smoothstep(m, 0.0, e)) * (1.0 - 0.05*smoothstep(0.80, 0.86, e/max(m, 1e-4))*n3); col = mix(col, c, smoothstep(m+w, m-w, e)); }`).join('\n  ')}
+  return mix(col, hz, 0.94*smoothstep(0.018, -0.002, e)); // bruma al pie: tapa el corte del relieve lejano
+}
+`;
+
 const skyFrag = (sunDir) => /* glsl */`
 precision highp sampler3D;
 in vec2 vUv; out vec4 o; uniform sampler3D tNoise;
@@ -48,7 +73,7 @@ float remap(float v, float a, float b, float c, float d){ return c + (clamp(v, a
 float n3(vec3 p){ return textureLod(tNoise, p, 0.0).g; }
 float coverage(vec2 p){
   float c = textureLod(tNoise, vec3(p/52000.0 + vec2(0.31, 0.12), 0.37), 0.0).g * 0.75 + textureLod(tNoise, vec3(p/17000.0, 0.71), 0.0).r * 0.42;
-  return clamp((c - 0.47) * 2.6, 0.0, 1.0);
+  return clamp((c - ${LOOK.cumulos.toFixed(3)}) * 2.6, 0.0, 1.0);
 }
 float density(vec3 p, float h, bool fine){
   float cov = coverage(p.xz); if (cov <= 0.01) return 0.0;
@@ -63,7 +88,7 @@ float density(vec3 p, float h, bool fine){
   return max(0.0, remap(d, er*0.52, 1.0, 0.0, 1.0) * 1.25);
 }
 float alt(vec3 p){ return length(p + vec3(0.0, RG, 0.0)) - RG; }
-void main(){
+${LOOK.sierras ? sierrasGLSL(LOOK.sierras) : ''}void main(){
   vec3 d = mrSkyDir(vUv); vec3 sky = skyScatter(d);
   vec3 dc = normalize(vec3(d.x, max(d.y, 0.002), d.z)); float mu = dot(dc, SUN);
   vec3 o0 = vec3(0.0, RG, 0.0); vec3 col = sky;
@@ -74,7 +99,7 @@ void main(){
     vec2 s = q/vec2(90000.0, 26000.0) + w*0.35; float c = 0.0, a = 0.5;
     for (int i=0;i<5;i++){ c += a*textureLod(tNoise, vec3(s, 0.13+0.17*float(i)), 0.0).g; s = s*2.03 + 0.17; a *= 0.52; }
     float m = textureLod(tNoise, vec3(q/140000.0, 0.45), 0.0).g;
-    c = smoothstep(0.50, 0.86, c + (m-0.5)*0.55) * 0.55;
+    c = smoothstep(0.50, 0.86, c + (m-0.5)*0.55) * ${LOOK.cirros.toFixed(3)};
     float fade = exp(-t/110000.0);
     vec3 ci = sunC * (0.55*hg(mu, 0.72) + 0.07) + sky*0.55 + vec3(0.03, 0.035, 0.05);
     col = mix(col, ci, c * fade); }
@@ -106,6 +131,7 @@ void main(){
       }
     }
   }
+  ${LOOK.sierras ? 'col = sierras(d, col);' : ''}
   o = vec4(min(col, vec3(60.0)), 1.0);
 }`;
 
@@ -130,6 +156,26 @@ void main(){
   o = vec4(col * vec3(0.94, 1.0, 1.10), 1.0); // sombras un punto mas frias
 }`;
 
+// Tierra adentro: mar de nubes al sol por el lado del valle (+Z) y la muralla de roca iluminada por el otro
+const equiSierra = (sunDir) => /* glsl */`
+in vec2 vUv; out vec4 o; uniform sampler2D tSky; uniform sampler3D tNoise; uniform vec3 uGround, uNube, uRoca;
+${skyMapGLSL}
+void main(){
+  float th = (vUv.y - 0.5) * 3.14159265, a = (vUv.x - 0.5) * 6.2831853; vec3 d = vec3(cos(th)*cos(a), sin(th), cos(th)*sin(a));
+  vec3 sky = textureLod(tSky, mrSkyUv(vec3(d.x, max(d.y, 0.003), d.z)), 0.0).rgb, hz = textureLod(tSky, mrSkyUv(normalize(vec3(d.x, 0.03, d.z))), 0.0).rgb;
+  float valle = smoothstep(-0.25, 0.35, d.z / max(1e-3, length(d.xz))), dn = max(0.05, -d.y);
+  float n1 = texture(tNoise, vec3(d.xz/dn*0.09, 0.4)).g, n2 = texture(tNoise, vec3(d.xz/dn*0.35, 0.4)).g;
+  vec3 land = uGround * mix(0.75, 1.0, smoothstep(0.0, -0.5, d.y)) * mix(0.42, 1.0, smoothstep(-0.97, -0.30, d.y)) * (0.80 + 0.4*n2); // la propia sombra del coche en los bajos
+  vec3 nube = uNube * (0.62 + 0.70*n1), g = mix(land, nube, valle * smoothstep(-0.42, -0.10, d.y)); g = mix(g, hz, smoothstep(-0.10, 0.0, d.y)*mix(0.25, 0.6, valle));
+  vec3 col = mix(g, sky, smoothstep(-0.006, 0.006, d.y));
+  // agujas: columnas redondeadas con canales en sombra
+  float n = texture(tNoise, vec3(a*0.9, 0.3, 0.5)).g*0.6 + texture(tNoise, vec3(a*3.1, 0.7, 0.2)).b*0.4, dedo = texture(tNoise, vec3(a*1.7, d.y*0.12, 0.8)).b;
+  float hgt = (0.05 + 0.42*n + 0.10*dedo) * smoothstep(0.30, 0.95, 1.0-valle), k = smoothstep(hgt+0.012, hgt-0.012, d.y) * smoothstep(-0.03, 0.02, d.y) * smoothstep(0.03, 0.08, hgt);
+  vec3 roca = mix(uRoca * mix(0.35, 1.15, smoothstep(0.25, 0.75, dedo)), vec3(0.035, 0.045, 0.028) * hz * 1.6, smoothstep(0.10, 0.03, d.y) * 0.85); // bosque al pie
+  col = mix(col, mix(roca, hz, 0.16), k);
+  o = vec4(col * vec3(0.95, 1.0, 1.08), 1.0);
+}`;
+
 const nextTick = () => new Promise((r) => setTimeout(r));
 
 export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm) {
@@ -139,7 +185,7 @@ export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm
   const equi = new THREE.WebGLRenderTarget(MOVIL ? 1024 : 2048, MOVIL ? 512 : 1024, { type: HF, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: LIN });
   equi.texture.mapping = THREE.EquirectangularReflectionMapping; equi.texture.wrapS = THREE.RepeatWrapping; equi.texture.name = 'cielo.equirect';
   const out = { texture: sky.texture, equirect: equi.texture, env: null, horizon: null, avg: null, dome: null, bake };
-  const ground = new THREE.Vector3(), W = 128; let envRT = null;
+  const ground = new THREE.Vector3(), nube = new THREE.Vector3(), roca = new THREE.Vector3(), W = 128; let envRT = null;
 
   /** Hornea cielo, reflejos y luz de entorno. Se repite tal cual si se pierde el contexto grafico. */
   async function bake() {
@@ -150,7 +196,7 @@ export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm
       void main(){ float a = vUv.x*6.2831853; vec3 h = normalize(vec3(cos(a), 0.035, sin(a))), c = skyScatter(h);
         // lejos del sol la calima toma el azul lavanda del cielo medio: separa los planos de montana
         c = mix(c, skyScatter(normalize(vec3(h.x, 0.30, h.z)))*vec3(1.0, 0.93, 1.04), 0.66*smoothstep(0.88, -0.25, dot(h, SUN))); o = vec4(c, 1.0); }`, {});
-    const ep = new FullPass('precision highp sampler3D;' + equiFrag(sunDir), { tSky: sky.texture, tNoise: noise.texture, uGround: ground });
+    const ep = new FullPass('precision highp sampler3D;' + (MAR ? equiFrag : equiSierra)(sunDir), { tSky: sky.texture, tNoise: noise.texture, uGround: ground, ...(!MAR && { uNube: nube, uRoca: roca }) });
     const pm = new THREE.PMREMGenerator(renderer);
     warm.passes([np, sp, hp, ep].filter(Boolean), sky); pm.compileEquirectangularShader(); // todos a la vez antes de esperar al primero
     await nextTick();
@@ -171,7 +217,8 @@ export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm
       const px = new Float32Array(W * 4); renderer.readRenderTargetPixels(strip, 0, 0, W, 1, px); hp.dispose(); strip.dispose();
       const samples = []; for (let i = 0; i < W; i++) { const a = ((i + 0.5) / W) * Math.PI * 2; samples.push({ mu: Math.cos(a) * sunDir.x + Math.sin(a) * sunDir.z, rgb: [px[i * 4], px[i * 4 + 1], px[i * 4 + 2]] }); }
       out.horizon = fitHorizon(samples); out.avg = [0, 1, 2].map((c) => samples.reduce((s, q) => s + q.rgb[c], 0) / W);
-      const alb = [0.36, 0.30, 0.225]; ground.set(...alb.map((a, c) => (a * (sunColor[c] * sunDir.y * 0.36 + out.avg[c] * 1.9)) / Math.PI));
+      const alb = LOOK.suelo, luz = (al, k) => al.map((a, c) => (a * (sunColor[c] * k + out.avg[c] * 1.9)) / Math.PI); ground.set(...luz(alb, sunDir.y * 0.36));
+      nube.set(...luz([0.84, 0.85, 0.87], sunDir.y * 1.15)); roca.set(...luz([0.36, 0.315, 0.265], 0.62)); out.nube = nube;
     }
     // ---- entorno para reflejos y luz ambiente
     renderer.setRenderTarget(equi); ep.draw(renderer); ep.dispose();

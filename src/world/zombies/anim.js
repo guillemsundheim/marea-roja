@@ -93,7 +93,7 @@ export class Rig {
       this.leg[s] = { a: T.distanceTo(K), b: K.distanceTo(F), qt: aim(K.clone().sub(T), Z, new THREE.Quaternion()).invert(), qs: aim(F.clone().sub(K), Z, new THREE.Quaternion()).invert(), foot: F };
     }
     // el flotador obliga a llevar los brazos abiertos; la bandeja, algo separados
-    this.armOut = { flotador: 44, heladero: 16, socorrista: 9, turista: 9, pamela: 7 }[type.name] ?? 3;
+    this.armOut = { flotador: 44, heladero: 16, socorrista: 9, turista: 9, pamela: 7, excursionista: 11, boletaire: 13, escalador: 14 }[type.name] ?? 3;
   }
   /** Calcula matrices globales para el ciclo `c` en la fase p (0..1). */
   pose(c, p) {

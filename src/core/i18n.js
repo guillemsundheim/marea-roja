@@ -5,8 +5,12 @@ import en from '../i18n/en.js';
 import ca from '../i18n/ca.js';
 import eu from '../i18n/eu.js';
 import gl from '../i18n/gl.js';
+import { MAPA } from './mapa.js';
 
 const DICT = { es, en, ca, eu, gl };
+/** Textos propios del mapa que se juega (mapas.<id>.textos) encima de los comunes. Sobre una lista, un objeto { 1: '...' } cambia solo esa frase. */
+const mix = (a, b) => { const o = Array.isArray(a) ? [...a] : { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) ? mix(a[k], b[k]) : b[k]; return o; };
+for (const l in DICT) DICT[l] = mix(DICT[l], DICT[l].mapas[MAPA].textos);
 /** [código, nombre en su propia lengua]. */
 export const LANGS = [['es', 'Español'], ['en', 'English'], ['ca', 'Català'], ['eu', 'Euskara'], ['gl', 'Galego']];
 

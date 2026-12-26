@@ -16,7 +16,7 @@ export function buildRoad() {
     const rows = Math.round(len), pos = [], nor = [], aR = [], aQ = [], idx = [], K = 11;
     for (let i = 0; i <= rows; i++) {
       const s = c * len + (len * i) / rows, sw = T.sidewalk(s)[0] > 0, zoneP = taper(s, Z.paseo, 30), cur = T.inRange(s, Z.curvas) ? smoothstep(2520, 2700, s) : 0;
-      const q0 = T.sample(s, 0, {}), sand = clamp(Math.max(zoneP, cur, T.inRange(s, Z.puente) ? 0.35 * smoothstep(740, 688, s) : 0, s > 617 && s < 700 ? 0.7 * smoothstep(700, 617, s) : 0), 0, 1);
+      const q0 = T.sample(s, 0, {}), sand = !T.MAR ? 0 : clamp(Math.max(zoneP, cur, T.inRange(s, Z.puente) ? 0.35 * smoothstep(740, 688, s) : 0, s > 617 && s < 700 ? 0.7 * smoothstep(700, 617, s) : 0), 0, 1);
       const ex = sw ? 0.02 : 0.62;
       for (let j = 0; j < K; j++) {
         const lat = lerp(-q0.hw - ex, q0.hw + ex, j / (K - 1)); T.sample(s, lat, p); pos.push(p.x, p.y, p.z);
@@ -51,7 +51,7 @@ export function buildEdges(M) {
   const stone = { layer: L.concrete, fx: 2, tint: [1.02, 1.0, 0.98] }, stoneS = { ...stone, sand: 0.3 };
   for (const [zone, wl, wr] of SIDEWALKS) for (const side of [-1, 1]) {
     const w = side < 0 ? wl : wr, paseo = zone === 'paseo', curb = paseo ? stoneS : stone;
-    const pave = { paseo: { layer: L.paving, sand: side > 0 ? 0.30 : 0.16 }, pueblo: { layer: L.cobble }, puente: { layer: L.concrete, tint: [0.9, 0.88, 0.84] }, tunel: { layer: L.concrete, tint: [0.62, 0.59, 0.55] } }[zone];
+    const pave = { paseo: { layer: L.paving, sand: side > 0 ? 0.30 : 0.16 }, pueblo: { layer: L.cobble }, puente: { layer: L.concrete, tint: [0.9, 0.88, 0.84] }, tunel: { layer: L.concrete, tint: [0.62, 0.59, 0.55] }, plaza: { layer: L.masonry, tint: [0.92, 1.03, 1.42] } }[zone];
     const wall = { layer: paseo ? L.masonry : L.concrete, sand: 0, tint: [0.95, 0.93, 0.9] };
     for (let [a, b] of ranges(zone)) {
       if (zone === 'tunel') { a -= 9; b += 9; }
@@ -76,8 +76,8 @@ function pianos(M) {
 }
 function ditches(M) {
   for (const side of [-1, 1]) runs((s) => Math.max(0, ditchAt(s) * side), (a, b) => {
-    const m = { layer: L.concrete, tint: [0.86, 0.80, 0.72], sand: 0.3 }, d = { ...m, tint: [0.66, 0.58, 0.48], sand: 0.55 };
-    const prof = (s) => { const hw = T.sample(s, 0, {}).hw, k = Math.abs(ditchAt(s)); return mir(side, [[hw + 0.55, -0.35], [hw + 0.58, -0.012], [hw + 1.12, 0.0], [hw + 1.52, -0.20 * k], [hw + 1.92, -0.21 * k], [hw + 2.38, 0.05], [hw + 3.02, 0.04], [hw + 3.05, -0.4]]); };
+    const MT = T.LLOC, m = MT ? { layer: L.concrete, tint: [0.98, 0.96, 0.95] } : { layer: L.concrete, tint: [0.86, 0.80, 0.72], sand: 0.3 }, d = MT ? { ...m, tint: [0.62, 0.59, 0.55] } : { ...m, tint: [0.66, 0.58, 0.48], sand: 0.55 };
+    const prof = (s) => { const hw = T.sample(s, 0, {}).hw, k = Math.abs(ditchAt(s)); return mir(side, [[hw + 0.55, -0.35], [hw + 0.58, MT ? 0.014 : -0.012], [hw + 1.12, MT ? 0.012 : 0.0], [hw + 1.52, -0.20 * k], [hw + 1.92, -0.21 * k], [hw + 2.38, 0.05], [hw + 3.02, 0.04], [hw + 3.05, -0.4]]); };
     M.ribbon(a, b, prof, mrr(side, [m, m, m, d, m, m, m]), { step: 2, solid: true }); M.cap(a, prof(a), m, -1); M.cap(b, prof(b), m, 1);
   });
 }
@@ -92,7 +92,7 @@ export const TIP = 4;
 export const wallTop = (a, b, s) => WALL.h * lerp(0.04, 1, clamp(Math.min(s - a, b - s) / TIP, 0, 1));
 /** Murete del paseo hacia la playa, con pilastras, huecos y rampas. */
 function promenade(M) {
-  const a0 = Z.paseo[0] + 5, L0 = T.wrapS(Z.paseo[1] - Z.paseo[0]) - 10, m = { layer: L.masonry, tint: [1.04, 1.02, 0.98] }, cap = { layer: L.concrete, sand: 0.25, tint: [1.08, 1.04, 0.96] }; let st = -1;
+  if (!Z.paseo) return; const a0 = Z.paseo[0] + 5, L0 = T.wrapS(Z.paseo[1] - Z.paseo[0]) - 10, m = { layer: L.masonry, tint: [1.04, 1.02, 0.98] }, cap = { layer: L.concrete, sand: 0.25, tint: [1.08, 1.04, 0.96] }; let st = -1;
   for (let i = 0; i <= L0; i++) { const on = i < L0 && gapDist(a0 + i) > 0.6; if (on && st < 0) st = i; if (!on && st >= 0) { if (i - st > 5) wallRuns.push([a0 + st, a0 + i]); st = -1; } }
   for (const [a, b] of wallRuns) {
     const y0 = (s) => curbHeight(s, 'paseo'), prof = (s) => { const c = T.sample(s, 0, {}).hw + WALL.lat + wallFlare(a, b, s), t = WALL.t / 2, y = y0(s), h = y + wallTop(a, b, s); return [[c - t, y - 1.2], [c - t, h - 0.1], [c - t - 0.05, h - 0.1], [c - t - 0.05, h - 0.02], [c - t - 0.02, h], [c + t + 0.02, h], [c + t + 0.05, h - 0.02], [c + t + 0.05, h - 0.1], [c + t, h - 0.1], [c + t, y - 1.2]]; };

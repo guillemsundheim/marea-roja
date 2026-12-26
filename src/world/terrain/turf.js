@@ -33,13 +33,13 @@ function lightTuft(seed, blades, H, spread) {
 /** Siembra (solo bake.mjs): [x, z (2 cm), y (cm), pendiente x, z (1/64), especie * 16 + sequedad] por mata, por celdas. */
 export function sowTurf() {
   const r = rng(4242), cells = new Map(), g = {}, m = [0, 0, 0, 0], n = new THREE.Vector3(), Q = Math.round;
-  for (let i = 0; i < 190000; i++) {
+  const MT = T.LLOC; for (let i = 0; i < (MT ? 64000 : 190000); i++) {
     const s = r() * T.LENGTH, side = r() < 0.5 ? -1 : 1, off = 1.1 + r() ** 2.1 * 42, p0 = T.sample(s, 0, {}), sw = T.sidewalk(s)[side < 0 ? 0 : 1], lat = side * (p0.hw + sw + off), { x, z } = T.sample(s, lat, {});
-    if (off < 3.4 && ditchAt(s) * side > 0) continue; const y = groundAt(x, z, g); if (g.lid && Math.abs(g.p.lat) < 14 || T.terraceAt(x, z, g.p) > 0 || T.apron(x, z, g.p) > 0.3) continue; if (y < 1.6 || g.p.dist < p0.hw + sw + 0.8 || T.inRange(s, T.ZONES.puente, 4) && y < p0.y - 3 && y < 2.5) continue; g.y = y;
+    if (off < 3.4 && ditchAt(s) * side > 0) continue; const y = groundAt(x, z, g); if (g.lid && Math.abs(g.p.lat) < 14 || T.terraceAt(x, z, g.p) > 0 || T.apron(x, z, g.p) > 0.3) continue; if (y < 1.6 || g.p.dist < p0.hw + sw + 0.8 || T.inRange(s, T.ZONES.puente, 4) && y < p0.y - 3 && y < 2.5) continue; g.y = y; if (MT && (MT.drecera(x, z)?.d < 0.6 || MT.via(x, z).d < 5 || MT.volat(x, z, g.p))) continue;
     const lat0 = g.p.lat, k = g.p; masksAt(x, z, g, m); const clump = fbm(x / 7, z / 7, 3, 505), dens = (m[1] * 0.95 + 0.22) * (1 - m[0]) * (1 - 0.72 * m[3]) * smoothstep(-0.42, 0.25, clump) + m[0] * smoothstep(0.18, 0.5, clump) * smoothstep(58, 74, T.coastZ(x) - z) * 0.5;
     if (r() > dens) continue; const e = 0.8, hx = y - groundAt(x + e, z, g), hz = y - groundAt(x, z + e, g); n.set(hx, e, hz).normalize(); if (n.y < 0.80) continue;
     const kind = r() < 0.48 ? 0 : r() < 0.86 ? 1 : 2, key = `${Math.floor(x / CELL)}|${Math.floor(z / CELL)}`; let c = cells.get(key); if (!c) cells.set(key, (c = []));
-    const dry = r() * 0.55 + smoothstep(-0.3, 0.4, fbm(x / 26, z / 26, 2, 91)) * 0.45; c.push([Q(x * 50), Q(z * 50), Q(y * 100), Q(n.x * 64), Q(n.z * 64), kind * 16 + Q(dry * 15)]);
+    const dry = r() * 0.55 + smoothstep(-0.3, 0.4, fbm(x / 26, z / 26, 2, 91)) * 0.45, sec = MT ? dry * 0.55 : dry; c.push([Q(x * 50), Q(z * 50), Q(y * 100), Q(n.x * 64), Q(n.z * 64), kind * 16 + Q(sec * 15)]);
   }
   return [...cells.values()].flatMap((c) => c.sort((a, b) => a[5] - b[5]).flat());
 }

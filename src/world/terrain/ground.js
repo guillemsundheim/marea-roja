@@ -13,8 +13,11 @@ export function offBy(x, z, size, st, tol) {
   for (let i = 0; i <= size; i += st) for (let j = 0; j <= size; j += st) { const u = i / size, v = j / size; if (Math.abs((a * (1 - u) + b * u) * (1 - v) + (e * (1 - u) + c * u) * v - y(x - h + i, z - h + j)) > tol) return true; }
   return false;
 }
+/** Borde de una losa de un solar: dentro no hay malla, asi que ahi hacen falta celdas de 1 m, tambien en la malla ligera. */
+const _l = {};
+export const cantoLosa = (x, z, size) => { const L = T.LLOC, h = size / 2, st = size > 8 ? 2 : 1; if (!L) return false; let a = -1; for (let i = 0; i <= size; i += st) for (let j = 0; j <= size; j += st) { const u = x - h + i, v = z - h + j, p = T.project(u, v, _l), k = L.tapat(u, v, p) ? 1 : L.volat(u, v, p) ? 2 : 0; if (a >= 0 && k !== a) return true; a = k; } return false; };
 /** Lado maximo de la celda de centro (x, z) a d metros de la pista: en la Punta y los espigones se parte hasta seguir cada canto. */
-export const TARGET = (d, x, z, size) => { const t = BASE(d); return size <= t && size > 1 && size <= 8 && T.detailAt(x, z) && offBy(x, z, size, 1, size > 2 ? 0.12 : 0.3) ? size / 2 : t; };
+export const TARGET = (d, x, z, size) => { const t = BASE(d); if (T.LLOC && size > 1 && size <= 32 && d < 130 && cantoLosa(x, z, size)) return size / 2; return size <= t && size > 1 && size <= 8 && T.detailAt(x, z) && offBy(x, z, size, 1, size > 2 ? 0.12 : 0.3) ? size / 2 : t; };
 
 /** even: parte las celdas que tocan otra de menos de la mitad de lado (el cosido solo sabe salvar un nivel).
  *  target(d, x, z, lado): lado maximo de la celda de centro (x, z) que queda a d metros de la pista; piece(s): lado del trozo para celdas de lado s. */
@@ -56,7 +59,8 @@ export function buildGround({ target = TARGET, piece = PIECE, even = false } = {
      coast.push(Math.max(-60, Math.min(200, d)));
     // 1 = tapado por lo construido, 2 = cubierta del tunel, 4 = dentro del hueco de la boca
     const al = Math.abs(q.lat), sw = T.sidewalk(q.s)[q.lat < 0 ? 0 : 1], bridge = T.inRange(q.s, T.ZONES.puente, -1);
-    flag.push((!g.lid && !g.far && !bridge && q.dist < 30 && al < q.hw + (sw || 0.1) - 1.0 ? 1 : 0) | (g.lid ? 2 : 0) | (al < 11.2 && q.dist < 30 ? 4 : 0));
+    const L = T.LLOC, pla = L && !g.far ? L.tapat(x, z, q) : false, aire = L?.volat(x, z, q); // losas de los solares; bajo el tablero volado el suelo se ve
+    flag.push((pla || !g.lid && !g.far && !bridge && !aire && q.dist < 30 && al < q.hw + (sw || 0.1) - 1.0 ? 1 : 0) | (g.lid ? 2 : 0) | (al < 11.2 && q.dist < 30 ? 4 : 0));
     return i;
   };
   const nl = leaves.length / 4, corner = new Int32Array(nl * 4);

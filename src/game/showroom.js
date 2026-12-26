@@ -1,10 +1,13 @@
 // Garaje al aire libre: el coche elegido, en 3D real, aparcado en el paseo con el mar detrás.
 import { carDef } from '../vehicle/carDefs.js';
+import { JOC } from '../core/mapas/joc.js';
 
 export function createShowroom(ctx, game) {
   const { THREE, track: T } = ctx, cache = new Map(), base = new THREE.Vector3(), quat = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
   let current = null, want = null, spin = 0, drop = 0;
   const spot = () => {
+    // el mapa puede traer su sitio: { x, z, giro del coche }
+    const g = JOC.garaje; if (g) return { x: g.x, y: ctx.terrain?.surfaceHeight?.(g.x, g.z) ?? T.project(g.x, g.z).y, z: g.z, heading: g.giro + 3.54 };
     // un hueco despejado del paseo, del lado del mar
     const obs = ctx.props?.obstacles ?? []; let best = null, bd = -1;
     for (let s = T.START_S + 40; s < T.START_S + 380; s += 6) {

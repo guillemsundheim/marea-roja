@@ -1,18 +1,21 @@
 // Comprueba las lenguas contra src/i18n/es.js: mismas claves, listas, huecos {x} y etiquetas, letras que existan en la fuente propia y largos razonables.
 // node tools/i18n_check.mjs [en ca eu gl]   Sale con 1 si hay errores; los avisos de largo no cuentan como error.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { CHARS } from '../src/ui/glyphs.js';
+import { MAPAS, KM } from '../src/core/mapa.js';
 import es from '../src/i18n/es.js';
 
 const langs = process.argv.length > 2 ? process.argv.slice(2) : ['en', 'ca', 'eu', 'gl'];
-const BODY = /^(rotulo|fallo|carga|pausa\.bajada|cortina\.(consejos|teclado|tactil)|tactil\.(?!desliza|gas|freno|derrape|toca|gira$)|ajustes\.bajada|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
-const MAX = [[/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(movil|baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
+const BODY = /^(mapas\.(bajada|nota|\w+\.lema)$|rotulo|fallo|carga|pausa\.bajada|cortina\.(consejos|teclado|tactil)|tactil\.(?!desliza|gas|freno|derrape|toca|gira$)|ajustes\.bajada|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
+const MAX = [[/^mapas\.(titulo|garaje|ir)$/, 20], [/^mapas\.largo$/, 26], [/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(movil|baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
   [/^controles\.(?!titulo|bajada)/, 23], [/^tecla\./, 11], [/^tactil\.(gas|freno|derrape|toca)$/, 9], [/^tactil\.(girar|acelera|frena|nitro|derrapa|repara|camara|mapa)$/, 32], [/^menu\.(?!seguro|reparto)/, 17], [/^bidon\.\w+\.nombre$/, 24], [/^frases\./, 42], [/^coche\.\w+\.nombre$/, 17], [/^aviso\.\w+Sub$/, 50], [/^cuenta\.(pagado|moroso)$/, 10], [/^hud\.ya$/, 12]];
 const known = new Set(CHARS.flatMap((c) => [c, c.toLocaleLowerCase('es')]).concat(' '));
 const holes = (s) => (s.match(/\{\w+\}|<[^>]+>/g) ?? []).sort().join(' ');
 let bad = 0; const err = (...a) => { bad++; console.log('ERROR', ...a); }, warn = (...a) => console.log('largo', ...a);
 
-function walk(l, a, b, key) {
+function walk(l, a, b, full) {
+  const key = full.replace(/^mapas\.\w+\.textos\./, ''); // los textos propios de un mapa cumplen lo mismo que los que sustituyen
   if (typeof a === 'string') {
     if (typeof b !== 'string' || !b.trim()) return err(l, key, 'falta o no es texto');
     if (holes(a) !== holes(b)) err(l, key, `huecos distintos: "${a}" / "${b}"`);
@@ -24,11 +27,25 @@ function walk(l, a, b, key) {
     b.forEach((s, i) => walk(l, a[Math.min(i, a.length - 1)], s, `${key}.${i}`));
   } else {
     if (!b || typeof b !== 'object') return err(l, key, 'falta el grupo');
-    for (const k in a) walk(l, a[k], b[k], key ? `${key}.${k}` : k);
+    for (const k in a) walk(l, a[k], b[k], full ? `${full}.${k}` : k);
     for (const k in b) if (!(k in a)) err(l, `${key}.${k}`, 'sobra');
   }
 }
-for (const l of ['es', ...langs]) walk(l, es, (await import(`../src/i18n/${l}.js`)).default, '');
+/** Lo que un mapa pone encima ha de existir debajo, con los mismos huecos; { 1: '...' } sobre una lista cambia esa frase. */
+function encima(l, a, b, key) {
+  for (const k in b) {
+    const u = a?.[k], v = b[k], q = `${key}.${k}`; if (u === undefined) { err(l, q, 'no hay texto comun al que sustituir'); continue; }
+    if (v && typeof v === 'object' && !Array.isArray(v)) { encima(l, u, v, q); continue; }
+    if (Array.isArray(u) !== Array.isArray(v)) { err(l, q, 'uno es lista y el otro no'); continue; }
+    const has = new Set([].concat(u).map(holes)); for (const s of [].concat(v)) if (!has.has(holes(s))) err(l, q, `huecos distintos de los del texto comun: "${s}"`);
+  }
+}
+for (const l of ['es', ...langs]) {
+  const d = (await import(`../src/i18n/${l}.js`)).default; walk(l, es, d, '');
+  for (const m of MAPAS) if (d.mapas?.[m]) encima(l, d, d.mapas[m].textos ?? {}, `mapas.${m}.textos`); else err(l, 'mapas.' + m, 'falta el mapa');
+}
+// lo que dicen las postales que mide cada vuelta
+for (const m of MAPAS) { const km = +execFileSync(process.execPath, ['--input-type=module', '-e', "console.log((await import('./src/core/track.js')).LENGTH / 1000)"], { env: { ...process.env, MAPA: m } }); if (Math.abs(km - KM[m]) > 0.05) err('es', 'KM.' + m, `src/core/mapa.js dice ${KM[m]} y la vuelta mide ${km.toFixed(3)}`); }
 
 // carteles del decorado: mismas claves; largos orientativos (se estrechan para caber)
 const signs = async (l) => (await import(`../dev/carteles/${l}.js`)).default, model = await signs('es');
@@ -48,6 +65,6 @@ for (const [tipo, k] of [['socorrista', 'camiseta'], ['heladero', 'helados']]) f
 
 // claves escritas tal cual en el código que no existan en es.js
 const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js') && !/i18n/.test(f)); let used = 0;
-for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|tactil|pausa|cuenta|hud|aviso|golpe|bidon|final|frases)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
+for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|tactil|pausa|cuenta|hud|aviso|golpe|bidon|final|frases|mapas)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
 for (const m of readFileSync('src/vehicle/carModel/livery.js', 'utf8').matchAll(/P\.sign\('\w+', '(\w+)'/g)) { used++; if (!es.rotulo[m[1]]) err('es', 'rotulo.' + m[1], 'se usa en livery.js y no existe'); }
 console.log(bad ? `${bad} errores` : `Correcto: ${langs.join(', ')} (${used} usos revisados)`); process.exit(bad ? 1 : 0);

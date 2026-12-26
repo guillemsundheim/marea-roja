@@ -1,6 +1,7 @@
 // Piloto automatico: sigue la trazada, esquiva, adelanta, embiste y se recupera. Escribe en car.controls.
 import * as track from '../../core/track.js';
 import { clamp, lerp, rng } from '../../core/noise.js';
+import { JOC } from '../../core/mapas/joc.js';
 import { racingLine, speedProfile, beachRuns, beachLat, beachSpeed, rejoin } from './racingLine.js';
 
 // Personalidad: skill (ritmo), aggr (embestir), nitro (alegria), beach (atajos), grudge (venganza), block (cerrar), wide (cuanto se sale)
@@ -13,6 +14,7 @@ const WHO = {
   sepulturero: { skill: 0.98, aggr: 0.8, nitro: 0.5, beach: 0.05, grudge: 1.0, block: 0.7 },
 };
 const half = track.LENGTH / 2;
+const MONT = JOC.caida < Infinity, FAR = MONT ? 16 : 34, SIDE = MONT ? 20 : 5; // en la montana fuera de la calzada hay bosque o vacio: el rival extraviado vuelve antes
 export const deltaS = (a, b) => { let d = track.wrapS(a - b); return d > half ? d - track.LENGTH : d; };
 let runs = null, obstacles = null, forms = null;
 export const resetRoutes = () => { runs = obstacles = forms = null; };
@@ -26,7 +28,15 @@ function roadObstacles(ctx) {
   if (obstacles) return obstacles;
   const p = {}; obstacles = [];
   for (const o of ctx.props?.obstacles ?? []) { track.project(o.x, o.z, p); if (Math.abs(p.lat) < p.hw + 26 && p.dist < p.hw + 26) obstacles.push({ s: p.s, lat: p.lat, r: o.r ?? 0.5, ref: o }); }
+  if (MONT) for (const r of ctx.props?.ramps ?? []) { track.project(r.x, r.z, p); obstacles.push({ s: p.s, lat: p.lat, r: r.width / 2 + 0.3, ref: r, far: 1.3, solo: !flysOut(r) && Math.abs(racingLine().latAt(p.s) - p.lat) < r.width / 2 - 1.2 }); } // solo: se salta si no hay nadie al lado; de dos en dos, uno acaba al otro lado del pretil
   return obstacles.sort((a, b) => a.s - b.s);
+}
+/** El vuelo recto desde la rampa se sale de la calzada: un rival la rodea (el jugador, que se apane). Tambien rodea las que la
+ *  trazada pisaria de medio lado: con un eje encima y otro fuera el coche vuelca hacia el vacio. */
+function flysOut(r) {
+  const p = {}, dx = Math.sin(r.heading), dz = Math.cos(r.heading);
+  for (let d = 20; d <= 95; d += 5) { track.project(r.x + dx * d, r.z + dz * d, p); if (Math.abs(p.lat) > p.hw - 1.2) return true; }
+  return false;
 }
 
 export class Driver {
@@ -68,16 +78,17 @@ export class Driver {
     const lane = this.beach(s, L * 0.6); if (lane != null) { goal = lane; vMax = Math.min(vMax, this.gapDist < 30 ? 19 : this.gapDist < 100 ? 19 + (this.gapDist - 30) * 0.32 : 44, this.runS ? beachSpeed(this.runS, deltaS(s, this.runS.s0)) : 44); }
 
     if (this.mode === 'attack') {
+      const push = this.profile.at(s + v * 0.5) < 16 ? 1.08 : 1.3; // en las herraduras no se embiste mas deprisa de lo que da la curva
       const t = this.target, ds = deltaS(t.trackPos.s, s), reach = (car.def.length + t.def.length) / 2 + 0.6, tl = t.trackPos.lat;
       if (ds > reach) { // detras: a por el, apuntando a donde estara
         const eta = clamp(ds / Math.max(4, v - t.speed), 0, 1.2), side = t.velocity.x * -trackT(t).tz + t.velocity.z * trackT(t).tx;
-        goal = lerp(goal, tl + side * eta * 0.7, clamp(1.4 - ds / 45, 0, 1)); vMax = Math.max(vMax * lerp(1.06, 1.16, this.aggression), Math.min(t.speed + 6, vMax * 1.3)); car.powerScale *= 1.12; wantNitro = ds < 34 && (straight || ds < 12) && Math.abs(tl - tp.lat) < 2.5; press = ds < 18;
+        goal = lerp(goal, tl + side * eta * 0.7, clamp(1.4 - ds / 45, 0, 1)); vMax = Math.max(vMax * Math.min(push, lerp(1.06, 1.16, this.aggression)), Math.min(t.speed + 6, vMax * push)); car.powerScale *= 1.12; wantNitro = ds < 34 && (straight || ds < 12) && Math.abs(tl - tp.lat) < 2.5; press = ds < 18;
       } else if (ds > -reach) { 
         // al lado: se abre para coger carrerilla y suelta el volantazo
         const side = Math.sign(tp.lat - tl) || 1, gap = Math.abs(tp.lat - tl) - (car.def.width + t.def.width) / 2, room = side > 0 ? hw - tp.lat : hw + tp.lat;
         this.swipe = (this.swipe ?? 0) + h; if (this.swipe > 1.7) this.swipe = 0;
         const wind = this.swipe < 0.7 && gap < 1.9 && room > 1.6; if (!wind && this.swipe < 0.7) this.swipe = 0.7;
-        goal = wind ? tl + side * 5 : tl - side * 4; this.slam = wind ? 0 : -side; vMax = Math.min(vMax * 1.12, Math.max(8, t.speed + (ds - 0.8) * 1.8 + 0.5)); press = true; }
+        goal = wind ? tl + side * 5 : tl - side * 4; this.slam = wind ? 0 : -side; vMax = Math.min(vMax * Math.min(push, 1.12), Math.max(8, t.speed + (ds - 0.8) * 1.8 + 0.5)); press = true; }
       else { goal = tl; vMax = Math.min(vMax, Math.max(10, t.speed * (ds < -14 ? 0.9 : 1.02))); } // delante: cierra la puerta
       if (lane == null) goal = clamp(goal, -hw + 0.9, hw - 0.9);
     }
@@ -100,7 +111,8 @@ export class Driver {
     for (const o of roadObstacles(ctx)) {
       if (o.ref.broken || o.ref.alive === false) continue;
       if (this.runS?.path && lane != null) break; // la ruta por la arena ya los esquiva
-      const ds = deltaS(o.s, s); if (ds < -1 || ds > 14 + v * 1.1) continue;
+      const ds = deltaS(o.s, s); if (ds < -1 - (o.far ? o.ref.length : 0) || ds > 14 + v * (1.1 + (o.far ?? 0))) continue;
+      if (o.solo) { if (ds > 8 + v * 0.9) this.dodge = moon < 0.9 || list.some((c) => c !== car && !c.wrecked && Math.abs(deltaS(c.trackPos.s, s)) < 14) ? o : null; if (this.dodge !== o) continue; } // se decide con tiempo de rodearla; con gravedad lunar, nunca
       const need = o.r + car.def.width / 2 + 0.5; if (Math.abs(o.lat - goal) >= need) continue;
       if (lane == null && Math.abs(o.lat) > hw + 1) { goal = clamp(goal, -Math.abs(o.lat) + need, Math.abs(o.lat) - need); continue; }
       const r = o.lat + need, l = o.lat - need; goal = Math.abs(r - goal) < Math.abs(l - goal) && (r < hw - 1 || lane != null) || l < -hw + 1 ? r : l;
@@ -126,8 +138,8 @@ export class Driver {
     if (car.nitro < 0.06 || !straight || (this.runS && this.gapDist < 70)) this.nitroOn = false;
 
     // --- atascos, vuelcos y extravios
-    const off = tp.dist > hw + 34 || (Math.abs(tp.lat) < hw + 5 && tp.y - car.pos.y > 2.5);
-    this.lostT = off ? this.lostT + h : 0;
+    const off = tp.dist > hw + FAR || (Math.abs(tp.lat) < hw + SIDE && tp.y - car.pos.y > 2.5);
+    this.lostT = off ? this.lostT + h : MONT && Math.abs(tp.lat) > hw + 2.5 ? this.lostT + h * 0.5 : 0; // por fuera del pretil no hay por donde volver: a los 4-5 s, grua
     if (car.progress > this.markP + 6 || !this.markP) { this.markP = car.progress; this.markT = 0; } else this.markT += h;
     if (this.revT > 0) {
       this.revT -= h; throttle = 0; brake = 1; steer = -steer; if (this.revT <= 0) this.stuckT = 0;

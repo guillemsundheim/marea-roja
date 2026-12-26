@@ -43,7 +43,7 @@ export async function createRender(ctx) {
 
   const uniforms = {
     sunDir: { value: sunDir }, sunColor: { value: new THREE.Vector3(...sunRgb) }, time: { value: 0 }, cameraPos: { value: new THREE.Vector3() },
-    resolution: { value: new THREE.Vector2(1, 1) }, cameraNF: { value: new THREE.Vector2(0.1, 4000) }, exposure: { value: 0.52 },
+    resolution: { value: new THREE.Vector2(1, 1) }, cameraNF: { value: new THREE.Vector2(0.1, 4000) }, exposure: { value: LOOK.exposicion },
     tDepth: { value: null }, tOpaque: { value: null }, tSky: { value: null }, tSkyEqui: { value: null },
     sunMats: { value: sun.shadow.matrices }, sunCasc: { value: sun.shadow._cascadeData },
   };
@@ -137,7 +137,7 @@ export async function createRender(ctx) {
   }
 
   const api = {
-    renderer, uniforms, effects, sunLight: sun, sunColor: sun.color, skyTexture: sky.equirect, envMap: sky.env, post, registerObject,
+    renderer, uniforms, effects, luces: { sol: sunRgb, cielo: sky.avg }, sunLight: sun, sunColor: sun.color, skyTexture: sky.equirect, envMap: sky.env, post, registerObject,
     glsl: {
       fog,
       sky: 'uniform sampler2D tSky;\n' + skyMapGLSL + '\nvec3 mrSky(vec3 dir){ return textureLod(tSky, mrSkyUv(dir), 0.0).rgb; }\n',

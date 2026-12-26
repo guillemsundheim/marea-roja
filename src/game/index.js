@@ -10,6 +10,7 @@ import { createPowerups } from './powerups.js';
 import { createShowroom } from './showroom.js';
 import { loadSave, writeSave } from './storage.js';
 import { loadFont } from '../ui/font.js';
+import { MAPA, MAPAS, RESCATE, recargar, vieneDeElegir } from '../core/mapa.js';
 
 const newStats = () => ({ kills: 0, killCredits: 0, crashes: 0, crashCredits: 0, wreckCredits: 0, styleCredits: 0, comboBonus: 0, airKills: 0, props: 0, pickups: 0, rivalsDown: 0, bestAir: 0, bestDrift: 0, topSpeed: 0, spent: 0 });
 
@@ -42,6 +43,10 @@ export async function createGame(ctx) {
     setPaint(i) { save.garage.paint[save.garage.car] = i; showroom.paint(); writeSave(save); },
     paintOf(id) { const list = paints(carDef(id)); return list[save.garage.paint[id] ?? 0] ?? list[0]; },
     setOption(k, v) { save.garage[k] = v; writeSave(save); },
+    /** Marcas de cada mapa. Las de Sitges van sueltas en save.records, como cuando era el unico. */
+    recordsOf: (id) => (id === MAPAS[0] ? save.records : (save.records[id] ??= {})),
+    /** El mapa se decide al cargar la pagina: se guarda, sube la marea, se recarga y se vuelve derecho al garaje. */
+    elegirMapa(id) { this.setOption('map', id); if (id === MAPA) return this.toGarage(); raceId++; this.loading = true; setTimeout(recargar, 620, id); },
     setSetting(k, v) { save.settings[k] = v; writeSave(save); applySettings(k); if (k === 'lang') relabel(v); },
 
     // ------------------------------------------------------------ estados
@@ -129,14 +134,14 @@ export async function createGame(ctx) {
     const st = game.stats, end = t('final.' + (result === 'derrota' ? reason : result)), win = result !== 'derrota', r = game.player?.race;
     if (win) { save.totals.wins++; const prize = Math.round((5000 * game.diff.pay * Math.max(1, game.laps * 0.6)) / 100) * 100; st.prize = prize; game.credits += prize; }
     save.totals.kills += st.kills;
-    const key = `${game.diff.id}-${game.laps}`, rec = save.records[key] ?? {}, news = {};
+    const book = game.recordsOf(MAPA), key = `${game.diff.id}-${game.laps}`, rec = book[key] ?? {}, news = {};
     if (result === 'vueltas' && (!rec.time || game.elapsed < rec.time)) { rec.time = game.elapsed; news.time = true; }
-    if (r?.bestLap && (!save.records.lap || r.bestLap < save.records.lap)) { save.records.lap = r.bestLap; news.lap = true; }
+    if (r?.bestLap && (!book.lap || r.bestLap < book.lap)) { book.lap = r.bestLap; news.lap = true; }
     if (game.credits > (rec.credits ?? 0)) { rec.credits = game.credits; news.credits = true; }
-    save.records[key] = rec; writeSave(save);
+    book[key] = rec; writeSave(save);
     game.result = {
       result, reason, win, title: end.title, phrase: end.lines[(Math.random() * end.lines.length) | 0], position: game.position, elapsed: game.elapsed, bestLap: r?.bestLap ?? 0, stats: st,
-      record: rec, lapRecord: save.records.lap ?? 0, news, difficulty: t(`dificultad.${game.diff.id}.nombre`), laps: game.laps, lapsDone: Math.max(0, (r?.lap ?? 1) - 1), credits: game.credits, combo: style.combo.best,
+      record: rec, lapRecord: book.lap ?? 0, news, difficulty: t(`dificultad.${game.diff.id}.nombre`), laps: game.laps, lapsDone: Math.max(0, (r?.lap ?? 1) - 1), credits: game.credits, combo: style.combo.best,
       zombies: { killed: game.zombiesKilled, total: ctx.zombies?.total ?? 0 }, rivals: { down: st.rivalsDown, total: game.rivalsTotal, mine: game.wrecks }, unlocked: st.unlocked ?? [],
     };
     events.emit('announce', { text: end.title, sub: t(win ? 'aviso.ganado' : 'aviso.perdido'), style: win ? 'big' : 'bad', final: true });
@@ -252,7 +257,7 @@ export async function createGame(ctx) {
       if (!booted) {
         booted = true; applySettings(); ctx.camRig?.setMode?.('cinematic');
         if (params.has('autostart')) game.startRace({ carId: params.get('car') ?? 'tiburon', laps: +(params.get('laps') ?? 3), difficulty: params.get('diff') ?? 'normal', skipCount: params.has('skipcount'), instant: true });
-        else if (params.get('screen') === 'garage') game.toGarage();
+        else if ((vieneDeElegir() && !RESCATE) || params.get('screen') === 'garage') game.toGarage();
       }
       // cámara lenta con entrada rápida y salida suave (en tiempo real)
       if (!ctx.paused) {

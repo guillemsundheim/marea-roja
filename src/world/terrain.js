@@ -9,6 +9,8 @@ import { buildEdges, buildRoad, lightRoad } from './terrain/road.js';
 import { buildBridge, buildRails, buildTunnel } from './terrain/structures.js';
 import { createPhysics } from './terrain/physics.js';
 import { createRocks } from './terrain/rocks.js';
+import { createAgulles } from './terrain/agulles.js';
+import { buildCarrer, buildPretil, buildRecinte, buildTunelRoca, buildViaducte, geometriaCova } from './terrain/obra_montserrat.js';
 import { decalTexture, DECALS } from './terrain/decals.js';
 import { Mesher } from './terrain/mesher.js';
 import { createTurf } from './terrain/turf.js';
@@ -22,7 +24,7 @@ export async function createTerrain(ctx) {
   const root = new THREE.Group(); root.name = 'terrain'; root.matrixAutoUpdate = false;
   const espera = performance.now(); let [world, layers] = await ready; ready = null; t.espera = Math.round(performance.now() - espera);
   let ground = world.ground; const road = clock('calzada', buildRoad), M = new Mesher();
-  clock('obra', () => { buildEdges(M); buildBridge(M); buildTunnel(M); buildRails(M); });
+  clock('obra', () => { buildEdges(M); if (T.LLOC) { buildRecinte(M); buildCarrer(M); buildPretil(M); buildViaducte(M); buildTunelRoca(M); } else { buildBridge(M); buildTunnel(M); } buildRails(M); });
   const tex = createTextures(ctx, layers); layers = null; clock('relieve', () => { tex.uniforms.tRel = { value: reliefTexture(world.relief, ctx.sunDir) }; tex.relief = { n: world.relief.n, rows: world.relief.rows }; });
   const mats = createMaterials(tex, { lamps: layout.tunnelLamps, tunnelBox: layout.tunnelBox, crosswalks: layout.CROSSWALKS, decals: DECALS, startS: T.START_S, length: T.LENGTH, decalTexture: decalTexture() });
   const mesh = (g, m, cast, receive = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; o.matrixAutoUpdate = false; root.add(o); return o; };
@@ -36,6 +38,11 @@ export async function createTerrain(ctx) {
   for (const g of MOVIL ? lightRoad(road) : road.map((r) => r.geometry)) mesh(g, mats.road, false).name = 'calzada';
   for (const b of M.buckets.values()) mesh(b.geometry(), mats.built, !MOVIL).name = 'obra';
 
+  if (T.LLOC) { // tunel sin revestir: la roca de las agujas, pero sin sol dentro
+    const m = mats.rocks.clone(); m.name = 'terrain.cova'; m.onBeforeCompile = mats.rocks.onBeforeCompile; m.defines = { ...mats.rocks.defines, INDOOR: 1 }; m.customProgramCacheKey = () => 'terrain-cova'; mats.cova = m;
+    geometriaCova().forEach((g, i) => { mesh(g, m, !MOVIL || !i).name = 'cova'; }); // la boveda da sombra tambien en el movil: sin ella el sol entraba en el tunel
+  }
+
   const phys = createPhysics(ctx);
   clock('fisica', () => {
     for (const c of ground.chunks) if (c.size <= 16) phys.part(ground.pos, c.idx, 'ground', c.size <= 4);
@@ -43,13 +50,14 @@ export async function createTerrain(ctx) {
     phys.mesh(M.solid.pos, M.solid.idx, 'road'); phys.walls();
   });
   const rocks = clock('rocas', () => createRocks(ctx, root, mats.rocks, phys, world.rocks));
+  const agulles = T.LLOC ? clock('agujas', () => createAgulles(ctx, root, mats.rocks, phys)) : null;
   const turf = clock('hierba', () => createTurf(ctx, root, world.turf));
   const groundTris = ground.drawn.reduce((a, c) => a + c.idx.length / 3, 0); world = ground = null; // nada de esto hace falta ya: que no lo retengan los cierres de la API
   ctx.scene.add(root); ctx.render?.registerObject?.(root);
 
   const api = {
     update(dt) { turf.update(dt); },
-    lateUpdate() { turf.lateUpdate(); rocks.lateUpdate(); },
+    lateUpdate() { turf.lateUpdate(); rocks.lateUpdate(); agulles?.lateUpdate(); },
     root, materials: mats, timings: t, stats: { ground: groundTris, obra: [...M.buckets.values()].reduce((a, b) => a + b.idx.length / 3, 0), rocks: rocks.count, turf: turf.count },
     getTexture: tex.getTexture,
     /** 0 = luz de dia .. ~1 = fondo del tunel. */
@@ -57,9 +65,9 @@ export async function createTerrain(ctx) {
     /** [[x, y, z], ...] y color (lineal, por candela) de las lamparas del tunel. */
     tunnelLamps: layout.tunnelLamps, tunnelLampColor: mats.shared.uLampColor.value,
     /** Suelo de la malla (con la colina cerrada sobre el tunel) y superficie pisable (aceras, tablero). */
-    groundHeight: (x, z) => layout.groundAt(x, z, {}), surfaceHeight: layout.surfaceHeight,
+    groundHeight: layout.sueloAt, surfaceHeight: layout.surfaceHeight,
     /** Salidas del paseo a la playa [{ s, w }] y pasos de cebra (s). */
-    beachGaps: layout.beachGaps, crosswalks: layout.CROSSWALKS, rails: layout.rails,
+    beachGaps: layout.beachGaps, crosswalks: layout.CROSSWALKS, rails: layout.PRETIL ? [...layout.rails, layout.PRETIL] : layout.rails,
   };
   if (MOVIL) { M.buckets.clear(); M.solid.pos = M.solid.idx = null; for (const r of road) r.pos = r.idx = null; } // listas sueltas de JS: decenas de MB que los cierres de arriba retendrian
   return api;

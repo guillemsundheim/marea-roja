@@ -1,6 +1,7 @@
 // Modelo de atmosfera compartido por el cielo horneado, la niebla de los materiales y el color del sol.
 // Todo se resuelve al arrancar: la niebla queda como constantes GLSL, asi que no necesita uniforms por material.
 import * as track from '../core/track.js';
+import { LOOK_MAPA } from '../core/mapas/look.js';
 
 export const LOOK = {
   // Atmosfera
@@ -11,8 +12,20 @@ export const LOOK = {
   sunAirmass: 6.2,
   /** Irradiancia solar fuera de la atmosfera (unidades del juego). */
   sunE: 21,
-  // Calima a ras de mar
-  haze: 0.00036, hazeH: 95, hazeBase: 0.00006, hazeTint: [0.86, 0.98, 1.14],
+  // Calima a ras de mar. base: cota desde la que se aclara con la altura (mas abajo, densidad constante)
+  haze: 0.00036, hazeH: 95, hazeBase: 0.00006, hazeTint: [0.86, 0.98, 1.14], base: 0,
+  // Gradacion del cielo: horizonte hacia el sol y al lado contrario, cenit y banda intermedia lejos del sol
+  cieloSol: [1.24, 0.98, 0.74], cieloContra: [1.20, 0.92, 0.90], cieloCenit: [0.80, 0.95, 1.12], cieloBanda: [1.13, 0.90, 1.06],
+  /** Umbral de cobertura de los cumulos (mas alto, menos nubes), fuerza de los cirros y siluetas de sierra pintadas en el horizonte. */
+  cumulos: 0.47, cirros: 0.55, sierras: null,
+  /** Luz de entorno sobre los materiales: cuanto se agrisa, hacia que tono y ganancia. */
+  ambiente: { gris: 0.30, tono: [1.10, 1.0, 0.90], k: 1.10 },
+  /** Albedo del suelo que devuelve luz desde abajo. */
+  suelo: [0.36, 0.30, 0.225],
+  /** Haces de sol: cota desde la que se aclaran, espesor (m) y fuerza. */
+  haces: { base: 0, h: 26, k: 2.2 },
+  exposicion: 0.52, blancos: [0.955, 1.0, 1.085],
+  ...LOOK_MAPA,
 };
 
 const f = (x) => { const s = Number(x).toPrecision(7); return /[.e]/.test(s) ? s : s + '.0'; };
@@ -56,8 +69,8 @@ vec3 skyScatter(vec3 dir){
   }
   // gradacion del cielo: horizonte ambar (rosado en el lado opuesto al sol) y cenit azul profundo
   float up = smoothstep(0.0, 0.42, dir.y), anti = smoothstep(0.35, -0.7, mu);
-  vec3 tint = mix(mix(vec3(1.24, 0.98, 0.74), vec3(1.20, 0.92, 0.90), anti), vec3(0.80, 0.95, 1.12), up);
-  tint *= mix(vec3(1.0), vec3(1.13, 0.90, 1.06), smoothstep(0.01, 0.07, dir.y) * smoothstep(0.42, 0.10, dir.y) * smoothstep(0.92, 0.35, mu)); // banda rosada
+  vec3 tint = mix(mix(${v3(LOOK.cieloSol)}, ${v3(LOOK.cieloContra)}, anti), ${v3(LOOK.cieloCenit)}, up);
+  tint *= mix(vec3(1.0), ${v3(LOOK.cieloBanda)}, smoothstep(0.01, 0.07, dir.y) * smoothstep(0.42, 0.10, dir.y) * smoothstep(0.92, 0.35, mu)); // banda rosada
   return sum * SUN_E * tint;
 }
 `;
@@ -102,7 +115,7 @@ function tunnelGLSL() {
   const A = axis(track.ZONES.tunel, 6);
   return /* glsl */`
 float mrSkyVis(vec3 p){${axisGLSL(A, 2, 9, '1.0')}
-  float inside = (1.0 - smoothstep(8.6, 9.6, best)) * (1.0 - smoothstep(8.5, 9.5, p.y - y));
+  float inside = (1.0 - smoothstep(${track.LLOC ? '10.5, 11.5' : '8.6, 9.6'}, best)) * (1.0 - smoothstep(8.5, 9.5, p.y - y));
   float d = min(u, 1.0-u) * ${f(A.len)};
   return mix(1.0, 0.025 + 0.975*exp(-max(0.0, d-1.0)/11.0), inside * smoothstep(0.0, 2.0, d));
 }`;
@@ -115,13 +128,13 @@ float mrSkyVis(vec3 p){${axisGLSL(A, 2, 9, '1.0')}
  * lamps: [[x, y, z]...] en mundo; color: [r, g, b]; sunRgb: irradiancia del sol.
  */
 export function localLightGLSL({ sunDir, sunRgb, lamps, color }) {
-  const h = Math.hypot(sunDir.x, sunDir.z), T = axis(track.ZONES.pueblo, 9), wall = [0.092, 0.073, 0.054];
+  const h = Math.hypot(sunDir.x, sunDir.z), T = axis(track.ZONES[track.DEF.fachadas], 9), wall = [0.092, 0.073, 0.054];
   return /* glsl */`
 float mrTown(vec3 p){${axisGLSL(T, 20, 20, '0.0')}
   return (1.0 - smoothstep(11.0, 19.0, best)) * smoothstep(0.0, 0.05, min(u, 1.0-u)) * (1.0 - smoothstep(3.0, 11.0, p.y - y));
 }
 vec3 mrAmbient(vec3 E, vec3 p, vec3 N){
-  E = mix(E, vec3(dot(E, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.10, 1.0, 0.90), 0.30) * 1.10;
+  E = mix(E, vec3(dot(E, vec3(0.2126, 0.7152, 0.0722))) * ${v3(LOOK.ambiente.tono)}, ${f(LOOK.ambiente.gris)}) * ${f(LOOK.ambiente.k)};
   // la fachada iluminada mira al sol: su rebote llega en sentido contrario
   return E + ${v3(wall.map((w, i) => w * sunRgb[i]))} * mrTown(p) * (0.62 + 0.38 * dot(N, ${v3([-sunDir.x / h, 0, -sunDir.z / h])}));
 }
@@ -155,7 +168,7 @@ vec3 mrHorizon(float mu){
 // Devuelve la luz dispersada; T = transmitancia hasta worldPos.
 vec3 mrInscatter(vec3 worldPos, out vec3 T){
   vec3 d = worldPos - cameraPosition; float dist = length(d); vec3 dir = d / max(dist, 1e-3);
-  float y0 = max(cameraPosition.y, 0.0), dy = (max(worldPos.y, 0.0) - y0) / ${f(LOOK.hazeH)};
+  float y0 = max(cameraPosition.y${LOOK.base ? ` - ${f(LOOK.base)}` : ''}, 0.0), dy = (max(worldPos.y${LOOK.base ? ` - ${f(LOOK.base)}` : ''}, 0.0) - y0) / ${f(LOOK.hazeH)};
   float k = abs(dy) < 1e-3 ? 1.0 - dy*0.5 : (1.0 - exp(-dy)) / dy;
   float tau = dist * (${f(LOOK.haze)} * exp(-y0 / ${f(LOOK.hazeH)}) * k + ${f(LOOK.hazeBase)});
   tau += pow(max(0.0, dist - 1400.0) / 1500.0, 2.0) * 0.8; // funde el limite del mundo con el horizonte

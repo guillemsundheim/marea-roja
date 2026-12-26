@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
 import { rng } from '../../core/noise.js';
+import { ABISMO, NUBES, talud } from './ground.js';
 
 const MAX = MOVIL ? 50 : 160;
 function lump(seed, bone) {
@@ -31,7 +32,8 @@ export class Gibs {
         if (!g.on) continue; live++; g.t += dt; if (g.t > 22) { g.on = false; continue; }
         if (!g.still) {
           g.v.y -= 9.81 * dt; g.p.addScaledVector(g.v, dt); const w = g.w, q = g.q; this.Q.set(w.x * dt * 0.5, w.y * dt * 0.5, w.z * dt * 0.5, 0).multiply(q); q.set(q.x + this.Q.x, q.y + this.Q.y, q.z + this.Q.z, q.w + this.Q.w).normalize();
-          const y = this.ground(g.p.x, g.p.z) + g.s * 0.3; if (g.p.y < y) { g.p.y = y; if (g.v.y < -1.5) { g.v.y *= -0.3; g.v.x *= 0.6; g.v.z *= 0.6; w.multiplyScalar(0.6); } else { g.v.y = 0; g.v.x *= 0.85; g.v.z *= 0.85; w.multiplyScalar(0.8); if (g.v.lengthSq() < 0.03) g.still = true; } }
+          const y = this.ground(g.p.x, g.p.z, g.p.y) + g.s * 0.3, N = ABISMO && g.p.y < y ? talud(g.p.x, g.p.z, y - g.p.y) : null; if (ABISMO && g.p.y < NUBES) { g.on = false; continue; }
+          if (N) { this.S.set(N.x, N.y, N.z); g.p.addScaledVector(this.S, Math.min(N.d, 0.5)); const vn = g.v.dot(this.S); if (vn < 0) g.v.addScaledVector(this.S, -1.35 * vn); g.v.multiplyScalar(0.9); w.multiplyScalar(0.92); if (g.v.lengthSq() < 0.12) g.still = true; } else if (g.p.y < y) { g.p.y = y; if (g.v.y < -1.5) { g.v.y *= -0.3; g.v.x *= 0.6; g.v.z *= 0.6; w.multiplyScalar(0.6); } else { g.v.y = 0; g.v.x *= 0.85; g.v.z *= 0.85; w.multiplyScalar(0.8); if (g.v.lengthSq() < 0.03) g.still = true; } }
         }
         const k = g.s * Math.min(1, (22 - g.t) / 2); this.M.compose(g.p, g.q, this.S.set(k, k, k)); s.m.setMatrixAt(n++, this.M);
       }

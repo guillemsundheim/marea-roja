@@ -2,9 +2,9 @@
 export default {
   carga: {
     antiguo: 'This browser is too old for the game. Update your system or browser; on iPhone you need iOS 16.4 or later.', // pantalla de carga, una línea por módulo
-    inicio: 'Inflating rubber rings', render: 'Switching on the sun', terrain: 'Rolling out the sand', ocean: 'Filling the sea', props: 'Planting palm trees', fx: 'Loading the gunpowder',
+    inicio: 'Inflating rubber rings', render: 'Switching on the sun', terrain: 'Rolling out the sand', ocean: 'Filling the sea', nubes: 'Filling the valley with clouds', props: 'Planting palm trees', fx: 'Loading the gunpowder',
     vehicles: 'Sharpening bumpers', zombies: 'Waking the bathers', game: 'Bribing the judges', camRig: 'Positioning cameras', ui: 'Painting the scoreboard', audio: 'Tuning engines',
-    gpu: 'Warming up the GPU', fin: 'Off we go!', error: 'Failed to start: {error}',
+    gpu: 'Warming up the GPU', fin: 'Off we go!', error: 'Failed to start: {error}. Tap the screen to try again.',
   },
   fallo: { // avisos de los que solo se sale recargando
     titulo: 'We have crashed', recargar: 'Reload',
@@ -15,7 +15,7 @@ export default {
     recuperando: 'The graphics card has restarted. Recovering the picture…',
   },
   menu: {
-    elegir: 'Choose car', rapida: 'Quick race', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
+    elegir: 'Choose car', mapa: 'Choose map', rapida: 'Quick race', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
     seguro: 'Sure? Press again',
     reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna <i>and</i>Tía Chelo <i>guest starring</i>Doctora Sal, Don Cucurucho <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -138,12 +138,12 @@ export default {
     resucitado: 'Resurrected', resucitadoSub: 'Like the bathers, but insured', grua: 'Tow truck', gruaSub: '-{coste} credits', gruaGratis: 'This one\'s on the house',
     salida: 'Perfect start', salidaSub: 'Nitro tank full  +500', quedaUno: 'One left', quedaUnoSub: 'Last one out, fold the parasol', quedan: '{n} left', quedanSub: 'Bathers still standing',
     combo: 'Combo of {n}', comboSub: 'Plus {n} credits for not knowing when to stop', sinCoche: '{piloto} is out of a car', sinCocheSub: 'And you don\'t see a penny', desguace: '{piloto}, scrapped',
-    cosasRotas: '{n} things broken', enAire: '{s} s in the air', blando: 'Soft landing', colchoneta: '1 airbed', colchonetas: '{n} airbeds', deLado: '{m} m sideways', bano: '{piloto} goes for a dip',
+    cosasRotas: '{n} things broken', enAire: '{s} s in the air', blando: 'Soft landing', colchoneta: '1 airbed', colchonetas: '{n} airbeds', deLado: '{m} m sideways', bano: '{piloto} goes for a dip', despenado: '{piloto} takes the short way down',
   },
   golpe: { // etiqueta corta del combo en marcha
     atropello: 'Run over', enVuelo: 'Mid-air kill', pisoton: 'Stomp', granizado: 'Crushed ice', reves: 'In reverse', deLado: 'Sideways', nitro: 'On nitro', fondo: 'Flat out', remojo: 'Soaked',
     doble: 'Double', triple: 'Triple', multiple: 'Multiple ×{n}', golpe: 'Hit', golpazo: 'Big hit', aereo: 'Aerial hit', desguace: 'Takedown', pieza: 'Loose part', destrozo: 'Breakage',
-    vuelo: 'Jump', blando: 'Jump with a soft landing', derrape: 'Drift', agua: 'Into the sea',
+    vuelo: 'Jump', blando: 'Jump with a soft landing', derrape: 'Drift', agua: 'Into the sea', abismo: 'Into the ravine',
   },
   bidon: { // potenciadores: el nombre va pintado en el bidón, así que corto
     tiempo: { nombre: 'Overtime', nota: '+20 seconds' },
@@ -186,6 +186,9 @@ export default {
     lifeguard: ['Who saves the lifeguard?', 'Flag at half mast', 'No lifeguard on duty'],
     diver: ['Out of air', 'Tarmac is not that deep'],
     granny: ['Bingo night is cancelled', 'Dropped a stitch'],
+    hiker: ['Backpack, no owner', 'Reached the summit: your bonnet', 'Stage cancelled'],
+    mushroom: ['Today\'s mushroom had legs', 'Basket full', 'Grilled mushroom'],
+    climber: ['The rope broke', 'New route opened', 'Abseiling without a rope'],
     hat: ['Hats off. Heads too', 'The hat came out of it rather well'],
     icecream: ['Do you want sauce on that?', 'No ice cream today', 'Two scoops and a bumper'],
     big: ['Eternal siesta', 'Proper speed bump', 'Never on a full stomach'],
@@ -193,9 +196,50 @@ export default {
     crashBig: ['Very nearly a write-off', 'Even the mechanic winced', 'Concertina', 'Full refurbishment'],
     crashAir: ['Double-parked, vertically', 'Dropped in unannounced', 'Off the top rope'],
     sea: ['Last one in\'s a wreck!', 'Baptism by seawater!', 'Man overboard! Car too!', 'Catch of the day!'],
+    abismo: ['Look out below!', 'Express descent!', 'Gravity one, rival nil!', 'Should have packed a parachute!'],
+    caida: ['Unofficial shortcut', 'That bend was serious', 'Great view, no road', 'The map said left'],
     prop: ['Beach bar refurbishment', 'Street furniture: none left', 'Roadworks on the promenade', 'Send the bill to the council'],
     air1: ['Nice bump', 'Landing gear down'], air2: ['Charter flight', 'Sea view included'], air3: ['Honorary seagull', 'Control tower, come in'],
     drift1: ['Dodgem champion', 'Tyres sold separately'], drift2: ['Figure skating', '9.8 from the judges'],
     position: ['Hot plates, coming through', 'Mirror, signal, never mind', 'They don\'t teach that one'],
+  },
+  mapas: {
+    titulo: 'Sea or summit?', bajada: 'Zombies in both. Only the view changes.',
+    largo: '{km} km lap', garaje: 'To the garage', ir: 'Go to {mapa}',
+    nota: 'Changing map reloads the game. It takes a few seconds.',
+    rescate: '{mapa} would not start on this device. Back to {otro} for now.',
+    sitges: { nombre: 'Sitges', lema: 'Promenade, beach and a church on the seafront. Sink, swim or drive.' },
+    montserrat: {
+      nombre: 'Montserrat',
+      lema: 'Monastery, stone needles and bends with no hard shoulder. Nobody drowns here. They drop.',
+      textos: {
+        menu: { reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna <i>and</i>Tía Chelo <i>guest starring</i>Doctora Sal, Don Cucurucho <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>hikers <i>as themselves</i>' },
+        carga: { inicio: 'Filling water bottles', terrain: 'Putting a point on the peaks', props: 'Planting holm oaks', zombies: 'Waking the hikers' },
+        ajustes: { bajada: 'They save themselves, which is more than the hikers managed.' },
+        cortina: { consejos: { 0: 'A rival in the ravine is worth more than one in the ditch.' } },
+        cuenta: { local: 'The Last Bend Canteen', banistas: 'Hikers {n} of {total}' },
+        aviso: { resucitadoSub: 'Like the hikers, but insured', quedaUnoSub: 'Last one out, turn off the torch', quedanSub: 'Hikers still standing' },
+        final: {
+          vueltas: { lines: ['You won a race. You could have just taken the train up.', 'Your trophy: one broken walking pole and the hatred of five drivers.', 'First to arrive, and the last person anyone wanted to meet on the trail.'] },
+          exterminio: {
+            title: 'Deserted mountain',
+            lines: ['Not a hiker left. Finally, the peace and quiet from the brochure.', 'The nature park thanks you for the clean-up. It will not be asking how.', 'No queue for the funicular today. Or for anything else.'],
+          },
+          tiempo: { lines: { 1: 'The fog came down and found you with the engine running.' } },
+          desguace: { lines: ['Your car is now part of the rock formation.', 'The goats are very grateful. Your insurers are not.', 'No credits, no bodywork. That is the law of the mountain.'] },
+          puesto: { title: 'Late and out of breath', lines: { 1: 'You finished, which is more than most of the hikers can say.', 2: 'Someone has already taken your spot at the viewpoint.' } },
+        },
+        frases: {
+          kill: ['End of the walk', 'Not walking down, this one', 'Strayed from the path', 'Sandwich going spare', 'Those boots were new', 'Summit reached, sort of', 'No helmet, no comment', 'The quick way down', 'One fewer in the train queue', 'Windscreen souvenir', 'Circular route completed', 'Wish you weren\'t here'],
+          drift: { 2: 'Mountain swept' },
+          air2: { 1: 'Valley view' },
+          prop: ['Viewpoint refurbishment', 'Street furniture: none left', 'Roadworks on the mountain', 'Send the bill to the park'],
+          three: { 2: 'Hat-trick' },
+          many: { 1: 'Private mountain' },
+          air3: { 0: 'Honorary mountain goat' },
+        },
+        bidon: { congelados: { nota: 'Hikers frozen solid' }, explosivos: { nombre: 'Party poppers', nota: 'Hikers explode on impact' } },
+      },
+    },
   },
 };

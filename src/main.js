@@ -9,6 +9,7 @@ import { showCrash } from './core/crash.js';
 import { need } from './core/need.js';
 import { MOVIL } from './core/device.js';
 import { t } from './core/i18n.js';
+import { MAPA, MAPAS, arrancado } from './core/mapa.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -17,6 +18,7 @@ const MODULES = [
   ['render', () => import('./render/index.js'), 'createRender'],
   ['terrain', () => import('./world/terrain.js'), 'createTerrain'],
   ['ocean', () => import('./world/ocean.js'), 'createOcean'],
+  ['nubes', () => import('./world/nubes.js'), 'createNubes'],
   ['props', () => import('./world/props.js'), 'createProps'],
   ['fx', () => import('./fx/index.js'), 'createFx'],
   ['vehicles', () => import('./vehicle/index.js'), 'createVehicles'],
@@ -26,6 +28,8 @@ const MODULES = [
   ['ui', () => import('./ui/index.js'), 'createUi'],
   ['audio', () => import('./audio/index.js'), 'createAudio'],
 ];
+/** Sin alguno de estos no se puede jugar. */
+const VITAL = ['render', 'terrain', 'props', 'vehicles', 'game', 'camRig', 'ui'];
 const only = params.get('mods')?.split(',');
 
 const STEP = 1 / 120;
@@ -35,8 +39,8 @@ const ctx = {
   scene: new THREE.Scene(),
   camera: new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 4000),
   time: { t: 0, dt: 0, scale: 1, alpha: 0, step: STEP, frame: 0 },
-  /** Direccion HACIA el sol (a poniente sobre el mar, como en Sitges: da de lleno en la fachada de la iglesia); ?sol=x,y,z para probar otra. */
-  sunDir: new THREE.Vector3(...(params.get('sol')?.split(',').map(Number) ?? [-0.55, 0.34, 0.76])).normalize(),
+  /** Direccion HACIA el sol: la pone cada mapa (siempre con z > 0); ?sol=x,y,z para probar otra. */
+  sunDir: new THREE.Vector3(...(params.get('sol')?.split(',').map(Number) ?? track.DEF.sol)).normalize(),
   dev: params.has('dev'),
 };
 window.__game = ctx;
@@ -46,10 +50,12 @@ const status = (text, f) => { ctx.loading = { text, f }; ctx.events.emit('loadin
 
 async function boot() {
   if (typeof DecompressionStream === 'undefined' || typeof OffscreenCanvas === 'undefined') { globalThis.__setLoading?.(t('carga.antiguo'), 1, true); return; } // iPhone sin pasar a iOS 16.4
+  if (MAPA !== MAPAS[0]) document.querySelector('#loading h1')?.insertAdjacentHTML('afterend', `<h2>${t(`mapas.${MAPA}.nombre`)}</h2>`);
   status(t('carga.inicio'), 0);
   // El codigo y los ficheros grandes se piden ya, mientras la CPU prepara la fisica
-  const active = MODULES.filter(([n]) => !only || only.includes(n));
-  const loading = Promise.all(active.map(([n, load]) => need(load).catch((e) => { console.error(`[modulo ${n}] no carga:`, e); return null; })));
+  const active = MODULES.filter(([n]) => (!only || only.includes(n)) && n !== (track.MAR ? 'nubes' : 'ocean')); // el mar de agua o el de nubes
+  let broken = null; // sin terreno o sin coches no hay juego: mejor decirlo
+  const loading = Promise.all(active.map(([n, load]) => need(load).catch((e) => { console.error(`[modulo ${n}] no carga:`, e); if (n !== 'audio') broken ??= e; return null; })));
   if (!only) preload(ctx);
   await need(() => RAPIER.init());
   ctx.physics = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -64,14 +70,14 @@ async function boot() {
   ctx.colliderInfo = new Map();
 
   const loaded = await loading;
-  if (!import.meta.env.DEV && active.some(([n], i) => !loaded[i] && n !== 'audio')) return globalThis.__version?.fail(); // sin terreno o sin coches no hay juego: mejor decirlo
+  if (!import.meta.env.DEV && broken) throw broken;
   for (let i = 0; i < active.length; i++) {
     if (globalThis.__version?.going()) return; // se esta recargando con la version nueva: que esta no llegue al menu
     const [name, , fn] = active[i];
     status(t('carga.' + name), (i + 0.5) / active.length);
     await new Promise((r) => setTimeout(r)); // deja pintar la pantalla de carga
     const t0 = performance.now();
-    try { if (loaded[i]) ctx[name] = await loaded[i][fn](ctx); } catch (e) { console.error(`[modulo ${name}] falla al crear:`, e); if (e?.red && name !== 'audio') return globalThis.__version?.fail(); }
+    try { if (loaded[i]) ctx[name] = await loaded[i][fn](ctx); } catch (e) { console.error(`[modulo ${name}] falla al crear:`, e); if (e?.red && name !== 'audio') throw e; if (VITAL.includes(name)) arrancado(false); }
     ctx.timings = { ...ctx.timings, [name]: Math.round(performance.now() - t0) };
   }
   if (!ctx.render) { // respaldo minimo para probar modulos sueltos
@@ -129,9 +135,10 @@ async function boot() {
       warn('render.render', e);
       if (++badRenders === 60) die('render.render', e, t('fallo.imagen'));
     }
-    if (ctx.time.frame === 3) { globalThis.__ready = true; globalThis.__version?.done(); ctx.events.emit('ready'); }
+    if (ctx.time.frame === 3) { globalThis.__ready = true; globalThis.__version?.done(); arrancado(true); ctx.events.emit('ready'); }
   }
-  addEventListener('resize', () => { ctx.camera.aspect = innerWidth / innerHeight; ctx.camera.updateProjectionMatrix(); run('resize'); if (!ctx.render.resize) ctx.renderer.setSize(innerWidth, innerHeight); });
+  const fit = () => { ctx.camera.aspect = innerWidth / innerHeight; ctx.camera.updateProjectionMatrix(); run('resize'); if (!ctx.render.resize) ctx.renderer.setSize(innerWidth, innerHeight); };
+  addEventListener('resize', fit); fit(); // el telefono puede haber girado mientras cargaba
   // Al perder el foco (Alt+Tab, cambio de pestana) las teclas se sueltan y el coche iria a la deriva: pausa sola
   const away = () => { if (!ctx.game?.ending) ctx.game?.pause?.(true); };
   addEventListener('blur', away);
@@ -144,4 +151,8 @@ async function boot() {
   status(t('carga.fin'), 1);
   requestAnimationFrame(frame);
 }
-boot().catch((e) => { console.error('Arranque fallido:', e); if (e.red && globalThis.__version) return globalThis.__version.fail(); globalThis.__setLoading?.(t('carga.error', { error: e.message }), 1, true); });
+boot().catch((e) => {
+  console.error('Arranque fallido:', e); if (e.red && globalThis.__version) return globalThis.__version.fail(); // la red: no es culpa del mapa
+  arrancado(false); // lo demas es un fallo nuestro, y se dice
+  globalThis.__setLoading?.(t('carga.error', { error: e.message }), 1, true); const l = document.getElementById('loading'); if (l) l.onclick = () => location.reload();
+});

@@ -8,13 +8,13 @@ import { bakeClips, CLIPS, CLIP } from './zombies/anim.js';
 import { Batches } from './zombies/crowd.js';
 import { Ragdolls, VUP } from './zombies/ragdoll.js';
 import { Gibs } from './zombies/gibs.js';
-import { groundY, pushOut } from './zombies/ground.js';
+import { ABISMO, groundY, pushOut, suelo } from './zombies/ground.js';
 import { layout } from './zombies/spawn.js';
 import { CarBlood } from './zombies/carBlood.js';
 
-const POINTS = { turista: 50, flotador: 75, socorrista: 100, pamela: 60, surfista: 90, heladero: 120 };
-const RUNNERS = { turista: 0.04, flotador: 0.10, socorrista: 0.34, pamela: 0.03, surfista: 0.26, heladero: 0.08 };
-const BODY = { turista: 0.44, flotador: 0.56, socorrista: 0.50, pamela: 0.46, surfista: 0.47, heladero: 0.53 }; // radio que ocupa cada uno (m)
+const POINTS = { turista: 50, flotador: 75, socorrista: 100, pamela: 60, surfista: 90, heladero: 120, excursionista: 70, boletaire: 90, escalador: 130 };
+const RUNNERS = { turista: 0.04, flotador: 0.10, socorrista: 0.34, pamela: 0.03, surfista: 0.26, heladero: 0.08, excursionista: 0.16, boletaire: 0.04, escalador: 0.32 };
+const BODY = { turista: 0.44, flotador: 0.56, socorrista: 0.50, pamela: 0.46, surfista: 0.47, heladero: 0.53, excursionista: 0.54, boletaire: 0.55, escalador: 0.50 }; // radio que ocupa cada uno (m)
 const { sin, cos, hypot, abs, min, max, random, PI } = Math, TAU = PI * 2;
 const IDLE = 0, WANDER = 1, ALERT = 2, CHASE = 3, ATTACK = 4, HIT = 5;
 const rnd = (a, b) => a + random() * (b - a), UP = { x: 0, y: 1, z: 0 };
@@ -23,17 +23,17 @@ export async function createZombies(ctx) {
   const js = await loadAssets(), types = js.types, names = types.map((t) => t.name);
   ctx.events.on('lang', () => js.relabel().catch((e) => console.warn('[zombies] ropa sin cambiar de lengua', e)));
   const tClips = bakeClips(types);
-  const blood = new CarBlood(ctx), gibs = new Gibs(ctx, groundY), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), iq = new THREE.Quaternion();
+  const blood = new CarBlood(ctx), piso = ABISMO ? suelo : groundY, gibs = new Gibs(ctx, piso), tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), iq = new THREE.Quaternion();
   const near = (x, z, d) => { const c = ctx.camera.position; return (x - c.x) ** 2 + (z - c.z) ** 2 < d * d; };
 
   // las calcas de fx son un pozo comun de 128: aqui solo rafagas de 8 y 4 por segundo (fx ya mancha en cada muerte)
   let stains = 8, stainT = 0;
   const stain = () => { const t = ctx.time.t; stains = min(8, stains + Math.max(0, t - stainT) * 4); stainT = t; if (stains < 1) return false; stains--; return true; };
 
-  const rags = new Ragdolls(ctx, groundY, {
+  const rags = new Ragdolls(ctx, piso, {
     wallGroups: GROUPS.debris,
     splat: (p, n, s) => { if (near(p.x, p.z, 70) && stain()) ctx.fx?.decal?.('blood', p, n, s); },
-    land: (r, v) => { if (!near(r.root.x, r.root.z, 90) || v < 2.5 || !stain()) return; tmp.set(r.root.x, groundY(r.root.x, r.root.z) + 0.05, r.root.z); ctx.fx?.decal?.('blood', tmp, UP, 1.3 + min(1.8, v * 0.13)); },
+    land: (r, v) => { if (!near(r.root.x, r.root.z, 90) || v < 2.5 || !stain()) return; tmp.set(r.root.x, piso(r.root.x, r.root.z, r.root.y) + 0.05, r.root.z); ctx.fx?.decal?.('blood', tmp, UP, 1.3 + min(1.8, v * 0.13)); },
     smear: (x, z) => { if (!near(x, z, 60) || random() * rags.active > 3 || !stain()) return; tmp.set(x, groundY(x, z) + 0.04, z); ctx.fx?.decal?.('blood', tmp, UP, rnd(0.6, 1.1)); },
   });
   const U = { tClips: { value: tClips }, tRag: { value: rags.tex }, uEye: { value: 5.5 } };
@@ -43,7 +43,7 @@ export async function createZombies(ctx) {
   const spots = layout(ctx, names), N = spots.length, Rk = rng(991);
   /** Ficha publica y estado interno de cada zombi. */
   const list = spots.map((p, i) => {
-    const kind = names[p.kind % names.length], z = { x: p.x, z: p.z, y: 0, alive: true, kind, type: p.kind % names.length, rad: BODY[kind] ?? 0.46, id: i, home: p.group, x0: p.x, z0: p.z, cross: p.cross ?? null, scale: 0.93 + Rk() * 0.15, tint: null, runner: Rk() < RUNNERS[kind], walk: Rk() < 0.55 ? CLIP.arrastre : CLIP.brazos, r1: Rk() };
+    const kind = names[p.kind % names.length], z = { x: p.x, z: p.z, y: 0, alive: true, kind, type: p.kind % names.length, rad: BODY[kind] ?? 0.46, id: i, home: p.group, x0: p.x, z0: p.z, cross: p.cross ?? null, fila: p.fila ?? null, scale: 0.93 + Rk() * 0.15, tint: null, runner: Rk() < RUNNERS[kind], walk: Rk() < 0.55 ? CLIP.arrastre : CLIP.brazos, r1: Rk() };
     return resetOne(z);
   });
   // tintes: entre varios sorteos gana el que mas se aleja de los del mismo tipo que esten a la vista (nada de gemelos en el mismo corro)
@@ -56,7 +56,7 @@ export async function createZombies(ctx) {
     }
   }
   function resetOne(z) {
-    Object.assign(z, { x: z.x0, z: z.z0, alive: true, state: IDLE, h: z.r1 * TAU, speed: 0, want: 0, turn: 1.6, tx: z.x0, tz: z.z0, timer: z.r1 * 6, tick: z.id % 20, dtAcc: 0, blood: z.r1 < 0.25 ? 0.14 + z.r1 * 0.5 : 0.04, clip: CLIP.reposo, ph: (z.r1 * 7) % 1, clip0: CLIP.reposo, ph0: 0, blend: 0, hits: 0, cool: 0, side: z.id % 2, vis: false, d2: 1e9, sx: 0, sz: 0 }); z.y = groundY(z.x, z.z); return z;
+    Object.assign(z, { x: z.x0, z: z.z0, alive: true, state: IDLE, h: z.r1 * TAU, speed: 0, want: 0, turn: 1.6, tx: z.x0, tz: z.z0, timer: z.r1 * 6, tick: z.id % 20, dtAcc: 0, blood: z.r1 < 0.25 ? 0.14 + z.r1 * 0.5 : 0.04, clip: CLIP.reposo, ph: (z.r1 * 7) % 1, clip0: CLIP.reposo, ph0: 0, blend: 0, hits: 0, cool: 0, side: z.id % 2, vis: false, d2: 1e9, sx: 0, sz: 0, emp: null }); z.y = groundY(z.x, z.z); return z;
   }
   const setClip = (z, c, restart) => { if (z.clip === c && !restart) return; z.clip0 = z.clip; z.ph0 = z.ph; z.clip = c; z.ph = CLIPS[c].once ? 0 : random(); z.blend = 1; };
   let alive = N, killed = 0; const stats = { ms: 0, ai: 0, draw: 0, visible: 0, active: 0 };
@@ -93,10 +93,11 @@ export async function createZombies(ctx) {
       if (z.want && blocked(z)) { z.want = 0; setClip(z, CLIP.reposo); } return;
     }
     if (z.state > WANDER) { z.state = IDLE; z.want = 0; z.timer = rnd(0.5, 3); setClip(z, CLIP.reposo); z.turn = 1.6; }
+    if (z.fila) return marcha(z);
     if (z.state === IDLE) {
       if (z.timer > 0) return; z.state = WANDER; z.timer = 24;
-      if (z.cross) { z.side ^= 1; const k = z.side * 2; z.tx = z.cross[k] + rnd(-1.5, 1.5); z.tz = z.cross[k + 1] + rnd(-1.5, 1.5); }
-      else for (let t = 0; t < 4; t++) { const a = random() * TAU, r = z.home.r * Math.sqrt(random()); z.tx = z.home.x + cos(a) * r; z.tz = z.home.z + sin(a) * r; if (groundY(z.tx, z.tz) > 0.15) break; }
+      if (z.cross) { z.side ^= 1; const k = z.side * 2; const w = z.cross[4] ?? 1.5; z.tx = z.cross[k] + rnd(-w, w); z.tz = z.cross[k + 1] + rnd(-w, w); }
+      else for (let t = 0; t < 4; t++) { const a = random() * TAU, r = z.home.r * Math.sqrt(random()); z.tx = z.home.x + cos(a) * r; z.tz = z.home.z + sin(a) * r; if (ABISMO ? abs(groundY(z.tx, z.tz) - z.y) < 1.5 : groundY(z.tx, z.tz) > 0.15) break; }
       z.want = z.walk === CLIP.arrastre ? rnd(0.5, 0.72) : rnd(0.55, 0.8); setClip(z, z.walk); return;
     }
     if (hypot(z.tx - z.x, z.tz - z.z) < 0.6 || z.timer <= 0 || blocked(z)) { z.state = IDLE; z.want = 0; z.timer = z.cross ? rnd(0.5, 5) : rnd(2, 11); setClip(z, random() < 0.10 ? CLIP.aullido : CLIP.reposo); }
@@ -106,13 +107,34 @@ export async function createZombies(ctx) {
     const hw = car.def.width / 2 + 0.55, hl = car.def.length / 2 + 0.55, a = Math.atan2(lx / hw, lz / hl) + (z.r1 - 0.5) * 1.7, k = 1 / max(abs(sin(a)), abs(cos(a)));
     tmp2.set(sin(a) * k * hw, 0, cos(a) * k * hl).applyQuaternion(car.quaternion); z.tx += tmp2.x; z.tz += tmp2.z;
   }
-  /** Agua profunda o escalon insalvable justo delante. */
-  function blocked(z) { const a = Math.atan2(z.tx - z.x, z.tz - z.z), y = groundY(z.x + sin(a) * 0.9, z.z + cos(a) * 0.9); return y < -0.45 || abs(y - z.y) > 0.75; }
+  /** Excursion en fila india: un guia que nadie ve va y viene por el arcen, con un descanso en cada punta, y cada uno guarda su puesto detras. */
+  function marcha(z) {
+    const { s, lat, l, i } = z.fila, T0 = l / 0.62, u = (ctx.time.t + z.fila.t0) % (2 * T0 + 12), k = u < T0 ? u / T0 : u < T0 + 6 ? 1 : u < 2 * T0 + 6 ? 1 - (u - T0 - 6) / T0 : 0, q = T.sample(T.wrapS(s + k * l + i * 1.75), lat, _pr); z.tx = q.x; z.tz = q.z; const d = hypot(z.tx - z.x, z.tz - z.z);
+    if (d < (z.want ? 0.35 : 0.9) || blocked(z)) { if (z.state !== IDLE || z.want) { z.state = IDLE; z.want = 0; setClip(z, CLIP.reposo); } return; }
+    z.state = WANDER; z.want = min(1.25, 0.5 + d * 0.22); z.turn = 2.2; setClip(z, z.walk);
+  }
+  /** Agua profunda, escalon insalvable o quitamiedos justo delante. */
+  function blocked(z) { const a = Math.atan2(z.tx - z.x, z.tz - z.z), x = z.x + sin(a) * 0.9, q = z.z + cos(a) * 0.9, y = groundY(x, q); return y < -0.45 || abs(y - z.y) > 0.75 || (ABISMO && cruza(z, x, q)); }
+  // al borde del vacio (Montserrat). valla: quitamiedos en cada metro de pista, 1 izquierda, 2 derecha
+  const _pr = {}, valla = new Uint8Array(Math.ceil(T.LENGTH) + 1); if (ABISMO) for (const r of ctx.terrain?.rails ?? []) for (let s = Math.floor(r.a); s <= r.b; s++) valla[s] |= r.side < 0 ? 1 : 2;
+  const dentro = (x, z) => { const q = T.project(x, z, _pr); return q.dist > 14 || !(valla[Math.floor(q.s)] & (q.lat < 0 ? 1 : 2)) ? 0 : abs(q.lat) < q.hw + 1.3 ? 1 : 2; };
+  const cruza = (z, x, q) => dentro(x, q) === 2 && dentro(z.x, z.z) === 1; // hacia fuera; quien se ha quedado al otro lado puede volver
+  /** Nadie anda sobre el vacio: por su pie se para en el borde; si lo han empujado, cae. true: puede ir a (x, q). */
+  function pisa(z, x, q) {
+    const dy = groundY(x, q) - z.y; if (abs(dy) < 0.45 + 1.1 * hypot(x - z.x, q - z.z)) return true;
+    if (dy < -1.1 && (z.sx || z.sz)) { despena(z); return false; } z.sx = z.sz = z.speed = z.want = 0; if (z.state === WANDER) z.timer = 0; return false;
+  }
+  /** Se va por el borde: la baja es de quien lo empujo. */
+  function despena(z, car = z.emp) {
+    const l = hypot(z.sx, z.sz) || 1, sp = max(2.4, l), ux = (z.sx / l) * sp, uz = (z.sz / l) * sp;
+    kill(z, car, { x: ux, y: 0, z: uz }, 0, (px, py, pz, o) => { const f = 0.7 + 0.35 * py; o.set(ux * f + rnd(-0.3, 0.3), 0.9 + random() * 0.6, uz * f + rnd(-0.3, 0.3)); });
+  }
 
   function move(z, dt, i) {
     if (z.state !== IDLE && z.state !== HIT) { const a = Math.atan2(z.tx - z.x, z.tz - z.z); let d = a - z.h; d -= TAU * Math.round(d / TAU); const m = z.turn * dt; z.h += clamp(d, -m, m); if (abs(d) > 1.3) z.speed *= 1 - min(1, 3 * dt); }
     z.speed += (z.want - z.speed) * min(1, 4 * dt); let nx = z.x + sin(z.h) * z.speed * dt, nz = z.z + cos(z.h) * z.speed * dt;
     if (z.sx || z.sz) { nx += z.sx * dt; nz += z.sz * dt; const k = max(0, 1 - 5 * dt); z.sx *= k; z.sz *= k; if (abs(z.sx) + abs(z.sz) < 0.05) z.sx = z.sz = 0; }
+    if (ABISMO && (nx !== z.x || nz !== z.z) && !pisa(z, nx, nz)) { nx = z.x; nz = z.z; if (!z.alive) return; }
     z.x = nx; z.z = nz; if (i >= 0) spread(z, i, dt);
     z.y += (groundY(z.x, z.z) - z.y) * min(1, 14 * dt);
   }
@@ -126,6 +148,7 @@ export async function createZombies(ctx) {
     }
     if (slow) z.speed *= 1 - min(0.6, 4 * dt * slow);
     const l = obstAt(nx, nz); if (l) for (const o of l) { const q = pushOut(o, nx, nz, 0.32); if (q) { const d = hypot(q.x, q.z) || 1; nx += q.x - (q.z / d) * z.speed * dt * 0.7; nz += q.z + (q.x / d) * z.speed * dt * 0.7; } }
+    if (ABISMO && (nx !== z.x || nz !== z.z) && abs(groundY(nx, nz) - groundY(z.x, z.z)) > 0.45 + 1.1 * hypot(nx - z.x, nz - z.z)) return; // ni a empujones de los suyos
     z.x = nx; z.z = nz;
   }
 
@@ -147,13 +170,14 @@ export async function createZombies(ctx) {
       let vx = v.velocity.x, vy = v.velocity.y, vz = v.velocity.z; if (w) { const rx = z.x - v.position.x, rz = z.z - v.position.z; vx += w.y * rz; vz -= w.y * rx; } const sp = hypot(vx, vz) + max(0, -vy) * (P1.y < -0.7 ? 1 : 0);
       const lx = P1.x, lz = P1.z, out = hw - abs(lx) < hl - abs(lz); tmp.set(out ? Math.sign(lx) : 0, 0, out ? 0 : Math.sign(lz)).applyQuaternion(v.quaternion); tmp.y = 0; tmp.normalize();
       const toward = vx * tmp.x + vz * tmp.z; // un coche que se aleja no mata
-      if (sp < 5.2 || (toward < 2 && sp < 14)) { const pen = out ? hw - abs(lx) : hl - abs(lz); z.x += tmp.x * max(0, pen); z.z += tmp.z * max(0, pen); if (sp > 2.2 && z.state !== HIT) { z.sx = tmp.x * sp * 0.8; z.sz = tmp.z * sp * 0.8; shove(z, v); } continue; }
+      if (sp < 5.2 || (toward < 2 && sp < 14)) { const pen = max(0, out ? hw - abs(lx) : hl - abs(lz)); if (ABISMO && pen > 0) { const dy = groundY(z.x + tmp.x * pen, z.z + tmp.z * pen) - z.y; if (dy < -1.1 - pen) { z.sx = tmp.x * max(1, sp); z.sz = tmp.z * max(1, sp); despena(z, v); continue; } if (dy > 0.8 + pen) continue; }
+        z.x += tmp.x * pen; z.z += tmp.z * pen; if (sp > 2.2 && z.state !== HIT) { z.sx = tmp.x * sp * 0.8; z.sz = tmp.z * sp * 0.8; shove(z, v); } continue; }
       if (z.hitF === ctx.time.frame) continue; run(z, v, vx, vy, vz, sp, tmp);
     }
     q.p.copy(v.position); q.q.copy(v.quaternion);
   }
   function shove(z, car) {
-    z.state = HIT; z.want = 0; z.timer = 0.7; setClip(z, CLIP.golpe, true); z.blood = min(0.8, z.blood + 0.12); z.hits++;
+    z.emp = car ?? null; z.state = HIT; z.want = 0; z.timer = 0.7; setClip(z, CLIP.golpe, true); z.blood = min(0.8, z.blood + 0.12); z.hits++;
     ctx.events.emit('zombie:hit', { car, position: { x: z.x, y: z.y, z: z.z }, velocity: car?.velocity, kind: z.kind });
   }
   /** Que se desprende segun la violencia del golpe. */

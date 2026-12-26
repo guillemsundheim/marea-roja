@@ -14,7 +14,7 @@ async function open(file) {
 /** Suelo ligero del movil (bake_movil.mjs): otros trozos sobre los mismos vertices. null si falta o es de otro mundo.bin: se dibuja el fino. */
 async function loadLight() {
   try {
-    const { u8, hl, head } = await open(LIGHT), idx = decode(u8, 4 + hl, head.n, 4, 3, new Int32Array(head.n)), chunks = []; let a = 0;
+    const { u8, hl, head } = await open(LIGHT), idx = decode(u8, 4 + hl, head.n, 4, head.stride ?? 3, new Int32Array(head.n)), chunks = []; let a = 0;
     for (const [len, size] of head.chunks) { chunks.push({ idx: Uint32Array.from(idx.subarray(a, a + len)), size }); a += len; } return { head, chunks };
   } catch (e) { console.warn('[terrain] sin suelo ligero:', e.message); return null; }
 }
@@ -58,6 +58,5 @@ export function reliefTexture({ H, n, rows, m, flow, cav }, sunDir) {
     [up, row] = [row, up];
   }
   const t = new THREE.DataArrayTexture(d, n, rows, 2); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
-  if (!MOVIL) t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; // en el movil se queda: hace falta si se pierde el contexto
   return t;
 }

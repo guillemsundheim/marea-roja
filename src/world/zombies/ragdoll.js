@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
 import { B, NB, FULL } from './assets.js';
 import { writeBone } from './anim.js';
-import { pushOut } from './ground.js';
+import { ABISMO, NUBES, pushOut, talud } from './ground.js';
 
 export const ROWS = MOVIL ? 24 : 48; const NP = 22, ITER = MOVIL ? 4 : 6, ACTIVE = MOVIL ? 10 : 24, H = 1 / 60; export const VUP = 15; // tope de subida (m/s): unos 11 m, que no se pierdan de vista
 const [PEL, WL, WU, NK, HD, SL, EL, AL, SR, ER, AR, HL, KL, FL, HR, KR, FR, CN, CSL, CSR, CHL, CHR] = Array.from({ length: NP }, (_, i) => i);
@@ -56,8 +56,8 @@ export class Ragdolls {
    */
   spawn(z, vel, cut = 0) {
     let r = null, old = null, act = 0; for (const k of this.list) { if (!k.alive) { r ??= k; continue; } if (!k.sleep) act++; if (!old || k.t > old.t) old = k; }
-    r ??= old; if (act >= ACTIVE) { let o = null; for (const k of this.list) if (k.alive && !k.sleep && (!o || k.t > o.t)) o = k; if (o) o.sleep = true; }
-    const t = z.type, R = restOf(t), rig = t.rig.pose(z.clip, z.phase), s = z.scale; r.type = t; r.scale = s; r.alive = true; r.sleep = false; r.t = 0; r.still = 0; r.cut = cut; r.sink = 0; r.tint = z.tint; r.drag = 0; r.wall = 0; r.lastDecal = 0; r.air = true; r.carHit = 0;
+    r ??= old; if (act >= ACTIVE) { let o = null; for (const k of this.list) if (k.alive && !k.sleep && (!o || k.t > o.t)) o = k; if (o) { if (ABISMO && !o.contact) o.alive = false; else o.sleep = true; } } // el que va por el aire no se queda colgado
+    const t = z.type, R = restOf(t), rig = t.rig.pose(z.clip, z.phase), s = z.scale; r.type = t; r.scale = s; r.alive = true; r.sleep = false; r.t = 0; r.still = 0; r.cut = cut; r.sink = 0; r.tint = z.tint; r.drag = 0; r.wall = 0; r.lastDecal = 0; r.air = true; r.carHit = 0; r.contact = 0; r.piso = -1e9;
     _Q.setFromAxisAngle(_y.set(0, 1, 0), z.heading);
     for (let i = 0; i < NP; i++) {
       const b = DEF[i][0]; _a.copy(R.P[i]).sub(t.J[b]).applyQuaternion(rig.gq[b]).add(rig.gp[b]).multiplyScalar(s).applyQuaternion(_Q); _a.x += z.x; _a.y += z.y; _a.z += z.z; vel(_a.x, _a.y - z.y, _a.z, _b, i);
@@ -86,7 +86,7 @@ export class Ragdolls {
       if (r.t > life) { r.sink += dt * 0.12; if (r.sink > 0.5) { r.alive = false; continue; } }
       if (r.sleep) { for (const v of cars) { const dx = v.position.x - r.root.x, dz = v.position.z - r.root.z; if (dx * dx + dz * dz < 9 && Math.abs(v.speed) > 2 && Math.abs(v.position.y - r.root.y) < 1.5) { r.sleep = false; r.still = 0; break; } } }
       if (r.sleep) continue; any = true; this.active++;
-      for (let k = 0; k < n; k++) this.step(r, cars); this.pose(r, al);
+      for (let k = 0; k < n; k++) this.step(r, cars); this.pose(r, al); if (ABISMO && r.root.y < NUBES) r.alive = false; // se lo traga el mar de nubes
     }
     if (any) this.tex.needsUpdate = true;
   }
@@ -95,14 +95,15 @@ export class Ragdolls {
     const { p, o } = r, P = NP * 3, gnd = this.ground; let sp = 0, contact = 0;
     // pared por delante
     const vx = (p[0] - o[0]) / H, vy = (p[1] - o[1]) / H, vz = (p[2] - o[2]) / H, v2 = vx * vx + vz * vz;
-    if (v2 > 16 && this.ctx.physics) {
+    if ((v2 > 16 || (ABISMO && vy < -5)) && this.ctx.physics) {
       const l = Math.sqrt(v2 + vy * vy), R = this.ray; R.origin.x = p[0]; R.origin.y = p[1]; R.origin.z = p[2]; R.dir.x = vx / l; R.dir.y = vy / l; R.dir.z = vz / l;
       const h = this.ctx.physics.castRayAndGetNormal(R, l * H + 0.35, true, undefined, this.hooks.wallGroups);
       if (h && h.timeOfImpact > 0 && h.normal.y < 0.6) {
         const N = h.normal; for (let i = 0; i < P; i += 3) { const d = (p[i] - o[i]) * N.x + (p[i + 1] - o[i + 1]) * N.y + (p[i + 2] - o[i + 2]) * N.z; if (d < 0) { o[i] += d * 1.25 * N.x - (p[i] - o[i]) * -0.15; o[i + 1] += d * 1.25 * N.y; o[i + 2] += d * 1.25 * N.z - (p[i + 2] - o[i + 2]) * -0.15; } }
         if (!r.wall && l > 9) { r.wall = 1; _a.set(R.origin.x + R.dir.x * h.timeOfImpact, R.origin.y + R.dir.y * h.timeOfImpact, R.origin.z + R.dir.z * h.timeOfImpact); this.hooks.splat?.(_a, N, 1.6); }
-      }
+      } else if (ABISMO && h && h.timeOfImpact > 0) { const y = p[1] + R.dir.y * h.timeOfImpact; if (y > gnd(p[0], p[2], p[1]) + 0.5) { r.piso = y; r.px = p[0]; r.pz = p[2]; } } // tejado, roca suelta: lo que no sale en el mapa de alturas
     }
+    const cae = ABISMO && talud(p[0], p[2], 0) !== null, piso = r.piso > -1e8 && Math.hypot(p[0] - r.px, p[2] - r.pz) < 2.2 ? r.piso : -1e9;
     for (let i = 0; i < P; i += 3) {
       const wet = p[i + 1] < 0 && gnd(p[i], p[i + 2]) < -0.3, k = wet ? 0.94 : 0.9985, x = p[i], y = p[i + 1], z = p[i + 2]; p[i] += (x - o[i]) * k; p[i + 1] += (y - o[i + 1]) * k + (wet ? 2.2 : -9.81) * H * H; p[i + 2] += (z - o[i + 2]) * k; o[i] = x; o[i + 1] = y; o[i + 2] = z;
     }
@@ -113,8 +114,14 @@ export class Ragdolls {
     }
     for (const v of cars) if ((v.position.x - p[0]) ** 2 + (v.position.z - p[2]) ** 2 < 100) this.carPush(r, v);
     for (let i = 0; i < NP; i++) {
-      const j = i * 3, y0 = gnd(p[j], p[j + 2]) + RAD[i] * s; if (p[j + 1] < y0) {
-        const dy = p[j + 1] - o[j + 1]; p[j + 1] = y0; o[j + 1] = y0 + dy * 0.22; const f = 0.13; o[j] += (p[j] - o[j]) * f; o[j + 2] += (p[j + 2] - o[j + 2]) * f; contact++;
+      const j = i * 3, y0 = Math.max(piso, gnd(p[j], p[j + 2], p[j + 1])) + RAD[i] * s; if (p[j + 1] < y0) {
+        const dy = p[j + 1] - o[j + 1], N = ABISMO && (cae || y0 - p[j + 1] > 0.3) ? talud(p[j], p[j + 2], y0 - p[j + 1]) : null;
+        if (N) { // en cuesta sale por la normal y resbala ladera abajo
+          let ux = p[j] - o[j], uy = dy, uz = p[j + 2] - o[j + 2]; const vn = Math.min(0, ux * N.x + uy * N.y + uz * N.z) * 1.2, f = 0.94; ux = (ux - vn * N.x) * f; uy = (uy - vn * N.y) * f; uz = (uz - vn * N.z) * f;
+          const d = Math.min(N.d, 0.5); p[j] += N.x * d; p[j + 1] += N.y * d; p[j + 2] += N.z * d; o[j] = p[j] - ux; o[j + 1] = p[j + 1] - uy; o[j + 2] = p[j + 2] - uz; contact++;
+          if (r.air && vn / H < -4 && i < 5) { r.air = false; this.hooks.land?.(r, -vn / H); } sp += Math.abs(ux) + Math.abs(uy) + Math.abs(uz); continue;
+        }
+        p[j + 1] = y0; o[j + 1] = y0 + dy * 0.22; const f = 0.13; o[j] += (p[j] - o[j]) * f; o[j + 2] += (p[j + 2] - o[j + 2]) * f; contact++;
         if (r.air && dy / H < -4 && i < 5) { r.air = false; this.hooks.land?.(r, -dy / H); }
       }
       sp += Math.abs(p[j] - o[j]) + Math.abs(p[j + 1] - o[j + 1]) + Math.abs(p[j + 2] - o[j + 2]);
@@ -139,11 +146,12 @@ export class Ragdolls {
   }
 
   accStep(a) {
-    a.v.y -= 9.81 * H; const gy = this.ground(a.p.x, a.p.z); if (a.p.y < 0.05 && gy < -0.25) { a.v.multiplyScalar(0.95); a.v.y += (9.81 + (0.05 - a.p.y) * 26) * H; a.w.multiplyScalar(0.96); if (Math.abs(a.v.y) < 0.05) a.rest += H * 0.1; }
+    a.v.y -= 9.81 * H; const gy = this.ground(a.p.x, a.p.z, a.p.y); if (ABISMO && a.p.y < NUBES) { a.rest = 1; return; } if (a.p.y < 0.05 && gy < -0.25) { a.v.multiplyScalar(0.95); a.v.y += (9.81 + (0.05 - a.p.y) * 26) * H; a.w.multiplyScalar(0.96); if (Math.abs(a.v.y) < 0.05) a.rest += H * 0.1; }
     a.p.addScaledVector(a.v, H); _q.set(a.w.x * H * 0.5, a.w.y * H * 0.5, a.w.z * H * 0.5, 0).multiply(a.q); a.q.set(a.q.x + _q.x, a.q.y + _q.y, a.q.z + _q.z, a.q.w + _q.w).normalize();
     // radio de apoyo de la caja envolvente en vertical
     const ex = Math.abs(_a.set(1, 0, 0).applyQuaternion(a.q).y) * a.h.x, ey = Math.abs(_b.set(0, 1, 0).applyQuaternion(a.q).y), ez = Math.abs(_c.set(0, 0, 1).applyQuaternion(a.q).y) * a.h.z, sup = (ex + ey * a.h.y + ez) * 0.86;
     if (a.p.y < gy + sup) {
+      const N = ABISMO ? talud(a.p.x, a.p.z, gy + sup - a.p.y) : null; if (N) { a.p.addScaledVector(_d.set(N.x, N.y, N.z), Math.min(N.d, 0.5)); const vn = a.v.dot(_d); if (vn < 0) a.v.addScaledVector(_d, -1.3 * vn); a.v.multiplyScalar(0.985); return; }
       a.p.y += (gy + sup - a.p.y) * 0.5; if (a.v.y < 0) a.v.y *= a.v.y < -1.2 ? -0.38 : 0; const f = 0.985; a.v.x *= f; a.v.z *= f; const v = Math.hypot(a.v.x, a.v.z), rr = Math.max(sup, 0.08); // rueda segun la velocidad
       _d.set(a.v.z / rr, a.w.y * 0.98, -a.v.x / rr); a.w.lerp(_d, v > 1 ? 0.12 : 0.05); if (v < 2.2) { // y al frenarse cae de plano
         const m = a.h.x < a.h.y && a.h.x < a.h.z ? _a : a.h.y <= a.h.z ? _b : _c; _d.copy(m).multiplyScalar(m.y < 0 ? -1 : 1).cross(_x.set(0, 1, 0)); a.w.addScaledVector(_d, 18 * H * (2.2 - v)); a.w.multiplyScalar(0.93); a.v.x *= 0.96; a.v.z *= 0.96;

@@ -38,7 +38,7 @@ export const CSS_MOVIL = `
 #ui.compacto .menu-ops .op{padding:1.35rem 2rem 1.2rem 0}#ui.compacto .menu-ops .op:first-child{margin:0}#ui.compacto .menu-ops .op:not(:first-child){font-size:3.4rem}#ui.compacto .menu-ops .op.dona{font-size:2.8rem;margin:0}
 #ui.compacto .op::before{inset:.4rem -.4rem .4rem -.7rem}
 #ui.compacto .cartela{width:58rem;font-size:2rem;right:2rem;bottom:1.4rem;transform:scaleX(.8)}
-#ui.compacto .hoja{left:6rem;top:2.6rem;width:62rem}#ui.compacto .hoja h1{font-size:6rem;margin-bottom:.6rem}#ui.compacto .hoja h1.gordo{font-size:7.4rem}#ui.compacto .hoja .bajada{font-size:1.9rem;margin-bottom:1.4rem}
+#ui.compacto .hoja{left:6rem;top:2.6rem;width:62rem}#ui.compacto .hoja h1{font-size:6rem;margin-bottom:.6rem}#ui.compacto .hoja h1.gordo{font-size:7.4rem}#ui.compacto .hoja .bajada{font-size:1.9rem;margin-bottom:1.4rem}#ui.compacto .hoja h1.gordo+.bajada{max-width:44rem} /* en pausa: que no pise los dientes de la marea */
 #ui.compacto .hoja .pila{gap:0;font-size:3.5rem;margin-top:.6rem}#ui.compacto .pila .op{padding:1.35rem 2rem 1.2rem 0}
 #ui.compacto .ajustes .bajada{display:none}#ui.compacto .hoja .fila{grid-template-columns:20rem 1fr;font-size:2.4rem;min-height:5.5rem;margin:0}#ui.compacto .elige button{font-size:2.3rem;padding:1.35rem 1.2rem 1.25rem}#ui.compacto .elige button.leng{font-size:2rem;padding:1.45rem .8rem 1.3rem}
 #ui.compacto .barra{height:3.6rem;width:34rem}
@@ -72,4 +72,24 @@ export const CSS_MOVIL = `
 #ui .gira svg{width:46vmin;height:46vmin;overflow:visible}#ui .gira svg g{transform-origin:50px 50px;animation:tumba 2.6s cubic-bezier(.6,0,.3,1) infinite}@keyframes tumba{0%,22%{transform:none}55%,100%{transform:rotate(-90deg)}}
 #ui .gira b{font-size:11vmin}#ui .gira span{font-size:4.8vmin}
 @media (prefers-reduced-motion:reduce){#ui .gira svg g{animation:none;transform:rotate(-90deg)}}
+
+#ui.compacto .menu .logo{width:31rem}#ui.compacto .menu-ops{top:21.8rem}
+
+/* ---------- mapas ---------- */
+#ui .mapas .hoja{width:46rem}#ui .mapas .hoja h1{font-size:8.4rem;line-height:.88}#ui .mapas .hoja .bajada{max-width:42rem;margin-bottom:2.2rem}
+#ui .mapas .ficha-m{min-height:22rem}#ui .mapas .ficha-m h2{font-size:4.6rem;color:var(--sol)}#ui .mapas .ficha-m p{font-size:1.9rem;line-height:1.4;max-width:40rem;margin-top:.8rem}#ui .mapas .ficha-m p.m{font-size:2.3rem;margin-top:1.2rem}#ui .mapas .ficha-m .avisa{color:#fbd9bb;font-size:1.7rem}
+#ui .postales{position:absolute;left:62rem;right:4rem;top:9rem;bottom:9rem;display:flex;justify-content:center;align-items:center;gap:4.4rem}
+#ui .postales button{all:unset;cursor:pointer;position:relative;isolation:isolate;flex:none;width:min(50% - 2.2rem,47.7rem);aspect-ratio:400/520;transform:rotate(1.6deg) scale(.9);transition:transform .16s cubic-bezier(.2,.9,.3,1)}
+#ui .postales button:first-child{transform:rotate(-2deg) scale(.9)}#ui .postales button.si{transform:rotate(-1deg) scale(1.02)}#ui .postales button.si:last-child{transform:rotate(1deg) scale(1.02)}
+#ui .postales button::before,#ui .postales button::after{content:"";position:absolute;inset:0;clip-path:polygon(.8% 1.4%,48% 0,99.4% 1%,100% 52%,98.8% 99.2%,51% 100%,0 98.6%,1% 47%)}
+#ui .postales button::before{background:var(--papel),var(--crema);z-index:-1}#ui .postales button::after{background:var(--tinta);transform:translate(.9rem,1.1rem);z-index:-2;opacity:.85}
+#ui .postales svg{position:absolute;inset:1.5rem 1.5rem 7.4rem;width:calc(100% - 3rem);height:calc(100% - 8.9rem);clip-path:polygon(0 .6%,100% 0,99.2% 100%,.6% 99.2%)}
+#ui .postales em{position:absolute;left:0;right:0;bottom:1.9rem;text-align:center;font-style:normal;font-size:4.4rem;color:var(--rojo)}#ui .postales button:not(.si) svg{filter:saturate(.55) brightness(.8)}#ui .postales button:not(.si) em{color:var(--tinta);opacity:.75}
+#ui .postales.on button.si::before{background:var(--sol)}#ui .postales.on button.si em{color:var(--tinta)}
+#ui .rescate{position:absolute;right:3.2rem;top:3rem;max-width:52rem;padding:1.5rem 2.2rem 1.2rem;font-size:2.2rem;line-height:1.25;color:var(--tinta);isolation:isolate;transform:rotate(1deg)}#ui .rescate::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sol);clip-path:polygon(0 6%,99% 0,100% 90%,1% 100%)}
+#ui.compacto .mapas .hoja{left:5rem;top:2.2rem;width:44rem}#ui.compacto .mapas .hoja h1{font-size:5.6rem;margin-bottom:1rem}#ui.compacto .mapas .hoja .bajada{display:none}
+#ui.compacto .mapas .ficha-m{min-height:21rem}#ui.compacto .mapas .ficha-m h2{font-size:3.6rem}#ui.compacto .mapas .ficha-m p{font-size:1.95rem;line-height:1.3;margin-top:.5rem}#ui.compacto .mapas .ficha-m p.m{font-size:2.1rem;margin-top:.7rem}#ui.compacto .mapas .ficha-m .avisa{font-size:1.75rem}
+#ui.compacto .mapas .pila{font-size:4rem;padding-left:2rem}#ui.compacto .mapas .pila .op:last-child{font-size:2.9rem}
+#ui.compacto .postales{left:52rem;right:2.4rem;top:4rem;bottom:4rem;gap:2.6rem}#ui.compacto .postales button{width:min(50% - 1.3rem,40rem)}#ui.compacto .postales svg{inset:1.1rem 1.1rem 5.8rem;width:calc(100% - 2.2rem);height:calc(100% - 6.9rem)}#ui.compacto .postales em{font-size:3.4rem;bottom:1.5rem}
+#ui.compacto .rescate{right:2rem;top:1.6rem;max-width:42rem;font-size:1.9rem;padding:1.2rem 1.8rem 1rem}
 `;

@@ -22,6 +22,10 @@ export const SPEC = {
   pine_a: { r: 0.3, b: [0.35, 3.0, 0.35], m: 520, up: 0.4, min: 17, stump: 'pine_stump', spin: 0.25, tree: true, slow: 0.30, hurt: 0.06 }, pine_b: { r: 0.3, b: [0.35, 2.2, 0.35], m: 420, up: 0.5, min: 16, stump: 'pine_stump', spin: 0.3, tree: true, slow: 0.27, hurt: 0.055 }, cypress: { r: 0.3, b: [0.4, 3.5, 0.4], m: 380, up: 0.5, min: 16, stump: 'pine_stump', spin: 0.25, tree: true, slow: 0.25, hurt: 0.05 },
   car_wreck: { r: 1.15, b: [0.84, 0.62, 2.05], m: 900, up: 0.7, spin: 0.22, solid: true, slow: 0.26, hurt: 0.03, keep: 60 }, van_wreck: { r: 1.2, b: [0.9, 0.95, 2.2], m: 1200, up: 0.5, spin: 0.18, solid: true, slow: 0.32, hurt: 0.035, keep: 60 },
   flagpole_half: { r: 0.25, b: [0.1, 2.6, 0.1], m: 25, up: 1.6 },
+  alzina_a: { r: 0.36, b: [0.4, 2.2, 0.4], m: 420, up: 0.5, min: 16, stump: 'pine_stump', spin: 0.3, tree: true, slow: 0.27, hurt: 0.055, mat: 'palmera' }, alzina_b: { r: 0.4, b: [0.45, 2.7, 0.45], m: 560, up: 0.45, min: 17, stump: 'pine_stump', spin: 0.25, tree: true, slow: 0.31, hurt: 0.06, mat: 'palmera' },
+  pi_a: { r: 0.27, b: [0.3, 5.5, 0.3], m: 560, up: 0.4, min: 16, stump: 'pine_stump', spin: 0.2, tree: true, slow: 0.29, hurt: 0.06, mat: 'palmera' }, pi_b: { r: 0.26, b: [0.3, 3.4, 0.3], m: 420, up: 0.5, min: 16, stump: 'pine_stump', spin: 0.25, tree: true, slow: 0.26, hurt: 0.05, mat: 'palmera' }, xiprer: { r: 0.28, b: [0.35, 4.4, 0.35], m: 360, up: 0.5, min: 10, stump: 'pine_stump', spin: 0.25, tree: true, slow: 0.24, hurt: 0.05, mat: 'palmera' },
+  xebro: { r: 0.7, b: [0.8, 0.8, 0.06], m: 16, up: 2.4 }, xebro_i: { r: 0.7, b: [0.8, 0.8, 0.06], m: 16, up: 2.4 }, fita_bp: { r: 0.25, b: [0.45, 0.7, 0.05], m: 10, up: 2.6 }, retol_parc: { r: 1.4, b: [1.6, 1.2, 0.12], m: 90, up: 1.6, mat: 'madera' },
+  retol_monestir: { r: 0.9, b: [1.2, 1.3, 0.06], m: 40, up: 2 }, retol_cova: { r: 0.9, b: [1.1, 1.3, 0.06], m: 40, up: 2 }, retol_pobles: { r: 0.8, b: [1.0, 1.3, 0.06], m: 36, up: 2 }, retol_cecilia: { r: 0.9, b: [1.2, 1.0, 0.06], m: 34, up: 2 }, retol_miquel: { r: 0.9, b: [1.2, 1.3, 0.06], m: 40, up: 2 },
   plank: { r: 0, b: [0.07, 0.015, 0.45], m: 1.5, up: 4 }, palm_d: { r: 0.32, b: [0.3, 1.3, 0.3], m: 160, up: 0.8, min: 6, solid: true, stump: 'palm_stump', spin: 0.5 },
 };
 // tipo que ven fx/audio en prop:broken
@@ -70,7 +74,7 @@ export class Destructibles {
       const a = this.spawn(d.kind, _p, _q, _s.x, tint, vv, (sp.spin ?? 1) * Math.min(9, 1.5 + len * 0.4), V); if (a) { a.src = d; d.active = a; }
       if (sp.stump) { f.matrixOf(d.handle, _m); const s = { m: new Float32Array((d.handle.saved ?? _m.elements)), t: tint }; f.addDynamic(sp.stump, s); this.stumps.push(s); }
     }
-    this.ctx.events.emit('prop:broken', { kind: d.kind, material: MATERIAL[d.kind] ?? 'otro', position: pos, velocity: V, car });
+    this.ctx.events.emit('prop:broken', { kind: d.kind, material: d.spec.mat ?? MATERIAL[d.kind] ?? 'otro', position: pos, velocity: V, car });
   }
   spawn(kind, p, q, s, tint, vel, spin, dir) {
     const { RAPIER: R, physics } = this.ctx, sp = SPEC[kind]; if (!physics || !R) return null; if (this.active.length >= MAX_ACTIVE) this.kill(this.active[0]);

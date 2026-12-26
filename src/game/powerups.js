@@ -2,6 +2,7 @@
 import { rng, clamp } from '../core/noise.js';
 import { TYPES, TYPE } from './powerupTypes.js';
 import { RULES } from './config.js';
+import { JOC } from '../core/mapas/joc.js';
 import { createDrums } from './drums.js';
 import { t as tr } from '../core/i18n.js';
 
@@ -22,8 +23,9 @@ export function createPowerups(ctx, game) {
     for (let i = bag.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
     const free = (x, z) => !ctx.props?.obstacles?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + 1.8) ** 2) && !items.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 400);
     const N = RULES.pickupCount, sm = {}, ramp = (x, z) => ctx.props?.ramps?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 49);
-    for (let i = 0; i < N; i++) for (let tries = 0; tries < 24; tries++) {
-      const s = T.START_S + 60 + ((i + (r() - 0.5) * 0.7) * (T.LENGTH - 90)) / N, zone = T.zoneAt(s), c = T.sample(s, 0, sm), hw = c.hw, roll = r();
+    for (const [x, z] of JOC.bidones) if (items.length < N && free(x, z)) { const y = ctx.terrain?.surfaceHeight?.(x, z) ?? T.heightAt(x, z), n = T.normalAt(x, z); items.push({ x, y, z, nx: n.x, nz: n.z, type: bag[bagIdx++ % bag.length], taken: 0, seed: r() * 6.28, pop: 1 }); } // premio de los atajos
+    const M = N - items.length; for (let i = 0; i < M; i++) for (let tries = 0; tries < 24; tries++) {
+      const s = T.START_S + 60 + ((i + (r() - 0.5) * 0.7) * (T.LENGTH - 90)) / M, zone = T.zoneAt(s), c = T.sample(s, 0, sm), hw = c.hw, roll = r();
       let lat;
       if (zone === 'paseo') lat = roll < 0.3 ? (r() * 2 - 1) * (hw - 1.6) : roll < 0.42 ? hw + 3.5 : 26 + r() * 34; // la playa se explora
       else lat = (r() * 2 - 1) * (hw - 1.6); // fuera de la playa hay quitamiedos y pinos: siempre en la calzada

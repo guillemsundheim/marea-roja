@@ -44,7 +44,8 @@ export function speedProfile(mu, vmax, brake) {
  * Usa los huecos que publica terrain; sin el, supone uno cada 70 m. Lista de { s0, s1, lane, wall, len }.
  */
 export function beachRuns(ctx) {
-  const Z = track.ZONES.paseo, len = track.wrapS(Z[1] - Z[0]), gaps = ctx.terrain?.beachGaps?.map((g) => g.s) ?? Array.from({ length: 9 }, (_, i) => track.wrapS(Z[0] + 36 + i * 70));
+  const Z = track.ZONES.paseo; if (!Z) return [];
+  const len = track.wrapS(Z[1] - Z[0]), gaps = ctx.terrain?.beachGaps?.map((g) => g.s) ?? Array.from({ length: 9 }, (_, i) => track.wrapS(Z[0] + 36 + i * 70));
   const pos = gaps.map((s) => track.wrapS(s - Z[0])).filter((d) => d > 25 && d < len - 30).sort((a, b) => a - b), runs = [];
   for (const d0 of pos) for (const d1 of pos) if (d1 - d0 > 120 && d1 - d0 < 360) { const s0 = track.wrapS(Z[0] + d0), hw = track.sample(s0).hw; runs.push({ s0, s1: track.wrapS(Z[0] + d1), len: d1 - d0, wall: hw + 7, lane: hw + 17 }); }
   return clearRuns(ctx, runs);

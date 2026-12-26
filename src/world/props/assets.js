@@ -9,6 +9,8 @@ import { getLang } from '../../core/i18n.js';
 import { MOVIL } from '../../core/device.js';
 import { ligero } from '../../core/ligero.js';
 import { need, traer, FRESH } from '../../core/need.js';
+import { MAPA } from '../../core/mapa.js';
+import { GRUPOS } from './grupos.js';
 
 // Vite solo sirve en la raiz los ficheros de public/ que existian al arrancar; en desarrollo se piden por su ruta real
 const BASE = import.meta.env?.DEV ? 'public/models/props/' : 'models/props/';
@@ -115,7 +117,7 @@ const inject = (src, pairs) => { for (const [a, b] of pairs) { if (!src.includes
 
 export async function loadAssets(ctx) {
   const aniso = Math.min(8, ctx.renderer?.capabilities?.getMaxAnisotropy?.() ?? ctx.render?.renderer?.capabilities?.getMaxAnisotropy?.() ?? 8);
-  const groups = ['vegetation', 'beach', 'street', 'buildings', 'hitos', 'crowd', 'sitges_esglesia', 'sitges_maricel', 'sitges_vila'];
+  const groups = GRUPOS[MAPA];
   const [matA, matB, folC, folA, signs, deco, ...glbs] = await Promise.all([
     arrayTexture('mat_a', true, aniso), arrayTexture('mat_b', false, aniso), texture('fol_c.webp', true, aniso), texture('fol_a.webp', false, aniso), texture(signBitmap('signs'), true, aniso), texture(signBitmap('deco'), true, aniso),
     ...groups.map((g) => loadGLB(BASE + g + '.glb').catch((e) => { if (e.red) throw e; console.error('[props]', g, e); return null; })),

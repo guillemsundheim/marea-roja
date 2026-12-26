@@ -1,10 +1,15 @@
 # MAREA ROJA
 
-Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadido por bañistas zombi. Se juega en el navegador, en 3D, hecho con [Three.js](https://threejs.org) y [Rapier](https://rapier.rs).
+Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadido por bañistas zombi y en una montaña llena de excursionistas en el mismo estado. Se juega en el navegador, en 3D, hecho con [Three.js](https://threejs.org) y [Rapier](https://rapier.rs).
 
 ![Una carrera por el paseo marítimo](docs/captura.jpg)
 
-Seis coches, cinco rivales y centenares de bañistas. En español, inglés, catalán, euskera y gallego. Contiene violencia de dibujos animados.
+Dos mapas, seis coches, cinco rivales y centenares de zombis:
+
+- **Sitges**: el paseo, la playa, el puente y la iglesia al borde del mar, al atardecer.
+- **Montserrat**: el monasterio, las agujas de piedra, las herraduras y la cornisa sobre el valle, a primera hora.
+
+Se cambia en Menú > Elegir mapa. En español, inglés, catalán, euskera y gallego. Contiene violencia de dibujos animados.
 
 ## Jugar en tu ordenador
 

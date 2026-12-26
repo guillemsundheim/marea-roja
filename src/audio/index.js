@@ -12,7 +12,7 @@ const BROKEN = { madera: ['madera', .9], palmera: ['palmera', 1], farola: ['faro
 
 /** opts.ac: contexto propio (pruebas con OfflineAudioContext). */
 export function createAudio(ctx, opts = {}) {
-  const ev = ctx.events, bank = new Bank(SR), S = { ac: null, mx: null, music: null, cars: new Map(), amb: {}, state: ctx.game?.state ?? 'race', muted: false, heat: 0, tun: 0, shore: 0, zoneT: 0, groanT: 1, gullT: 3, hornT: 9, fire: null, starting: null, clock: 0, still: 0, tries: 0, bad: false };
+  const ev = ctx.events, bank = new Bank(SR), S = { ac: null, mx: null, music: null, cars: new Map(), amb: {}, state: ctx.game?.state ?? 'race', muted: false, heat: 0, tun: 0, shore: 0, zoneT: 0, groanT: 1, gullT: 3, bellT: 45, hornT: 9, fire: null, starting: null, clock: 0, still: 0, tries: 0, bad: false };
   const user = { master: .8, music: .7, sfx: .9, ...(ctx.game?.save?.settings ? pick(ctx.game.save.settings) : {}) };
   function pick(s) { const o = {}; for (const k of ['master', 'music', 'sfx']) if (Number.isFinite(s[k])) o[k] = s[k]; return o; }
 
@@ -28,7 +28,7 @@ export function createAudio(ctx, opts = {}) {
   }
   /** Tira la salida de sonido y abre otra. Los sonidos ya cocinados y la musica compuesta se conservan. */
   function reopen() {
-    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.mx = null;
+    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.viento = S.pinar = S.cable = S.eco = S.mx = null;
     old?.close().catch(() => {}); S.bad = false; S.starting = open(true);
   }
   if (!opts.ac) {
@@ -77,7 +77,7 @@ export function createAudio(ctx, opts = {}) {
     if (q.gain > .3) { S.mx.duck(.75 * q.gain, .5); heat(.3 * q.gain); }
   });
   ev.on('shockwave', (e) => play('onda', { pos: e.position, gain: 1, ref: 15 }));
-  ev.on('race:countdown', (e) => ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }));
+  ev.on('race:countdown', (e) => { ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }); if (e.n === 3 && sierra) { campanas([2, 1, 2, 0], 1.35, .55); S.bellT = rnd(90, 150); } });
   ev.on('race:checkpoint', (e) => { if (!e.car || me(e.car)) ui('control', .8); });
   ev.on('race:lap', (e) => { if (!e.car || me(e.car)) { ui('vuelta', .9); heat(.2); } });
   ev.on('race:end', (e) => { ui(e.result === 'derrota' ? 'malo' : 'grande', 1, { cool: .5 }); S.mx?.duck(.6, 1.2); });
@@ -93,15 +93,32 @@ export function createAudio(ctx, opts = {}) {
   ev.on('action:horn', () => { const p = ctx.vehicles?.player; if (p && !p.wrecked && (S.state === 'race' || S.state === 'countdown') && !ctx.paused) horn(p); });
 
   // ------------------------------------------------------------ ambiente
+  const TT = ctx.track, L = TT?.LLOC, sierra = !!L && !TT.MAR, paso = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  /** Toque del monasterio: cada golpe, una campana; se oye desde lejos, apagado por la distancia. */
+  const campanas = (golpes, cada, gain = .8) => golpes.forEach((variant, i) => play('m_campana', { variant, pos: { x: -50, y: 158, z: -69 }, gain, ref: 70, roll: .85, bus: 'amb', jitter: 0, cool: 0, delay: i * cada }));
+  /** Viento con la altura y a cielo abierto, pinar al abrigo, pajaros, campanas, eco de la pared y maquinaria del aeri y la cremallera. */
+  function monte(dt, out) {
+    const { mx } = S, e = mx.ear; if (!S.viento) { S.viento = mx.strip('amb'); S.pinar = mx.strip('amb'); S.cable = mx.strip('amb'); S.eco = mx.eco(); }
+    const borde = L.edgeZ(e.x) - e.z, pared = e.z - L.footZ(e.x), alto = paso(72, 150, e.y), aire = Math.max(paso(55, 5, Math.abs(borde)), L.gorge(e.x, e.z)), racha = .75 + .25 * Math.sin(ctx.time.t * .37) * Math.sin(ctx.time.t * .083 + 1);
+    loops('b_viento', S.viento.in)?.set(1, .86 + .16 * alto, .5); mx.set(S.viento.gain.gain, (.10 + .24 * alto + .34 * aire) * racha * out, .5); mx.set(S.viento.lp.frequency, 900 + 2600 * Math.max(aire, alto * .6), .5); mx.set(S.viento.pan.pan, clamp(e.rz * .45 * aire, -.5, .5), .3);
+    const abrigo = 1 - .75 * aire; loops('b_pinar', S.pinar.in)?.set(1); mx.set(S.pinar.gain.gain, .30 * abrigo * (1.35 - racha * .5) * out, .5);
+    const A = L.AERI, ax = (A.x0 + A.x1) / 2, az = (A.z0 + A.z1) / 2, da = Math.hypot(e.x - ax, e.y - A.y, e.z - az), v = L.via(e.x, e.z), dv = Math.hypot(v.d, e.y - v.y), k = Math.max(Math.exp(-da / 26), .55 * Math.exp(-dv / 16));
+    if (k > .02) loops('b_cable', S.cable.in)?.set(1); mx.set(S.cable.gain.gain, .75 * k * out, .3); if (da < 160) mx.set(S.cable.pan.pan, mx.place({ x: ax, y: A.y, z: az }).pan * .7, .2);
+    S.eco.set(clamp(pared, 20, 185), .20 * paso(230, 40, pared) * out); if (ctx.paused) return;
+    if ((S.gullT -= dt) <= 0 && S.tun < .3) { S.gullT = rnd(3, 9); const a = rnd(0, 6.283), q = Math.random(), r = rnd(16, 46), P = (y, d) => ({ x: e.x + Math.cos(a) * d, y: e.y + y, z: e.z + Math.sin(a) * d }), o = { rate: rnd(.92, 1.08), bus: 'amb' };
+      if (q < .62 && aire < .8) play('m_mirlo', { ...o, pos: P(rnd(2, 9), r), gain: rnd(.6, 1), ref: 18 }); else if (q < .88) play('m_gralla', { ...o, pos: { ...P(rnd(25, 60), r), z: e.z - Math.abs(Math.sin(a)) * r * 1.6 }, gain: rnd(.6, 1), ref: 34 }); else play('m_rapaz', { ...o, pos: P(rnd(45, 80), r), gain: 1, ref: 50 }); }
+    if ((S.bellT -= dt) <= 0) { S.bellT = rnd(95, 170); campanas(Math.random() < .5 ? [2, 1, 0] : [0, 0, 1, 2, 0], rnd(1.5, 1.8)); }
+  }
   const loops = (n, out, v) => S.amb[n] ?? (S.amb[n] = S.mx.loop(n, out, v));
   function ambience(dt) {
-    const { mx } = S, e = mx.ear, T = ctx.track; S.zoneT -= dt; if (S.zoneT <= 0 && T) { S.zoneT = .2; const p = T.project(e.x, e.z), inT = T.inRange(p.s, T.ZONES.tunel) && Math.abs(p.lat ?? 0) < p.hw + 4 && e.y < T.heightAt(e.x, e.z) + 8; S.inTunnel = inT ? 1 : 0; S.coast = T.coastZ(e.x) - e.z; }
+    const { mx } = S, e = mx.ear, T = ctx.track; S.zoneT -= dt; if (S.zoneT <= 0 && T) { S.zoneT = .2; const p = T.project(e.x, e.z), inT = T.inRange(p.s, T.ZONES.tunel) && Math.abs(p.lat ?? 0) < p.hw + 4 && e.y < T.heightAt(e.x, e.z) + 8; S.inTunnel = inT ? 1 : 0; S.coast = sierra ? 1e4 : T.coastZ(e.x) - e.z; }
     S.tun += ((S.inTunnel ?? 0) - S.tun) * Math.min(1, dt * 4); const d = Math.max(0, S.coast ?? 40), out = 1 - S.tun * .85; S.shore = Math.exp(-d / 75);
     mx.set(mx.wet.tunel.gain, S.tun * .55, .1); mx.set(mx.wet.calle.gain, .10 * out, .1);
-    if (!S.sea) S.sea = mx.strip('amb'); loops('b_mar', S.sea.in)?.set(1); mx.set(S.sea.gain.gain, (.05 + .75 * S.shore) * out * (.6 + .4 * Math.exp(-Math.max(0, e.y - 4) / 40)), .3); mx.set(S.sea.pan.pan, d > 6 ? clamp(e.rz * .55 * Math.min(1, d / 40), -.6, .6) : 0, .15); mx.set(S.sea.lp.frequency, 1600 + 14000 * Math.exp(-d / 60), .3);
+    if (sierra) monte(dt, out); else {
+    if (!S.sea) S.sea = mx.strip('amb'); loops('b_mar', S.sea.in)?.set(1); mx.set(S.sea.gain.gain, (.05 + .75 * S.shore) * out * (.6 + .4 * Math.exp(-Math.max(0, e.y - 4) / 40)), .3); mx.set(S.sea.pan.pan, d > 6 ? clamp(e.rz * .55 * Math.min(1, d / 40), -.6, .6) : 0, .15); mx.set(S.sea.lp.frequency, 1600 + 14000 * Math.exp(-d / 60), .3); }
     loops('b_tunel', mx.bus.amb)?.set(S.tun * .8, 1, .2);
     if (ctx.paused) return;
-    if ((S.gullT -= dt) <= 0) { S.gullT = rnd(3.5, 10); if (d < 160 && S.tun < .3) { const a = rnd(0, 6.283), r = rnd(18, 60); play('gaviota', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(9, 22), z: e.z + Math.abs(Math.sin(a)) * r }, gain: rnd(.6, 1), rate: rnd(.9, 1.12), bus: 'amb', ref: 20 }); } }
+    if (!sierra && (S.gullT -= dt) <= 0) { S.gullT = rnd(3.5, 10); if (d < 160 && S.tun < .3) { const a = rnd(0, 6.283), r = rnd(18, 60); play('gaviota', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(9, 22), z: e.z + Math.abs(Math.sin(a)) * r }, gain: rnd(.6, 1), rate: rnd(.9, 1.12), bus: 'amb', ref: 20 }); } }
     if ((S.groanT -= dt) <= 0) { // el zombi que gime se elige entre los cercanos; con mas gente alrededor, mas coro
       const l = ctx.zombies?.list; let n = 0, z = null; if (l) for (const o of l) { if (!o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z; if (dx * dx + dz * dz < 1600 && Math.random() * ++n < 1) z = o; }
       S.groanT = z ? rnd(.35, 1.5) / Math.sqrt(1 + n * .15) : .7; if (z) play('gemido', { pos: { x: z.x, y: (z.y ?? 0) + 1.5, z: z.z }, gain: rnd(.5, .95), rate: rnd(.82, 1.2), ref: 6, cool: .15 });

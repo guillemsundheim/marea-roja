@@ -1,5 +1,9 @@
 // Iluminacion y utilidades GLSL comunes a todos los sistemas de particulas.
 import * as THREE from 'three';
+import { LOOK_MAPA } from '../core/mapas/look.js';
+
+/** Tono de lo que rebota el suelo de cada mapa sobre humo y polvo; sin dato, la arena. */
+const REB = LOOK_MAPA.rebote ?? [0.52, 0.40, 0.28];
 
 /** Uniforms compartidos (mismos objetos en todos los materiales; los de render, por referencia). */
 export function createShared(ctx) {
@@ -43,7 +47,7 @@ void main(){ vec3 s = vec3(0.0); for (int i = 0; i < 128; i++) { float u = (floa
   rt.dispose(); m.dispose(); mesh.geometry.dispose();
   if (!(px[0] + px[1] + px[2] > 0) || !Number.isFinite(px[0])) return;
   u.uSkyColor.value.set(px[0], px[1], px[2]); const s = u.uSunColor.value, e = ctx.sunDir.y / Math.PI * 0.6;
-  u.uGroundColor.value.set((s.x * e + px[0]) * 0.52, (s.y * e + px[1]) * 0.40, (s.z * e + px[2]) * 0.28);
+  u.uGroundColor.value.set((s.x * e + px[0]) * REB[0], (s.y * e + px[1]) * REB[1], (s.z * e + px[2]) * REB[2]);
 }
 
 export const lightGLSL = /* glsl */`

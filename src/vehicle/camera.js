@@ -2,6 +2,7 @@
 import * as track from '../core/track.js';
 import { BITS } from '../core/groups.js';
 import { clamp, lerp, smoothstep } from '../core/noise.js';
+import { JOC } from '../core/mapas/joc.js';
 
 const CYCLE = ['chase', 'chaseFar', 'hood', 'bumper'], MODES = new Set([...CYCLE, 'cinematic', 'orbit', 'garage']);
 const SEE = ((0xffff << 16) | (BITS.WORLD | BITS.RAIL)) >>> 0;
@@ -19,11 +20,13 @@ const POSTALS = [
   { a: [1880, 5, 3], b: [2010, -2, 3.4], move: [38, 0, 1], fov: 48 },
   { a: [330, 62, 7], b: [390, -24, 5], move: [-34, -6, 3], fov: 42 },
 ];
+/** Las del mapa, si trae las suyas: { ojo: [x, y, z], mira: [x, y, z], va: [dx, dy, dz] durante el plano, fov }. */
+const SHOTS = JOC.postales ?? POSTALS;
 
 export function createCamera(ctx) {
   const { THREE, RAPIER, camera, events } = ctx, V = THREE.Vector3;
   const pos = new V(), look = new V(), p = new V(), f = new V(), dir = new V(), want = new V(), from = new V(), t0 = new V(), t1 = new V(), up = new V(0, 1, 0), up0 = new V(), right = new V(), q = new THREE.Quaternion(), qRoll = new THREE.Quaternion(), ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
-  let yaw = 0, y = 0, dist = 7, fov = 62, roll = 0, trauma = 0, fresh = true, clock = 0, pull = 1, ahead = 0, back = false, spin = 0.7, accel = 0, lastSpeed = 0, shot = null, shotT = 0, postal = -1, hist = null, lift = 0, jump = false, busy = 0;
+  let yaw = 0, y = 0, dist = 7, fov = 62, roll = 0, trauma = 0, fresh = true, clock = 0, pull = 1, ahead = 0, back = false, spin = 0.7, accel = 0, lastSpeed = 0, shot = null, shotT = 0, postal = -1, hist = null, lift = 0, jump = false, busy = 0, tilt = 0;
 
   const blocked = (a, b) => {
     // distancia libre de a hacia b (fraccion 0..1); los objetos delgados (postes, troncos) no cuentan
@@ -88,10 +91,14 @@ export function createCamera(ctx) {
     const hgt = (far ? 3.3 : 1.95) + big * 0.75 - n * (far ? 0.5 : 0.4) + (dead ? 0.8 : 0), sgn = back ? -1 : 1, cy = Math.sin(yaw), cz = Math.cos(yaw);
     want.set(p.x - cy * dist * sgn, y + hgt, p.z - cz * dist * sgn);
     right.set(-cz, 0, cy);
+    // cuestas de montana: cuesta abajo la camara sube y mira mas abajo, cuesta arriba al reves; por debajo del 6 % no actua (ni en Sitges)
+    const fy = JOC.caida === Infinity || car.airTime > 0.15 ? 0 : clamp(car.forward.y, -0.2, 0.2), hill = fy * smoothstep(0.06, 0.1, Math.abs(fy)); tilt += (hill - tilt) * damp(3, dt); if (fresh) tilt = hill;
+    want.y -= tilt * dist * 0.6 * sgn;
     from.set(p.x, p.y + H, p.z); rise(car, dt);
     // anticipacion: la mirada se va hacia el interior de la curva
     const wY = car.angular ? -car.angular.y : 0; ahead += (clamp(wY * sp * 0.055, -2.6, 2.6) - ahead) * damp(3.5, dt); if (fresh) ahead = 0;
     look.set(p.x + cy * sgn * (2.4 + n * 5), lerp(y, p.y, 0.5) + 0.95 + big * 0.5 - n * 0.1, p.z + cz * sgn * (2.4 + n * 5)).addScaledVector(right, ahead * sgn);
+    look.y += tilt * (2.4 + n * 5) * 0.7 * sgn;
     // nunca atraviesa terreno, muros ni edificios
     from.set(p.x, p.y + H * 0.85 + 0.25, p.z); const free = blocked(from, want); pull = free < pull ? free : pull + (free - pull) * damp(2.5, dt); if (fresh) pull = free;
     if (pull < 0.995) { want.sub(from).multiplyScalar(pull).add(from); want.y += (1 - pull) * 0.5; }
@@ -117,16 +124,19 @@ export function createCamera(ctx) {
     from.set(p.x, p.y + H + 0.3, p.z); if (!garage) { rise(car, dt, 7); const k = blocked(from, want); pull = k < pull ? k : pull + (k - pull) * damp(2, dt); if (fresh) pull = k; want.sub(from).multiplyScalar(pull).add(from); busy += ((lift > 0.5 || pull < 0.6 ? 1 : 0) - busy) * damp(3, dt); } // si algo tapa el coche, gira mas deprisa hasta dejarlo atras
     floor(want, 0.45); if (fresh) { pos.copy(want); fov = garage ? 40 : 48; } pos.lerp(want, damp(garage ? 5 : 8, dt)); if (!garage) outside(car, pos);
     look.set(p.x, p.y + H * (garage ? 0.42 : 0.5), p.z); camera.position.copy(pos); camera.up.copy(up); camera.lookAt(look); fov += ((garage ? 40 : 48) - fov) * damp(3, dt); roll *= 1 - damp(5, dt);
+    if (garage && JOC.garaje?.alza) camera.rotateX(JOC.garaje.alza); // el coche baja en el cuadro y detras cabe lo alto del mapa
     // deja sitio al panel de la interfaz: desplaza el encuadre sin deformarlo
     if (garage && api.shift) camera.translateX(-api.shift * d * 0.3);
   }
 
   /** Planos de postal por el circuito (menu, sin coche que seguir). */
   function postals(dt) {
-    shotT -= dt; if (postal < 0 || shotT <= 0 || fresh) { postal = fresh && postal < 0 ? 0 : (postal + 1) % POSTALS.length; shotT = 9.5; clock = 0; jump = true; }
-    const P = POSTALS[postal]; clock += dt; const k = clock / 9.5, e = k - 0.5;
+    shotT -= dt; if (postal < 0 || shotT <= 0 || fresh) { postal = fresh && postal < 0 ? 0 : (postal + 1) % SHOTS.length; shotT = 9.5; clock = 0; jump = true; }
+    const P = SHOTS[postal]; clock += dt; const k = clock / 9.5, e = k - 0.5;
     const place = (out, [s, l, h], m) => { const o = track.sample(s + m[0], l + m[1]); out.set(o.x, Math.max(o.y - (Math.abs(l) > 16 ? 1.5 : 0), track.heightAt(o.x, o.z)) + h + m[2], o.z); };
-    place(pos, P.a, [P.move[0] * e, P.move[1] * e, P.move[2] * e]); place(look, P.b, [P.move[0] * e * 0.35, 0, 0]); floor(pos, 0.9);
+    if (P.ojo) { pos.fromArray(P.ojo).addScaledVector(t0.fromArray(P.va), e); look.fromArray(P.mira).addScaledVector(t0, e * 0.35); }
+    else { place(pos, P.a, [P.move[0] * e, P.move[1] * e, P.move[2] * e]); place(look, P.b, [P.move[0] * e * 0.35, 0, 0]); }
+    floor(pos, 0.9);
     camera.position.copy(pos); camera.up.copy(up); camera.lookAt(look); fov = P.fov - k * 3; roll = Math.sin(clock * 0.3) * 0.006;
   }
 

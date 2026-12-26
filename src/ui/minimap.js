@@ -1,31 +1,39 @@
-// Minimapa: carta náutica recortada que gira con el coche. Trazado y costa reales de ctx.track.
+// Minimapa: carta náutica recortada que gira con el coche. Trazado y costa reales de ctx.track; los mapas sin mar traen su fondo en carta.js.
 import { COLORS as C } from './logo.js';
 import { watch } from './dials.js';
 import { drawIcon } from './icons.js';
 import { TYPE } from '../game/powerupTypes.js';
+import { carta } from './carta.js';
 
 export function createMinimap(ctx, cv) {
   const g = cv.getContext('2d'), box = watch(cv), T = ctx.track, { S, N, DS } = T, B = T.BOUNDS;
   const road = new Path2D(), sea = new Path2D(), beach = new Path2D(), tunnel = new Path2D(); let whole = false, range = 150, head = 0, zones = null;
   for (let i = 0; i <= N; i += 5) { const j = i % N; road.lineTo(S.x[j], S.z[j]); } road.closePath();
-  for (const [p, off] of [[sea, 0], [beach, -72]]) { p.moveTo(B.minX - 900, B.maxZ + 900); for (let x = B.minX - 900; x <= B.maxX + 900; x += 14) p.lineTo(x, T.coastZ(Math.max(B.minX, Math.min(B.maxX, x))) + off); p.lineTo(B.maxX + 900, B.maxZ + 900); p.closePath(); }
+  if (T.MAR) for (const [p, off] of [[sea, 0], [beach, -72]]) { p.moveTo(B.minX - 900, B.maxZ + 900); for (let x = B.minX - 900; x <= B.maxX + 900; x += 14) p.lineTo(x, T.coastZ(Math.max(B.minX, Math.min(B.maxX, x))) + off); p.lineTo(B.maxX + 900, B.maxZ + 900); p.closePath(); }
   { const [a, b] = T.ZONES.tunel, l = T.wrapS(b - a); for (let s = 0; s <= l; s += 6) { const q = T.sample(a + s); tunnel.lineTo(q.x, q.z); } }
   // la Punta: plaza, calle y la planta de la iglesia
-  const punta = new Path2D(), church = new Path2D(), F = T.PUNTA; { for (let z = 63; z > -4; z -= 3) for (let x = F.x0 + 1.5; x < F.x1; x += 3) if (T.terraceAt(x, z, T.project(x, z)) > 6.5) punta.rect(x - 1.6, z - 1.6, 3.2, 3.2); const { x, z } = F.church; church.rect(x, z - 8, 38, 16); church.rect(x + 20, z - 13, 9, 26); church.rect(x - 1, z - 13, 9, 26); }
+  const punta = new Path2D(), church = new Path2D(), F = T.PUNTA; if (F) { for (let z = 63; z > -4; z -= 3) for (let x = F.x0 + 1.5; x < F.x1; x += 3) if (T.terraceAt(x, z, T.project(x, z)) > 6.5) punta.rect(x - 1.6, z - 1.6, 3.2, 3.2); const { x, z } = F.church; church.rect(x, z - 8, 38, 16); church.rect(x + 20, z - 13, 9, 26); church.rect(x - 1, z - 13, 9, 26); }
+  const fondo = T.LLOC ? carta(T) : null, MX = (B.minX + B.maxX) / 2, MZ = (B.minZ + B.maxZ) / 2; // centro del plano entero
   const start = T.sample(T.START_S), cps = T.CHECKPOINTS.map((s) => T.sample(s)), shape = Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + 0.08, r = 0.965 + Math.sin(i * 9.1) * 0.022; return [Math.cos(a) * r, Math.sin(a) * r]; });
   const arrow = (x, y, a, s, col) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); g.closePath(); g.lineWidth = s * 0.5; g.strokeStyle = C.tinta; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); };
   /** Lo que no se mueve: playa, mar y carretera. `m` = metros que ocupa un trazo de 1 unidad del marcador. */
   function land(q, m) {
-    q.fillStyle = '#dcb877'; q.fill(beach); q.fillStyle = '#167b82'; q.fill(sea); q.strokeStyle = 'rgba(243,227,195,.55)'; q.lineWidth = 2.4 * m; q.stroke(sea);
-    q.fillStyle = '#b9895a'; q.fill(punta); q.strokeStyle = C.tinta; q.lineWidth = Math.max(5, 2.4 * m); q.lineJoin = 'round'; q.stroke(church); q.fillStyle = '#f7efdf'; q.fill(church);
+    if (!fondo) {
+      q.fillStyle = '#dcb877'; q.fill(beach); q.fillStyle = '#167b82'; q.fill(sea); q.strokeStyle = 'rgba(243,227,195,.55)'; q.lineWidth = 2.4 * m; q.stroke(sea);
+      q.fillStyle = '#b9895a'; q.fill(punta); q.strokeStyle = C.tinta; q.lineWidth = Math.max(5, 2.4 * m); q.lineJoin = 'round'; q.stroke(church); q.fillStyle = '#f7efdf'; q.fill(church);
+    }
     q.lineJoin = 'round'; q.strokeStyle = C.tinta; q.lineWidth = Math.max(23, 13 * m); q.stroke(road); q.strokeStyle = C.crema; q.lineWidth = Math.max(14, 7 * m); q.stroke(road);
-    q.strokeStyle = C.tinta; q.lineWidth = Math.max(7, 3.4 * m); q.setLineDash([9, 9]); q.stroke(tunnel); q.setLineDash([]);
+    q.strokeStyle = C.tinta; q.lineWidth = Math.max(7, 3.4 * m); q.setLineDash([9, 9]); q.stroke(tunnel); q.setLineDash([]); fondo?.encima(q, m);
   }
   // de cerca se copia de un lienzo ya pintado: rellenar los trazados enteros en cada fotograma sale caro a 4K
-  let baked = null, bakedK = 0;
+  let baked = null, bakedK = 0, far = null;
   function bake(R) {
     const k = Math.min(1.6, Math.max(0.7, R / 150)); if (baked && Math.abs(k - bakedK) < 0.05) return; bakedK = k; baked ??= document.createElement('canvas');
-    baked.width = Math.ceil((B.maxX - B.minX) * k); baked.height = Math.ceil((B.maxZ - B.minZ) * k); const q = baked.getContext('2d'); q.setTransform(k, 0, 0, k, -B.minX * k, -B.minZ * k); land(q, 1.2);
+    baked.width = Math.ceil((B.maxX - B.minX) * k); baked.height = Math.ceil((B.maxZ - B.minZ) * k); const q = baked.getContext('2d'); q.setTransform(k, 0, 0, k, -B.minX * k, -B.minZ * k); fondo?.fondo(q, 1.2); land(q, 1.2); far = null;
+  }
+  /** Fondo propio del mapa para el plano entero, con sus trazos al grosor de esa escala. */
+  function bakeFar(R) {
+    far = document.createElement('canvas'); const k = (1.4 * R) / 900; far.width = far.height = Math.ceil(1900 * k); const q = far.getContext('2d'); q.setTransform(k, 0, 0, k, (950 - MX) * k, (950 - MZ) * k); fondo.fondo(q, 900 / 125);
   }
   return {
     toggle() { whole = !whole; }, refit: box.mark,
@@ -33,14 +41,14 @@ export function createMinimap(ctx, cv) {
       const me = ctx.vehicles?.player; if (!me) return; if (box.fit() || !baked) bake(cv.width / 2); const W = cv.width, R = W / 2, u = W / 250;
       const goal = whole ? 900 : 130 + Math.min(70, Math.abs(me.speed ?? 0) * 1.3); range += (goal - range) * Math.min(1, dt * 5);
       const f = me.forward, h = whole ? Math.PI : Math.atan2(f.x, f.z); let d = h - head; d = Math.atan2(Math.sin(d), Math.cos(d)); head += d * Math.min(1, dt * 9);
-      const k = R / range, cx = whole ? 40 : me.position.x, cz = whole ? -50 : me.position.z, oy = whole ? 0 : R * 0.28;
+      const k = R / range, cx = whole ? MX : me.position.x, cz = whole ? MZ : me.position.z, oy = whole ? 0 : R * 0.28;
       // mundo -> pantalla: el rumbo queda hacia arriba
       const cos = Math.cos(head), sin = Math.sin(head), px = (x, z) => R + (-(x - cx) * cos + (z - cz) * sin) * k, py = (x, z) => R + oy - ((x - cx) * sin + (z - cz) * cos) * k;
       const clip = () => { g.beginPath(); shape.forEach(([x, y]) => g.lineTo(R + x * R, R + y * R)); g.closePath(); };
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, W); g.save(); clip(); g.fillStyle = '#56704f'; g.globalAlpha = 0.95; g.fill(); g.clip(); g.globalAlpha = 1;
       g.save(); g.setTransform(-cos * k, -sin * k, sin * k, -cos * k, R + (cx * cos - cz * sin) * k, R + oy + (cx * sin + cz * cos) * k);
-      if (range > 260) land(g, u / k);
-      else { g.fillStyle = '#167b82'; g.fillRect(B.minX - 900, B.maxZ - 2, B.maxX - B.minX + 1800, 900); g.drawImage(baked, B.minX, B.minZ, B.maxX - B.minX, B.maxZ - B.minZ); }
+      if (range > 260) { if (fondo) { if (!far) bakeFar(R); g.drawImage(far, MX - 950, MZ - 950, 1900, 1900); } land(g, u / k); }
+      else { if (T.MAR) g.fillStyle = '#167b82', g.fillRect(B.minX - 900, B.maxZ - 2, B.maxX - B.minX + 1800, 900); g.drawImage(baked, B.minX, B.minZ, B.maxX - B.minX, B.maxZ - B.minZ); }
       g.restore();
       // meta ajedrezada y siguiente control
       { const s = 4 * u, a = Math.atan2(start.tx, start.tz) - head; g.save(); g.translate(px(start.x, start.z), py(start.x, start.z)); g.rotate(-a); for (let i = -2; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) & 1 ? C.crema : C.tinta; g.fillRect(i * s, (j - 1) * s, s, s); } g.restore(); }

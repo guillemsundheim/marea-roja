@@ -32,7 +32,7 @@ export async function createOcean(ctx) {
     }
     return y;
   }
-  if (MOVIL) ctx.events.on?.('render:restored', () => { baked.foam = null; }); // la espuma solo existia en la GPU: ensure() la hornea otra vez
+  ctx.events.on?.('render:restored', () => { baked.foam = null; }); // la espuma solo existia en la GPU: ensure() la hornea otra vez
   const ensure = () => {
     const r = ctx.renderer ?? ctx.render?.renderer; if (!r || baked.foam) return;
     baked.foam = bakeFoam(r, MOVIL ? 512 : 1024, 8); u.uFoam.value = baked.foam;

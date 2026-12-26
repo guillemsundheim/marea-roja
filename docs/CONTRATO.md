@@ -1,8 +1,8 @@
 # MAREA ROJA — contrato entre módulos
 
-Juego de carreras y destrucción estilo años 90 (carreras + atropellos + golpes, tres formas de ganar) en un pueblo costero que imita a **Sitges**, invadido por **bañistas zombi** (sangre verde/roja oscura, tono de humor negro y serie B). Navegador, Three.js r188 (WebGL2, `WebGLRenderer`), Rapier 0.21, Vite, ES modules, sin TypeScript. Textos visibles en **cinco lenguas** (español, inglés, catalán, euskera, gallego; ver «Idiomas»). Todo original: nada de nombres, logos, voces ni personajes de juegos o marcas reales.
+Juego de carreras y destrucción estilo años 90 (carreras + atropellos + golpes, tres formas de ganar) en dos mapas, un pueblo costero que imita a **Sitges** y la montaña de **Montserrat** (ver «Mapas»), invadidos por **bañistas y excursionistas zombi** (sangre verde/roja oscura, tono de humor negro y serie B). Navegador, Three.js r188 (WebGL2, `WebGLRenderer`), Rapier 0.21, Vite, ES modules, sin TypeScript. Textos visibles en **cinco lenguas** (español, inglés, catalán, euskera, gallego; ver «Idiomas»). Todo original: nada de nombres, logos, voces ni personajes de juegos o marcas reales.
 
-Dirección de arte: **atardecer dorado mediterráneo**, sol bajo a poniente sobre el mar (da de lleno en la fachada de la iglesia), luz cálida, sombras largas azuladas, asfalto con arena, humedad en el aire. Realismo cinematográfico, no "low poly", no colores planos. Listón: que una captura parezca de un juego comercial.
+Dirección de arte de Sitges: **atardecer dorado mediterráneo**, sol bajo a poniente sobre el mar (da de lleno en la fachada de la iglesia), luz cálida, sombras largas azuladas, asfalto con arena, humedad en el aire. La de Montserrat: **primera hora en la montaña**, sol pálido desde el valle, sombra fría, aire limpio y mar de nubes a los pies. Realismo cinematográfico, no "low poly", no colores planos. Listón: que una captura parezca de un juego comercial.
 
 ## Reparto (cada uno edita SOLO sus ficheros)
 | módulo | ficheros propios | función |
@@ -31,13 +31,37 @@ Al perder el foco o quedar oculta la pestaña, `main` llama a `ctx.game.pause(tr
 `src/core/preload.js` adelanta las descargas en la versión publicada (en local no; `?preload` lo fuerza): si añades, renombras o borras un fichero de `public/` que no sea del terreno, actualiza su lista.
 
 ## Convenciones
-- Metros, segundos, radianes, kg. +Y arriba. **+Z hacia el mar**. En la recta de playa se corre hacia +X con el mar a la derecha. Nivel del mar y = 0.
+- Metros, segundos, radianes, kg. +Y arriba. **+Z hacia el mar** (en Montserrat, hacia el valle). En la recta de salida se corre hacia +X, con el mar o el valle a la derecha. Nivel del mar y = 0.
 - Coches: delante = **+Z local**, izquierda = **+X local**. `heading` = `rotation.y`. En Blender: delante = −Y, izquierda = +X, arriba = +Z; exportar con `export_yup=True`.
 - Geometría del mundo: `src/core/track.js` (léelo entero): `heightAt, naturalHeight, normalAt, surfaceAt, sample(s,lat), project(x,z), coastZ, ZONES, sidewalk, S, START_S, CHECKPOINTS, gridSlot, BOUNDS`, y para Sitges `PUNTA, GROYNES, terraceAt, apron, puntaRock, streetAt, streetY, rockyShore, detailAt` (ver «Sitges»). Aleatoriedad del mundo siempre con `rng(semilla)` de `src/core/noise.js`.
 - Grupos de colisión (`src/core/groups.js`): usar siempre esos.
 - Sin asignaciones por frame en bucles calientes (reutiliza vectores). Instancing para todo lo repetido.
 - URLs de assets: relativas, p. ej. `models/props/palm.glb` (se sirven desde `public/`). GLB sin compresión Draco. Texturas ≤ 2048, en webp/jpg/png; total del proyecto < 55 MB, ningún fichero > 25 MB. **Nada de descargas de assets**: todo se genera (Blender 5.3 + numpy, canvas o GPU).
 - `vite build` comprime sin pérdida las mallas (`.glb`, `zombies.bin`) y el wasm de Rapier **solo en `dist/`** (`tools/pack.mjs`) y avisa si `dist/` pasa de 55 MB. Los GLB se cargan siempre con `loadGLB` de `src/core/glb.js`, que entiende los dos formatos; `public/` guarda los originales.
+
+## Mapas
+Hay dos: `sitges` (el primero, el que sale si no se dice nada) y `montserrat`. **El mapa se decide una sola vez, al cargar la página** (`src/core/mapa.js` → `MAPA`): el trazado, el suelo horneado y el decorado se construyen con él, así que cambiarlo es guardar la elección y recargar. Manda `?mapa=<id>`; si no, `garage.map` de la partida guardada. En node: `MAPA=<id> node …`.
+
+**Qué define un mapa**
+| fichero | qué lleva |
+|---|---|
+| `src/core/mapas/<id>.js` | trazado y terreno: `id`, `mar` (hay agua), `CP` (puntos de control `[x, y, z, semiancho]`), `BOUNDS`, `sol` (dirección **hacia** el sol, siempre con z > 0), `horneado {FILE, LIGHT}`, `filas`, `fachadas`, `roca`, `aceras`, `pasos`, `start`, `zones(sNear)` y `create(E)`, que devuelve `naturalHeight, heightAt, surfaceAt…` y, si el mapa tiene solares o relieve propios, `LLOC` |
+| `src/core/mapas/joc.js` → `JOC` | reglas: caída que devuelve a la pista, zonas donde atajar vale, factor de los tiempos, sitio del coche en el garaje, planos del menú, bidones fijos |
+| `src/core/mapas/look.js` → `LOOK_MAPA`, `POLVO_MAPA` | aire, cielo, exposición y color del polvo; se suman a los de `render/atmosphere.js` y `fx` |
+| `src/world/props/grupos.js` → `GRUPOS` | `.glb` del decorado que se cargan (también los adelanta `preload.js`) |
+| `src/world/props/mapas/<id>.js` | dónde va cada cosa: `populate(ctx, parts)` con las ayudas de `props/kit.js` |
+| `src/world/zombies/mapas/<id>.js` | horda: `MIX` (pesos por ambiente), `RAMPAS`, `reparto()`; los paquetes de mallas, en `HORDA` (`zombies/ropa.js`) |
+| `src/i18n/*.js` → `mapas.<id>` | `nombre`, `lema` y `textos`: lo que cambia al jugar en ese mapa, con las mismas claves de arriba. Sobre una lista, `{ 1: '…' }` cambia solo esa frase |
+| `src/ui/postales.js`, `src/ui/carta.js` | postal del menú y fondo del minimapa (los mapas con mar usan el de `minimap.js`) |
+
+`track.js` junta todo eso y exporta lo de siempre más `DEF` (la definición), `MAR` (hay agua) y `LLOC`: los solares de Montserrat (`PLAZA, ATRI, RECINTE, GRADES, MIRADOR, AERI, COVA, CECILIA…`, cada uno `{x0, x1, z0, z1, y}`) y sus funciones (`footZ(x)` pie de la muralla, `edgeZ(x)` borde del precipicio, `gorge`, `dreceres`, `keep`…). **En Sitges `LLOC` es `null`**, y en Montserrat lo son `PUNTA` y compañía: el código común pregunta por ellos o por `MAR`, no por el nombre del mapa. Con `mar: false` se carga `src/world/nubes.js` en vez de `ocean`.
+
+- **Hornear** tras tocar el trazado o el terreno: `MAPA=montserrat node src/world/terrain/bake.mjs` y después `MAPA=montserrat node src/world/terrain/bake_movil.mjs`. Cada mapa tiene su `.bin`; Sitges no se toca al hornear Montserrat.
+- **Elegir mapa**: menú > Elegir mapa. `game.elegirMapa(id)` guarda, sube la marea y llama a `recargar()`, que vuelve derecho al garaje sin dejar entrada en el historial. Las marcas van aparte: las de Sitges sueltas en `save.records` (como antes de haber mapas) y las demás en `save.records[id]` (`game.recordsOf(id)`).
+- **Si un mapa guardado no arranca** dos veces seguidas en un aparato (se cierra el navegador, falta memoria), `mapa.js` lo olvida a la tercera, carga el primero y el menú lo cuenta (`RESCATE`). `main.js` avisa con `arrancado(true)` al llegar al menú y con `arrancado(false)` si falla un módulo imprescindible; los fallos de red y las cargas interrumpidas no cuentan.
+- **Peso**: los dos mapas viajan juntos y comparten los 55 MB; a Montserrat le tocan unos 4 MB comprimidos entre suelo, decorado y zombis. En memoria solo está el que se juega. Las webp del terreno, los efectos y el decorado están recodificadas a la calidad más baja que no se nota (PSNR ≥ 38 dB en el peor canal, normales incluidas; las de carteles, sin tocar): si se rehace alguna con los scripts de Blender, mirar lo que pesa. Los modelos y texturas nuevos se generan aquí, como todo.
+- **Un mapa nuevo**: su id en `MAPAS` y `KM` (`mapa.js`), los ficheros de la tabla, hornear y pasar `node tools/i18n_check.mjs`, que también comprueba que lo que dice la postal es lo que mide la vuelta.
+- Al tocar algo común, comprobar los **dos** mapas (`?mapa=`): Sitges está publicado y no debe cambiar.
 
 ## Sitges
 El pueblo imita a Sitges, con las medidas a ojo de fotos y del plano: lo que manda es que se reconozca y que se pueda correr.
@@ -91,7 +115,7 @@ Entrada: `action:camera|recover|repair|horn|pause|confirm|mute|photo|map|up|down
 - `src/ui/cssMovil.js`: `#ui.tactil` recoloca el marcador para dejar libres las esquinas de los pulgares; `#ui.compacto` (teléfono) rehace los menús con 1rem = 1/60 del alto. De pie se pide girar la pantalla y la carrera se pausa.
 - Pruebas: `tools/shot.py --movil 2.6 --size 844x390` con `touch:`, `lift:`, `tap:` y `size:`. No sustituye a un teléfono de verdad: ni Safari, ni la pantalla completa, ni el rendimiento.
 - Calidad `'movil'`, por debajo de `'baja'`: solo existe con `MOVIL` (en escritorio `ctx.render.qualities` no la ofrece) y es la que sale si no hay `?q=` ni una guardada. Imagen de 1,2 MP como mucho, dibujada al 71 % y con resolución dinámica hasta el 39 %. Sin temporizador de GPU (iPhone) las subidas se hacen a prueba y se deshacen si cuestan fotogramas.
-- Ficheros ligeros: `ligero(url)` (`src/core/ligero.js`) lleva `x/a.webp` a `x/movil/a.webp`. Son copias a la mitad de `textures/terrain`, `textures/fx`, `models/props` y `models/zombies`; si falta una se usa la original. **Al cambiar una textura hay que rehacerlas**: `blender -b --factory-startup -P tools/blender/movil_texturas.py`. El suelo que se dibuja sale de `node src/world/terrain/bake_movil.mjs`, siempre después de `bake.mjs`; la física usa el suelo fino en todas partes.
+- Ficheros ligeros: `ligero(url)` (`src/core/ligero.js`) lleva `x/a.webp` a `x/movil/a.webp`. Son copias a la mitad de `textures/terrain`, `textures/fx`, `models/props` y `models/zombies`; si falta una se usa la original. Excepción: `models/zombies/montserrat/` va sin copias; sus texturas ya son pequeñas y el móvil las reduce a 512 al cargarlas (se rehace con `zombie_build.py -- pack <bakes> public/models/zombies/montserrat montserrat`). **Al cambiar una textura hay que rehacerlas**: `blender -b --factory-startup -P tools/blender/movil_texturas.py`. El suelo que se dibuja sale de `node src/world/terrain/bake_movil.mjs`, siempre después de `bake.mjs`; la física usa el suelo fino en todas partes.
 - Límites con `MOVIL`: 165 bañistas (el exterminio cuenta con `zombies.total`), 10 cuerpos blandos a la vez, un tercio de partículas y marcas, sombras hasta 36 m en una cascada, detalle y corte de los objetos mucho más cerca.
 - `render:restored` (lo emite render al recuperar el contexto WebGL): quien suelte los datos de una textura tras subirla, o la genere en la GPU, tiene que rehacerla aquí. Si tarda, `e.until(promesa)`: el aviso de «recuperando» no se quita hasta que acaben todas (10 s como mucho).
 - Sonido: al volver de otra aplicación, en el móvil se cierra el `AudioContext` y se abre otro (`reopen` en `src/audio/index.js`), porque el viejo puede quedarse mudo diciendo `running`. En cualquier aparato, si su reloj se para 1,5 s, también. Nadie debe guardarse `ctx.audio.ac` ni `ctx.audio.mixer`: cambian.
@@ -107,9 +131,10 @@ Capturas y pruebas con GPU real, sin ventana (mira la cabecera de `tools/shot.py
 ```
 python tools/shot.py "?mods=render,terrain&at=100,0,2.5" --size 1600x900 -a "wait:window.__ready@40" -a sleep:1 -a "eval:__game.timings" -a "shot:RUTA_ABSOLUTA.png"
 ```
-`?mods=a,b,c` carga solo esos módulos; `?at=s,lat,alto,s2,lat2,alto2` fija la cámara respecto al circuito; `?cam=x,y,z,tx,ty,tz` en coordenadas; `?sol=x,y,z` cambia la dirección del sol; `window.__game` es `ctx`. **Mira tus capturas con Read** y corrige hasta que estén a la altura; una captura sin mirar no cuenta como prueba. Haz que cada comando acabe en ~1 minuto, y si tienes varias comprobaciones independientes lánzalas a la vez (máximo 3 navegadores/Blender simultáneos: hay otros agentes usando la misma GPU, así que las medidas de FPS absolutas son orientativas). No mates procesos que no hayas lanzado tú.
+`?mapa=montserrat` elige mapa; `?mods=a,b,c` carga solo esos módulos; `?at=s,lat,alto,s2,lat2,alto2` fija la cámara respecto al circuito; `?cam=x,y,z,tx,ty,tz` en coordenadas; `?sol=x,y,z` cambia la dirección del sol; `window.__game` es `ctx`. **Mira tus capturas con Read** y corrige hasta que estén a la altura; una captura sin mirar no cuenta como prueba. Haz que cada comando acabe en ~1 minuto, y si tienes varias comprobaciones independientes lánzalas a la vez (máximo 3 navegadores/Blender simultáneos: hay otros agentes usando la misma GPU, así que las medidas de FPS absolutas son orientativas). No mates procesos que no hayas lanzado tú.
 
 ## Idiomas
+- Los textos propios de un mapa (`mapas.<id>.textos`) se ponen encima de los comunes al cargar; el código pide siempre la clave común.
 - Todo texto de interfaz sale de `src/i18n/<lengua>.js` con `t('grupo.clave', { hueco })` de `src/core/i18n.js`. No se escriben textos en el código. `es.js` es el modelo.
 - Cifras con `num()`, decimales con `dec()`, puestos con `ordinal()`: cambian con la lengua.
 - Al añadir o cambiar una clave: tocar las cinco lenguas y pasar `node tools/i18n_check.mjs` (claves, huecos, letras que existan en la fuente propia, largos).

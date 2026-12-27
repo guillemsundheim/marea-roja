@@ -7,9 +7,8 @@ import { GROUPS } from '../../core/groups.js';
 import { GUIDE, PORTAL_A, PORTAL_B, RAIL_LAT, VAULT, guideOff, railFlare, rails, tunnelDepth } from './layout.js';
 import { TIP, WALL, wallFlare, wallTop, wallRuns } from './road.js';
 import { BRIDGE } from './structures.js';
-import { fisica } from './obra_montserrat.js';
 
-export function createPhysics(ctx) {
+export function createPhysics(ctx, obra) {
   const { RAPIER: R, physics: W, colliderInfo } = ctx, body = W.createRigidBody(R.RigidBodyDesc.fixed()), fix = R.TriMeshFlags.FIX_INTERNAL_EDGES;
   const add = (desc, groups, info, friction = 0.8, rest = 0) => { const c = W.createCollider(desc.setCollisionGroups(groups).setFriction(friction).setRestitution(rest), body); colliderInfo.set(c.handle, info); return c; };
   const mesh = (pos, idx, kind, flags = fix) => add(R.ColliderDesc.trimesh(pos instanceof Float32Array ? pos : new Float32Array(pos), idx instanceof Uint32Array ? idx : new Uint32Array(idx), flags), GROUPS.world, { kind });
@@ -34,12 +33,8 @@ export function createPhysics(ctx) {
   const hw = (s) => T.sample(s, 0, {}).hw;
   return {
     body, mesh, part, add, chain,
-    walls() {
-      // en la montana el tope sube un palmo por encima de la chapa: a 45 grados nadie la salta, solo quien va de cara y lanzado. Por dentro de las
-      // curvas con peralte el coche llega de morro hacia abajo y volcaria por encima: ahi, algo mas
-      const tope = (r) => (s) => 1.12 + 0.6 * Math.max(0, T.sample(s, 0, {}).y - T.sample(s, r.side * hw(s), {}).y);
-      for (const r of rails) chain(r.a + 0.5, r.b - 0.5, r.side, (s) => hw(s) + RAIL_LAT - 0.05 + railFlare(r, s), -0.3, T.LLOC ? tope(r) : 0.86, 0.5, 'rail', 3);
-      if (T.LLOC) return fisica(this, R, GROUPS);
+    /** Pretiles del puente de piedra; paredes, aletas y portadas del tunel revestido (structures.js). */
+    pontTunel() {
       for (const side of [-1, 1]) {
         chain(BRIDGE.a, BRIDGE.b, side, (s) => hw(s) + BRIDGE.rail - 0.16, -0.2, 2.1, 1.0, 'rail', 4);
         chain(PORTAL_A - 1, PORTAL_B + 1, side, (s) => hw(s) + VAULT.half, -0.2, 3.4, 1.4, 'wall', 5);
@@ -49,6 +44,14 @@ export function createPhysics(ctx) {
         // jambas de la portada
         for (const [s, d] of [[PORTAL_A, -1], [PORTAL_B, 1]]) { const p = T.sample(s + d * 0.3, side * (hw(s) + VAULT.half + 2.6), {}); q.setFromAxisAngle(Y.set(0, 1, 0), p.heading); add(R.ColliderDesc.roundCuboid(2.45, 4.9, 0.65, 0.12).setTranslation(p.x, p.y + 4.4, p.z).setRotation(q), GROUPS.rail, { kind: 'wall' }, 0.2, 0.05); }
       }
+    },
+    walls() {
+      // en la montana el tope sube un palmo por encima de la chapa: a 45 grados nadie la salta, solo quien va de cara y lanzado. Por dentro de las
+      // curvas con peralte el coche llega de morro hacia abajo y volcaria por encima: ahi, algo mas
+      const tope = (r) => (s) => 1.12 + 0.6 * Math.max(0, T.sample(s, 0, {}).y - T.sample(s, r.side * hw(s), {}).y);
+      for (const r of rails) chain(r.a + (r.fa?.[0] === 0 ? -0.1 : 0.5), r.b - (r.fb?.[0] === 0 ? -0.1 : 0.5), r.side, (s) => hw(s) + RAIL_LAT - 0.05 + railFlare(r, s), -0.3, T.LLOC ? tope(r) : 0.86, 0.5, 'rail', 3);
+      if (obra) return obra.fisica(this, R, GROUPS);
+      this.pontTunel();
       chain(GUIDE.a, GUIDE.b + 1, GUIDE.side, (s) => hw(s) + guideOff(s), -0.4, 1.15, 0.7, 'wall', 3);
       for (const [a, b] of wallRuns) {
         // puntas en rampa: grupo del mundo, para que tambien las ruedas suban por ellas

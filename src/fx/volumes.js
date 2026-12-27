@@ -161,7 +161,7 @@ export class VolumeSystem {
       const k = Math.max(d[o + 16], 0.05), q = (1 - Math.exp(-k * age)) / k, w = (age - q) * (d[o + 19] === 3 ? 0.4 : 1);
       const x = d[o] + d[o + 4] * q + wind.x * w - cx, y = d[o + 1] + d[o + 5] * q + (wind.y + d[o + 17] / k) * w - cy, z = d[o + 2] + d[o + 6] * q + wind.z * w - cz;
       const depth = x * fx + y * fy + z * fz, a = age / life, s = d[o + 8] + (d[o + 9] - d[o + 8]) * a;
-      if (depth < 0.3 || depth > 420) continue;
+      if (depth < 0.3 || (depth > 420 && !(d[o + 9] > 60 && depth < 2800))) continue; // solo los penachos de las crestas se ven tan lejos
       const lat2 = x * x + y * y + z * z - depth * depth, lim = depth * (asp / f) * 1.12 + s; if (lat2 > lim * lim + (depth / f) ** 2) continue; // fuera del cono de vision
       const h = Math.min(2, (s * f) / depth); cov += (h * h) / (4 * asp) * (1 - a);
       let m = 1;

@@ -38,6 +38,7 @@ export class Contacts {
       if (J > p.max) { p.max = J; p.kind = kind; p.prop = B?.prop; this.geometry(p, ha, hb); }
       // la velocidad del objeto se apunta aqui: al cerrar el golpe su cuerpo puede estar ya liberado y leerlo mata a Rapier
       if (!p.pv && kind === 'prop' && B?.body && !B.prop?.dead) { const q = B.body.linvel(); p.pv = this.p.clone().set(q.x, q.y, q.z); }
+      if (!p.pv && kind === 'tren') p.pv = B.vel.clone();
       if (p.fresh) { p.fresh = false; if (SOLID.has(kind) && kind !== 'ramp') this.glide(p); }
     }
     for (const [key, p] of pairs) {
@@ -85,7 +86,7 @@ export class Contacts {
     else if (kind === 'prop') { if (!p.prop?.dead) ctx.props?.hitProp?.(p.prop, ev.point, J / 1000, a); if (!scrape) a.dmg.hit(p.point, p.normal, dvA, 0.45, null); }
     else if (kind !== 'zombie' && !scrape) {
       const near = a.lastHitBy && ctx.time.t - a.lastHitT < 3 ? a.lastHitBy : null; // si te han mandado contra el muro, el merito es suyo
-      a.dmg.hit(p.point, p.normal, dvA, ground ? 0.35 : 0.85, near, { broad: ground ? 0.8 : 1.25, gain: near?.isPlayer && !a.isPlayer ? 2 : 1, cap: a.isPlayer ? 0.45 : 1 });
+      a.dmg.hit(p.point, p.normal, dvA, ground ? 0.35 : 0.85, near, { broad: ground ? 0.8 : 1.25, gain: kind === 'tren' ? 2.5 : near?.isPlayer && !a.isPlayer ? 2 : 1, cap: a.isPlayer ? 0.45 : kind === 'tren' ? 0.7 : 1 });
       if (!ground && dvA > 7) a.stun = Math.max(a.stun, clamp((dvA - 7) / 14, 0, 0.7));
     }
     ctx.events.emit('impact', ev);

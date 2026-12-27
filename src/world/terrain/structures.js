@@ -1,6 +1,7 @@
 // Puente, tunel y quitamiedos.
 import * as THREE from 'three';
 import * as T from '../../core/track.js';
+import { MOVIL } from '../../core/device.js';
 import { clamp, lerp, smoothstep } from '../../core/noise.js';
 import { L } from './textures.js';
 import { at } from './mesher.js';
@@ -124,10 +125,17 @@ export function buildRails(M) {
     const punta = (s0, d, f) => { if (!f || f[0] === 2.1 || f[0] < 1) return null; const q = f[0] > 3 ? 3 : 0, s = s0 + d * q, l = side * (hwAt(s) + RAIL_LAT + flare(s)); return [q, Math.min(-0.12, groundY(s, l) - T.sample(s, l, {}).y - 0.26)]; }, pa = punta(a, 1, rail.fa), pb = punta(b, -1, rail.fb);
     const h = (s) => { const p = s - a < b - s ? pa : pb, e = end(s); return p ? lerp(p[1], 0.5, smoothstep(p[0], p[0] + 7, e)) : 0.62 * smoothstep(-0.5, 5, e) - 0.12; };
     const prof = (s) => { const c = hwAt(s) + RAIL_LAT + flare(s), y = h(s), q = W.map(([x, yy]) => [side * (c - x), y + yy]); return side > 0 ? q.reverse() : q; };
+    if (rail.fusta) { troncos(M, rail, flare, h); continue; }
     const step = 2; M.ribbon(a, b, prof, Array(W.length - 1).fill(g), { step, smooth: true });
     M.ribbon(a, b, (s) => prof(s).reverse().map(([l, y]) => [l + side * 0.006, y]), Array(W.length - 1).fill(g), { step, smooth: true });
     for (let s = a + 1; s < b; s += 4) if (!pa && !pb || h(s) > 0.02) posts.push({ s, lat: side * (hwAt(s) + RAIL_LAT + flare(s) + 0.13), h: h(s) + 0.17 });
   }
   for (const p of posts) M.box(p.s, p.lat, p.h / 2 - 0.35, [0.12, 0.14, p.h + 0.7], { layer: L.galva, tint: [0.8, 0.78, 0.75] });
+}
+/** Barandilla de troncos: dos largueros redondos y un poste cada 2 m. h(s): alto del quitamiedos, que baja en las puntas. */
+function troncos(M, { side, a, b }, flare, h) {
+  const m = { layer: L.concrete, tint: [0.36, 0.225, 0.135] }, m2 = { layer: L.concrete, tint: [0.27, 0.165, 0.10] }, K = MOVIL ? 5 : 7, c = (s) => side * (hwAt(s) + RAIL_LAT + flare(s) + 0.06), y = (s) => 1.7 * Math.min(0, h(s) - 0.5);
+  for (const [H, r] of [[0.46, 0.075], [0.94, 0.085]]) M.ribbon(a, b, (s) => { const l = c(s), v = H + y(s) + 0.02 * Math.sin(s * 1.7 + H * 9); return Array.from({ length: K + 1 }, (_, i) => { const t = Math.PI * (1.5 - (2 * i) / K); return [l + r * Math.cos(t), v + r * Math.sin(t)]; }); }, Array(K).fill(m), { step: MOVIL ? 4 : 2, smooth: true });
+  for (let s = a + 0.6; s < b; s += MOVIL ? 3 : 2) { const v = 1.12 + y(s); if (v > 0.15) M.box(s, c(s) + side * 0.13, v / 2 - 0.3, [0.17, 0.17, v + 0.6], m2, { rot: s * 1.3, taper: 0.9 }); }
 }
 export { tunnelDepth, vaultProfile };

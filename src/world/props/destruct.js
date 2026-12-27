@@ -6,7 +6,8 @@ import { GROUPS } from '../../core/groups.js';
 
 const CELL = 4, MAX_ACTIVE = 80, key = (x, z) => (Math.floor(x / CELL) + 2000) * 4096 + Math.floor(z / CELL) + 2000;
 // r: radio de contacto; b: semiejes del cuerpo; m: masa (kg); up: empuje vertical; min: velocidad minima; solid: choca luego con coches;
-// slow: fraccion de velocidad que se lleva; hurt: dano al coche; tree: lleva collider fijo; keep: segundos que tarda en retirarse
+// slow: fraccion de velocidad que se lleva; hurt: dano al coche; tree: lleva collider fijo; keep: segundos que tarda en retirarse;
+// neu: 0..1, la nieve que suelta al romperse (o al sacudirlo, si es un arbol)
 export const SPEC = {
   parasol: { r: 0.3, b: [0.5, 1.25, 0.5], m: 9, up: 3.4, top: 1 }, parasol_big: { r: 0.4, b: [0.6, 1.4, 0.6], m: 30, up: 3 }, parasol_closed: { r: 0.25, b: [0.12, 1.2, 0.12], m: 7, up: 3 }, parasol_brezo: { r: 0.3, b: [0.7, 1.4, 0.7], m: 55, up: 2.4 },
   sunbed: { r: 0.75, b: [0.33, 0.2, 0.9], m: 9, up: 3.6 }, beach_chair: { r: 0.4, b: [0.3, 0.35, 0.35], m: 5, up: 3.6 }, cooler: { r: 0.35, b: [0.28, 0.2, 0.18], m: 6, up: 3.8 }, ball: { r: 0.3, b: [0.24], m: 0.6, up: 6, min: 0.5 }, ring: { r: 0.45, b: [0.46, 0.11, 0.46], m: 1, up: 5 }, flamingo: { r: 0.65, b: [0.6, 0.4, 0.6], m: 2, up: 5 },
@@ -32,7 +33,7 @@ export const SPEC = {
 const MATERIAL = { crate: 'madera', pallet: 'madera', plank: 'madera', bench: 'madera', table: 'madera', chair: 'madera', stool: 'madera', palm_d: 'palmera', palm_a: 'palmera', palm_b: 'palmera', palm_c: 'palmera', palm_e: 'palmera', pine_a: 'palmera', pine_b: 'palmera', cypress: 'palmera', car_wreck: 'barril', van_wreck: 'barril', lamp: 'farola', sg_fanal: 'farola', sandcastle: 'arena', parasol: 'sombrilla', parasol_closed: 'sombrilla', parasol_big: 'sombrilla', parasol_brezo: 'sombrilla', sunbed: 'hamaca', cone: 'cono', barrel: 'barril', barrel_blue: 'barril' };
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _o = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
-const t0y = (car) => car.body.translation().y + 0.1;
+const BLANCA = [0.90, 0.925, 0.96], t0y = (car) => car.body.translation().y + 0.1;
 
 export class Destructibles {
   constructor(ctx, field) { this.ctx = ctx; this.field = field; this.grid = new Map(); this.all = []; this.active = []; this.fuses = []; this.stumps = []; this.broken = 0; this.step = 0; }
@@ -74,7 +75,8 @@ export class Destructibles {
       const a = this.spawn(d.kind, _p, _q, _s.x, tint, vv, (sp.spin ?? 1) * Math.min(9, 1.5 + len * 0.4), V); if (a) { a.src = d; d.active = a; }
       if (sp.stump) { f.matrixOf(d.handle, _m); const s = { m: new Float32Array((d.handle.saved ?? _m.elements)), t: tint }; f.addDynamic(sp.stump, s); this.stumps.push(s); }
     }
-    this.ctx.events.emit('prop:broken', { kind: d.kind, material: d.spec.mat ?? MATERIAL[d.kind] ?? 'otro', position: pos, velocity: V, car });
+    if (sp.neu) { _w.set(d.x, d.y + (sp.b ? sp.b[1] * 0.9 : 0.4) * d.s, d.z); _o.copy(V).multiplyScalar(0.5); _o.y += 2.5; const n = sp.neu, o = { velocity: _o, color: BLANCA }; this.ctx.fx?.emit?.('dust', _w, { ...o, count: Math.ceil(9 * n), size: 0.5 * n + 0.2, power: 0.7 }); this.ctx.fx?.emit?.('debris', _w, { ...o, material: 'rock', count: Math.ceil(34 * n) }); }
+    this.ctx.events.emit('prop:broken', { kind: d.kind, material: d.spec.mat ?? MATERIAL[d.kind] ?? 'otro', neu: sp.neu, position: pos, velocity: V, car });
   }
   spawn(kind, p, q, s, tint, vel, spin, dir) {
     const { RAPIER: R, physics } = this.ctx, sp = SPEC[kind]; if (!physics || !R) return null; if (this.active.length >= MAX_ACTIVE) this.kill(this.active[0]);

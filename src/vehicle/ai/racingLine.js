@@ -32,10 +32,11 @@ export function racingLine() {
 const at = (arr, s) => { const f = track.wrapS(s) / STEP, i = Math.floor(f) % M; return lerp(arr[i], arr[(i + 1) % M], f - Math.floor(f)); };
 
 /** Velocidad maxima (m/s) a lo largo de la trazada para una adherencia y una frenada dadas. */
-export function speedProfile(mu, vmax, brake) {
+/** firme(s): fraccion de adherencia (0..1) del suelo de la calzada en s; sin ella, asfalto. */
+export function speedProfile(mu, vmax, brake, firme) {
   const { k } = racingLine(), v = new Float32Array(M);
-  for (let i = 0; i < M; i++) v[i] = Math.min(vmax * 1.05, Math.sqrt((mu * G) / Math.max(Math.abs(k[i]), 1e-4)));
-  for (let r = 0; r < 2; r++) for (let i = M - 1; i >= 0; i--) { const n = v[(i + 1) % M]; v[i] = Math.min(v[i], Math.sqrt(n * n + 2 * brake * STEP)); }
+  for (let i = 0; i < M; i++) v[i] = Math.min(vmax * 1.05, Math.sqrt((mu * (firme ? firme(i * STEP) : 1) * G) / Math.max(Math.abs(k[i]), 1e-4)));
+  for (let r = 0; r < 2; r++) for (let i = M - 1; i >= 0; i--) { const n = v[(i + 1) % M]; v[i] = Math.min(v[i], Math.sqrt(n * n + 2 * brake * (firme ? firme(i * STEP) : 1) * STEP)); }
   return { v, at: (s) => at(v, s) };
 }
 

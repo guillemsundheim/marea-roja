@@ -4,6 +4,7 @@ import { MOVIL } from '../core/device.js';
 import { MAR } from '../core/track.js';
 import { FullPass } from './pass.js';
 import { LOOK, skyBakeGLSL, fitHorizon, v3 } from './atmosphere.js';
+import { NEU } from './neu.js';
 
 export const SKY_SIZE = { movil: [2560, 800], baja: [4096, 1280], media: [4096, 1280], alta: [6144, 1664], ultra: [8192, 2048] };
 /** direccion <-> uv del domo horneado: mas resolucion cerca del horizonte. v=0 -> 3 grados bajo el horizonte. */
@@ -92,7 +93,7 @@ ${LOOK.sierras ? sierrasGLSL(LOOK.sierras) : ''}void main(){
   vec3 d = mrSkyDir(vUv); vec3 sky = skyScatter(d);
   vec3 dc = normalize(vec3(d.x, max(d.y, 0.002), d.z)); float mu = dot(dc, SUN);
   vec3 o0 = vec3(0.0, RG, 0.0); vec3 col = sky;
-  vec3 sunC = sunT(2500.0) * SUN_E * vec3(1.12, 0.90, 0.72);
+  vec3 sunC = sunT(2500.0) * SUN_E * ${LOOK.nubeSol ? v3(LOOK.nubeSol) : 'vec3(1.12, 0.90, 0.72)'};
   // ---- cirros a 8.5 km: velos estirados por el viento
   { float t = sph(o0, dc, RG + 8500.0); vec3 p = dc*t; vec2 q = p.xz; q = vec2(q.x*0.8+q.y*0.6, -q.x*0.6+q.y*0.8);
     vec2 w = vec2(n3(vec3(q/60000.0, 0.2)), n3(vec3(q/60000.0, 0.6)))-0.5;
@@ -176,6 +177,23 @@ void main(){
   o = vec4(col * vec3(0.95, 1.0, 1.08), 1.0);
 }`;
 
+// Vall nevada: suelo blanco, pinar al pie y hombros de nieve con costillas de roca, mas altos hacia el norte (-Z)
+const equiNeu = (sunDir) => /* glsl */`
+in vec2 vUv; out vec4 o; uniform sampler2D tSky; uniform sampler3D tNoise; uniform vec3 uGround, uNube, uRoca;
+${skyMapGLSL}
+void main(){
+  float th = (vUv.y - 0.5) * 3.14159265, a = (vUv.x - 0.5) * 6.2831853; vec3 d = vec3(cos(th)*cos(a), sin(th), cos(th)*sin(a)), sol = ${v3([sunDir.x, sunDir.y, sunDir.z])};
+  vec3 sky = textureLod(tSky, mrSkyUv(vec3(d.x, max(d.y, 0.003), d.z)), 0.0).rgb, hz = textureLod(tSky, mrSkyUv(normalize(vec3(d.x, 0.03, d.z))), 0.0).rgb; float dn = max(0.05, -d.y);
+  vec3 g = uGround * mix(0.85, 1.05, smoothstep(0.0, -0.5, d.y)) * mix(0.45, 1.0, smoothstep(-0.97, -0.30, d.y)) * (0.88 + 0.24*texture(tNoise, vec3(d.xz/dn*0.20, 0.4)).g); // la propia sombra del coche en los bajos
+  vec3 col = mix(g, sky, smoothstep(-0.004, 0.004, d.y));
+  float n = texture(tNoise, vec3(a*0.7 + 0.2, 0.3, 0.5)).g*0.65 + texture(tNoise, vec3(a*2.9, 0.7, 0.2)).b*0.35, cost = texture(tNoise, vec3(a*5.0, d.y*0.7, 0.8)).b*0.6 + texture(tNoise, vec3(a*13.0, d.y*1.6, 0.3)).b*0.4;
+  float hgt = 0.05 + 0.42*n*mix(0.75, 1.0, smoothstep(0.4, -0.8, d.z)), k = smoothstep(hgt + 0.006, hgt - 0.006, d.y) * smoothstep(-0.02, 0.01, d.y), dif = clamp(0.62 - 0.55*dot(normalize(d.xz), normalize(sol.xz)), 0.18, 1.1); // la cara que se ve mira hacia aqui
+  vec3 neu = uNube * mix(vec3(0.42, 0.52, 0.72), vec3(1.0), dif) * (0.80 + 0.35*cost), roca = uRoca * vec3(0.26, 0.27, 0.29) * (0.4 + dif), pi = vec3(0.030, 0.042, 0.030) * hz * 1.4;
+  vec3 m = mix(neu, roca, smoothstep(0.50, 0.62, cost + 0.12*smoothstep(0.5, 1.0, d.y/hgt))); m = mix(m, pi, smoothstep(0.62, 0.30, d.y/hgt + (cost - 0.5)*0.9) * 0.85 * smoothstep(-0.9, -0.1, d.z));
+  col = mix(col, mix(m, hz, 0.10), k);
+  o = vec4(col, 1.0);
+}`;
+
 const nextTick = () => new Promise((r) => setTimeout(r));
 
 export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm) {
@@ -196,7 +214,7 @@ export async function createSky(renderer, sunDir, sunColor, [SKY_W, SKY_H], warm
       void main(){ float a = vUv.x*6.2831853; vec3 h = normalize(vec3(cos(a), 0.035, sin(a))), c = skyScatter(h);
         // lejos del sol la calima toma el azul lavanda del cielo medio: separa los planos de montana
         c = mix(c, skyScatter(normalize(vec3(h.x, 0.30, h.z)))*vec3(1.0, 0.93, 1.04), 0.66*smoothstep(0.88, -0.25, dot(h, SUN))); o = vec4(c, 1.0); }`, {});
-    const ep = new FullPass('precision highp sampler3D;' + (MAR ? equiFrag : equiSierra)(sunDir), { tSky: sky.texture, tNoise: noise.texture, uGround: ground, ...(!MAR && { uNube: nube, uRoca: roca }) });
+    const ep = new FullPass('precision highp sampler3D;' + (MAR ? equiFrag : NEU ? equiNeu : equiSierra)(sunDir), { tSky: sky.texture, tNoise: noise.texture, uGround: ground, ...(!MAR && { uNube: nube, uRoca: roca }) });
     const pm = new THREE.PMREMGenerator(renderer);
     warm.passes([np, sp, hp, ep].filter(Boolean), sky); pm.compileEquirectangularShader(); // todos a la vez antes de esperar al primero
     await nextTick();

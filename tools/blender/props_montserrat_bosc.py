@@ -161,7 +161,7 @@ L_ = {  # letra: (avance, [trazos]) con la mayuscula de alto 1
 }
 def cinta(pts, w):
     """Trazo de grosor w con esquinas a inglete: (puntos, caras)."""
-    p = np.array(pts, float); n = len(p); shut = np.linalg.norm(p[0] - p[-1]) < 1e-6; d = nrm(np.diff(p, axis=0)); q = np.stack([-d[:, 1], d[:, 0]], 1); V = []
+    pts = [q for i, q in enumerate(pts) if not i or math.dist(q, pts[i - 1]) > 1e-6]; p = np.array(pts, float); n = len(p); shut = np.linalg.norm(p[0] - p[-1]) < 1e-6; d = nrm(np.diff(p, axis=0)); q = np.stack([-d[:, 1], d[:, 0]], 1); V = []
     for i in range(n):
         a = q[i - 1] if i else (q[-1] if shut else q[0]); b = q[i] if i < n - 1 else (q[0] if shut else q[-1]); k = nrm(a + b); s = w / 2 / max(.5, k @ b); V += [p[i] + k * s, p[i] - k * s]
     return np.array(V), [f for i in range(n - 1) for f in ([2 * i, 2 * i + 1, 2 * i + 3], [2 * i, 2 * i + 3, 2 * i + 2])]

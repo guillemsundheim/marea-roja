@@ -24,6 +24,7 @@ const c = (g) => 1 << g, LINKS = [
   [KL, KR, 0.7, 9, 0, c(5) | c(6)], [EL, WU, 0.6, 9, 0, c(3)], [ER, WU, 0.6, 9, 0, c(4)], [KL, NK, 0.5, 9, 0, c(1) | c(5)], [KR, NK, 0.5, 9, 0, c(1) | c(6)],
 ];
 const NL = LINKS.length;
+const clampP = (v) => Math.max(-0.0015, Math.min(0.0015, v)); // como mucho, la caida por una pala muy empinada
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _Q = new THREE.Quaternion(), qL = new THREE.Quaternion(), qU = new THREE.Quaternion(), qS = new THREE.Quaternion();
 const frameQ = (x, up, out) => { _y.copy(up).normalize(); _x.copy(x).addScaledVector(_y, -x.dot(_y)).normalize(); _z.crossVectors(_x, _y); return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
 
@@ -57,8 +58,8 @@ export class Ragdolls {
   spawn(z, vel, cut = 0) {
     let r = null, old = null, act = 0; for (const k of this.list) { if (!k.alive) { r ??= k; continue; } if (!k.sleep) act++; if (!old || k.t > old.t) old = k; }
     r ??= old; if (act >= ACTIVE) { let o = null; for (const k of this.list) if (k.alive && !k.sleep && (!o || k.t > o.t)) o = k; if (o) { if (ABISMO && !o.contact) o.alive = false; else o.sleep = true; } } // el que va por el aire no se queda colgado
-    const t = z.type, R = restOf(t), rig = t.rig.pose(z.clip, z.phase), s = z.scale; r.type = t; r.scale = s; r.alive = true; r.sleep = false; r.t = 0; r.still = 0; r.cut = cut; r.sink = 0; r.tint = z.tint; r.drag = 0; r.wall = 0; r.lastDecal = 0; r.air = true; r.carHit = 0; r.contact = 0; r.piso = -1e9;
-    _Q.setFromAxisAngle(_y.set(0, 1, 0), z.heading);
+    const t = z.type, R = restOf(t), rig = t.rig.pose(z.clip, z.phase), s = z.scale; r.type = t; r.scale = s; r.alive = true; r.sleep = false; r.t = 0; r.still = 0; r.cut = cut; r.sink = 0; r.tint = z.tint; r.drag = 0; r.wall = 0; r.lastDecal = 0; r.air = true; r.carHit = 0; r.contact = 0; r.piso = -1e9; r.roce = 0.13; r.nPaso = 0; r.gx = r.gz = 0; r.neu = 0;
+    if (z.R) { const R = z.R; _Q.setFromRotationMatrix(_m.set(R[0], R[3], R[6], 0, R[1], R[4], R[7], 0, R[2], R[5], R[8], 0, 0, 0, 0, 1)); } else _Q.setFromAxisAngle(_y.set(0, 1, 0), z.heading);
     for (let i = 0; i < NP; i++) {
       const b = DEF[i][0]; _a.copy(R.P[i]).sub(t.J[b]).applyQuaternion(rig.gq[b]).add(rig.gp[b]).multiplyScalar(s).applyQuaternion(_Q); _a.x += z.x; _a.y += z.y; _a.z += z.z; vel(_a.x, _a.y - z.y, _a.z, _b, i);
       r.p[i * 3] = _a.x; r.p[i * 3 + 1] = _a.y; r.p[i * 3 + 2] = _a.z; r.o[i * 3] = _a.x - _b.x * H; r.o[i * 3 + 1] = _a.y - _b.y * H; r.o[i * 3 + 2] = _a.z - _b.z * H;
@@ -66,13 +67,13 @@ export class Ragdolls {
     for (let b = 0; b < NB; b++) r.q[b].copy(_Q).multiply(rig.gq[b]);
     r.links = LINKS.map((l, i) => (((l[4] ?? 0) & cut) === (l[4] ?? 0) && !((l[5] ?? 0) & cut) ? i : -1)).filter((i) => i >= 0);
     // trozos que se dibujan: [mascara, raiz]
-    r.pieces.length = 0; let main = FULL; const kids = [[1, 2, 3, 4], [], [], [], [], [], [], [], []];
+    r.pieces.length = 0; let main = z.mask ?? FULL; const kids = [[1, 2, 3, 4], [], [], [], [], [], [], [], []];
     for (let g = 2; g <= 8; g++) if (cut & (1 << g)) { main &= ~(1 << g); r.pieces.push([1 << g, g]); }
     if (cut & 2) { let up = 0; for (const g of kids[0]) up |= main & (1 << g); for (const g of [7, 8]) if (main & (1 << g)) { const pb = t.parent[g === 7 ? B.accA : B.accB]; if (pb !== B.hips) up |= 1 << g; } main &= ~up; r.pieces.push([up, 1]); }
     r.pieces.push([main, 0]);
     for (let k = 0; k < 2; k++) {
-      const a = r.acc[k], b = B.accA + k, info = t.acc[k]; a.on = !!info && !!(cut & (1 << (7 + k))); if (!a.on) continue;
-      a.p.copy(rig.gp[b]).multiplyScalar(s).applyQuaternion(_Q); a.p.x += z.x; a.p.y += z.y; a.p.z += z.z; a.q.copy(r.q[b]); vel(a.p.x, a.p.y - z.y, a.p.z, a.v, -1); a.h.set(...info.half).multiplyScalar(s); a.rest = 0;
+      const a = r.acc[k], b = B.accA + k, info = t.acc[k]; a.on = !!info && !!(cut & (1 << (7 + k))); a.g = null; if (!a.on) continue;
+      a.p.copy(rig.gp[b]).multiplyScalar(s).applyQuaternion(_Q); a.p.x += z.x; a.p.y += z.y; a.p.z += z.z; a.q.copy(r.q[b]); vel(a.p.x, a.p.y - z.y, a.p.z, a.v, -1); a.h.set(...info.half).multiplyScalar(s); a.rest = 0; a.ll = !!info.llisca;
       a.v.x *= 0.75 + Math.random() * 0.5; a.v.z *= 0.75 + Math.random() * 0.5; a.v.y += 2 + Math.random() * 4; a.w.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(6 + a.v.length() * 0.8);
     }
     this.pose(r, 1); this.tex.needsUpdate = true; return r;
@@ -113,6 +114,7 @@ export class Ragdolls {
       const e = d < lo ? d - lo : d > hi ? d - hi : 0; if (e === 0) continue; const k = (e / d) * 0.5; p[a] += dx * k; p[a + 1] += dy * k; p[a + 2] += dz * k; p[b] -= dx * k; p[b + 1] -= dy * k; p[b + 2] -= dz * k;
     }
     for (const v of cars) if ((v.position.x - p[0]) ** 2 + (v.position.z - p[2]) ** 2 < 100) this.carPush(r, v);
+    const resb = this.hooks.roce; if (resb && r.nPaso++ % 6 === 0) { r.roce = resb(p[0], p[2]); r.gx = r.gz = 0; if (r.roce < 0.13 && r.speed > 1.1) this.cuesta(p[0], p[2], r); } // nieve y hielo: resbala, y cuesta abajo no se para
     for (let i = 0; i < NP; i++) {
       const j = i * 3, y0 = Math.max(piso, gnd(p[j], p[j + 2], p[j + 1])) + RAD[i] * s; if (p[j + 1] < y0) {
         const dy = p[j + 1] - o[j + 1], N = ABISMO && (cae || y0 - p[j + 1] > 0.3) ? talud(p[j], p[j + 2], y0 - p[j + 1]) : null;
@@ -121,12 +123,13 @@ export class Ragdolls {
           const d = Math.min(N.d, 0.5); p[j] += N.x * d; p[j + 1] += N.y * d; p[j + 2] += N.z * d; o[j] = p[j] - ux; o[j + 1] = p[j + 1] - uy; o[j + 2] = p[j + 2] - uz; contact++;
           if (r.air && vn / H < -4 && i < 5) { r.air = false; this.hooks.land?.(r, -vn / H); } sp += Math.abs(ux) + Math.abs(uy) + Math.abs(uz); continue;
         }
-        p[j + 1] = y0; o[j + 1] = y0 + dy * 0.22; const f = 0.13; o[j] += (p[j] - o[j]) * f; o[j + 2] += (p[j + 2] - o[j + 2]) * f; contact++;
+        p[j + 1] = y0; o[j + 1] = y0 + dy * 0.22; const f = r.roce; o[j] += (p[j] - o[j]) * f + r.gx; o[j + 2] += (p[j + 2] - o[j + 2]) * f + r.gz; contact++;
         if (r.air && dy / H < -4 && i < 5) { r.air = false; this.hooks.land?.(r, -dy / H); }
       }
       sp += Math.abs(p[j] - o[j]) + Math.abs(p[j + 1] - o[j + 1]) + Math.abs(p[j + 2] - o[j + 2]);
     }
     for (const q of this.obst) { if (p[1] - gnd(p[0], p[2]) > 2.6) break; const e = pushOut(q, p[0], p[2], 0.2); if (e) { const ex = e.x * 0.4, ez = e.z * 0.4; for (let i = 0; i < P; i += 3) { p[i] += ex; p[i + 2] += ez; } } }
+    if (resb && contact > 1 && r.t < 6) { const v = Math.hypot(p[0] - o[0], p[2] - o[2]) / H; if (v > 5 && (r.neu -= H) <= 0) { r.neu = 0.09; this.hooks.nieve?.(p[0], p[1] - 0.2, p[2], v); } } // estela de nieve mientras rueda
     let live = false; for (const a of r.acc) if (a.on && a.rest < 0.5) { this.accStep(a, cars); live = true; }
     sp /= NP * H; r.speed = sp; r.contact = contact; r.still = sp < 0.35 ? r.still + H : 0; if (r.still > 0.6 && (!live || r.t > 9)) r.sleep = true;
     // reguero al arrastrarse
@@ -145,6 +148,9 @@ export class Ragdolls {
     }
   }
 
+  /** Tiron de la pendiente en un paso (m), en r.gx y r.gz: se resta de la posicion anterior. */
+  cuesta(x, z, r) { const g = this.ground, k = (9.81 * H * H) / 1.6; r.gx = clampP((g(x + 0.8, z) - g(x - 0.8, z)) * k); r.gz = clampP((g(x, z + 0.8) - g(x, z - 0.8)) * k); }
+
   accStep(a) {
     a.v.y -= 9.81 * H; const gy = this.ground(a.p.x, a.p.z, a.p.y); if (ABISMO && a.p.y < NUBES) { a.rest = 1; return; } if (a.p.y < 0.05 && gy < -0.25) { a.v.multiplyScalar(0.95); a.v.y += (9.81 + (0.05 - a.p.y) * 26) * H; a.w.multiplyScalar(0.96); if (Math.abs(a.v.y) < 0.05) a.rest += H * 0.1; }
     a.p.addScaledVector(a.v, H); _q.set(a.w.x * H * 0.5, a.w.y * H * 0.5, a.w.z * H * 0.5, 0).multiply(a.q); a.q.set(a.q.x + _q.x, a.q.y + _q.y, a.q.z + _q.z, a.q.w + _q.w).normalize();
@@ -153,6 +159,11 @@ export class Ragdolls {
     if (a.p.y < gy + sup) {
       const N = ABISMO ? talud(a.p.x, a.p.z, gy + sup - a.p.y) : null; if (N) { a.p.addScaledVector(_d.set(N.x, N.y, N.z), Math.min(N.d, 0.5)); const vn = a.v.dot(_d); if (vn < 0) a.v.addScaledVector(_d, -1.3 * vn); a.v.multiplyScalar(0.985); return; }
       a.p.y += (gy + sup - a.p.y) * 0.5; if (a.v.y < 0) a.v.y *= a.v.y < -1.2 ? -0.38 : 0; const f = 0.985; a.v.x *= f; a.v.z *= f; const v = Math.hypot(a.v.x, a.v.z), rr = Math.max(sup, 0.08); // rueda segun la velocidad
+      if (a.ll) { // esquis, tabla y trineo: no ruedan, resbalan de plano
+        const m = a.h.x < a.h.y && a.h.x < a.h.z ? _a : a.h.y <= a.h.z ? _b : _c; _d.copy(m).multiplyScalar(m.y < 0 ? -1 : 1).cross(_x.set(0, 1, 0)); a.w.multiplyScalar(0.86).addScaledVector(_d, 55 * H); a.v.x *= 0.995; a.v.z *= 0.995;
+        if (this.hooks.roce && v > 0.8 && v < 16) { a.g ??= { gx: 0, gz: 0, n: 0 }; if (a.g.n++ % 6 === 0) this.cuesta(a.p.x, a.p.z, a.g); a.v.x -= a.g.gx / H; a.v.z -= a.g.gz / H; } // un esqui suelto se va ladera abajo
+        if (v < 0.35) { a.v.x *= 0.9; a.v.z *= 0.9; if (a.w.lengthSq() < 0.6) a.rest += H; } return;
+      }
       _d.set(a.v.z / rr, a.w.y * 0.98, -a.v.x / rr); a.w.lerp(_d, v > 1 ? 0.12 : 0.05); if (v < 2.2) { // y al frenarse cae de plano
         const m = a.h.x < a.h.y && a.h.x < a.h.z ? _a : a.h.y <= a.h.z ? _b : _c; _d.copy(m).multiplyScalar(m.y < 0 ? -1 : 1).cross(_x.set(0, 1, 0)); a.w.addScaledVector(_d, 18 * H * (2.2 - v)); a.w.multiplyScalar(0.93); a.v.x *= 0.96; a.v.z *= 0.96;
         if (v < 0.15 && a.w.lengthSq() < 0.6) { a.rest += H; a.w.multiplyScalar(0.9); }

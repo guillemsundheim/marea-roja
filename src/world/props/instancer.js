@@ -33,10 +33,10 @@ Object.assign(RANGE, {
 for (const k of ['monestir', 'cova', 'pobles', 'cecilia', 'miquel']) RANGE['retol_' + k] = [70, 420, 60];
 
 /** Movil: modelo lejano mucho antes, lo menudo se corta pronto y solo da sombra lo que de verdad la echa de menos, dentro de la unica cascada. */
-const BIG = /^(p_|b_|mt_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress|alzina|pi_|xiprer)/, CASTS = /^(palm_|pine|cypress|mt_|alzina|pi_|xiprer|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
+const BIG = /^(p_|b_|mt_|nu_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress|alzina|pi_|xiprer|avet)/, CASTS = /^(palm_|pine|cypress|mt_|nu_|alzina|pi_|xiprer|avet|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
 const APART = /^palm_[bc]$/, LASTS = /^(arch_street|bouga_wall|agave_flor|geranium)/; // el modelo lejano de esas palmeras se nota mucho; lo otro son pocos y se les ve aparecer
 function lightRange(name, [lod, cut, shadow, lod2], radius) {
-  if (lod2) return [lod * (name[0] === 'a' ? 0.55 : 0.35), name === 'alzinar' ? 800 : name[0] === 'a' ? 360 : 560, shadow && 26, lod2 * 0.84]; // monte: tres niveles; la copa de 47 triangulos se ve de papel a menos de 100 m
+  if (lod2) return [lod * (name[0] === 'a' ? 0.55 : 0.35), /^(alzinar|avetar)$/.test(name) ? 800 : name[0] === 'a' ? 360 : 560, shadow && 26, lod2 * 0.84]; // monte: tres niveles; la copa de 47 triangulos se ve de papel a menos de 100 m
   return [lod > 1e8 ? lod : /^[pb]_/.test(name) ? 14 : lod * (APART.test(name) ? 0.45 : 0.22), BIG.test(name) ? Math.min(cut, 700) : TREE.test(name) ? 380 : LASTS.test(name) ? Math.min(cut * 0.65, 600) : radius < 1 ? Math.min(cut * 0.25, 70) : Math.min(cut * 0.4, 260), shadow && CASTS.test(name) ? 30 : 0];
 }
 
@@ -97,7 +97,7 @@ export class Field {
       c.center = c.min.clone().add(c.max).multiplyScalar(0.5); c.radius = c.min.distanceTo(c.max) / 2; c.h = c.max.y - c.min.y; c.far = Math.max(...c.blocks.map((b) => b.kind.range[1]));
       for (const b of c.blocks) { b.m = new Float32Array(b.m); b.t = new Float32Array(b.t); b.id = id++; b.rev = 0; }
     }
-    for (const k of this.kinds.values()) k.make(k.total + 24 + (k.name === 'plank' ? 80 : 0));
+    for (const k of this.kinds.values()) k.make(k.total + Math.max(24, k.dyn.length + 8) + (k.name === 'plank' ? 80 : 0)); // las sillas del telesilla pasan de 24 sueltas
     this.list = [...this.cells.values()];
   }
   matrixOf(h, out) { return out.fromArray(h.block.m, h.i * 16); }

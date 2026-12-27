@@ -4,12 +4,14 @@
 // Cada instancia lleva `aTint` = rgb + un escalar libre (S y T: indice de cartel o tela, W: semilla/luz,
 // U/F: factor de emision; en U, 2 o mas = publico de la grada, que salta).
 import * as THREE from 'three';
+import { NEU, capaDefines } from '../../render/neu.js';
 import { loadGLB } from '../../core/glb.js';
 import { getLang } from '../../core/i18n.js';
 import { MOVIL } from '../../core/device.js';
 import { ligero } from '../../core/ligero.js';
 import { need, traer, FRESH } from '../../core/need.js';
 import { MAPA } from '../../core/mapa.js';
+import { DEF } from '../../core/track.js';
 import { GRUPOS } from './grupos.js';
 
 // Vite solo sirve en la raiz los ficheros de public/ que existian al arrancar; en desarrollo se piden por su ruta real
@@ -167,10 +169,10 @@ export async function loadAssets(ctx) {
         void RE_Direct_Leaf(const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in PhysicalMaterial material, inout ReflectedLight reflectedLight) {
           RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
           float back = saturate(dot(-geometryNormal, directLight.direction) * 0.6 + 0.4), fwd = pow(saturate(dot(-geometryViewDir, directLight.direction)), 5.0);
-          float far = smoothstep(60.0, 320.0, length(geometryPosition)); // de lejos ya no hay sombra propia: menos transluz y luz para que no pase a verde lima
+          float far = smoothstep(${NEU ? '8.0, 45.0' : '60.0, 320.0'}, length(geometryPosition)); // de lejos ya no hay sombra propia: menos transluz y luz para que no pase a verde lima
           reflectedLight.directDiffuse *= 1.0 - 0.28 * far;
-          reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3(1.05, 1.15, 0.45) * RECIPROCAL_PI * (back * 0.5 + fwd * 0.85) * (1.0 - 0.72 * far);
-        }
+          reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3(1.05, 1.15, 0.45) * RECIPROCAL_PI * (back * 0.5 + fwd * 0.85) * (1.0 - ${NEU ? '0.88' : '0.72'} * far)${NEU ? '\n#ifdef NV_GLSL\n * (1.0 - nvT)\n#endif\n' : ''};
+${NEU ? '#ifdef NV_GLSL\n reflectedLight.directSpecular *= mix(0.1, 1.0, nvT); // el brillo del sol, en la nieve y no en las agujas\n#endif\n' : ''}        }
         #undef RE_Direct
         #define RE_Direct RE_Direct_Leaf`],
       ['#include <aomap_fragment>', '#include <aomap_fragment>' + AO_APPLY]]);
@@ -246,7 +248,7 @@ export async function loadAssets(ctx) {
   W.customProgramCacheKey = () => 'props_window2';
 
   /** Senyera (bandera con indice 4, solo en la montana): nueve franjas iguales, cuatro rojas sobre amarillo, dibujadas aqui para que el canto salga limpio de lejos. */
-  const SENYERA = MAPA !== 'montserrat' ? '' : `
+  const SENYERA = !DEF.senyera ? '' : `
         if (vDat.x < 1.5 && vTint.a > 3.5) {
           float sv = (vPUv.y - 0.28125) * 57.6, su = vPUv.x * 4.0, sw = max(fwidth(sv), 1e-4); // sv: 0..9 de abajo arriba; las franjas impares, rojas
           float roja = smoothstep(-0.5, 0.5, (abs(mod(sv + 0.5, 2.0) - 1.0) - 0.5) / sw);
@@ -276,13 +278,15 @@ export async function loadAssets(ctx) {
   TD.onBeforeCompile = (sh) => { share(sh); sh.vertexShader = inject(sh.vertexShader, [['#include <common>', '#include <common>\n' + VERT_PARS + CLOTH], ['#include <begin_vertex>', 'vec3 cN, transformed = _data.w > 0.0 ? pCloth(position, _data.w / 255.0, P_MAT[3].xyz, cN) : position;']]); };
   TD.customProgramCacheKey = () => 'props_cloth_depth1';
 
+  if (NEU) { Object.assign(U.defines, capaDefines(NEU.capa, { ao: '(vTint.a > 1.5 || abs(vTint.a - 0.002) < 0.001 ? 0.0 : vCol.a)' })); F.defines = { ...F.defines, ...capaDefines(NEU.capaFulla, { ao: 'vCol.a', fulla: true }), NEU_GRA: '0.45' }; /* la nieve de las ramas va en la geometria: el ruido solo la mordisquea */ Object.assign(T.defines, capaDefines(NEU.capa)); }
   /** modelos: nombre -> [lod0, lod1...], cada uno lista de { geometry, mat } */
   const models = {};
   for (const gltf of glbs) gltf?.scene.traverse((o) => {
     if (!o.isMesh) return;
     const key = gltf.parser.associations.get(o), m = gltf.parser.json.meshes[key.meshes], [name, lod] = m.name.split('@');
     const mat = gltf.parser.json.materials[m.primitives[key.primitives ?? 0].material].name;
-    ((models[name] ??= [])[+lod] ??= []).push({ geometry: o.geometry, mat });
+    if (import.meta.env?.DEV && models[name] && models[name].de !== gltf) console.warn(`[props] ${name} viene en dos glb: se dibujaria doble`);
+    const q = (models[name] ??= Object.assign([], { de: gltf })); (q[+lod] ??= []).push({ geometry: o.geometry, mat });
   });
   /** Otra lengua: mismas texturas, laminas nuevas. Si mientras llegan se vuelve a cambiar, manda la ultima. */
   let turn = 0;

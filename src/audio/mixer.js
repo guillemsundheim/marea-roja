@@ -1,6 +1,6 @@
 // Mesa de mezclas: buses, envios a reverberacion, compresor y limitador; banco de sonidos y voces espaciales.
 import { SFX, sfxJobs } from './sfx.js';
-import { MAR } from '../core/track.js';
+import { MAR, DEF } from '../core/track.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -15,7 +15,7 @@ export class Synth {
 export class Bank {
   constructor(sr) {
     this.sr = sr; this.raw = new Map(); this.buffers = new Map(); this.done = 0; const rank = (n) => (/^(ui_|cuenta|ya$)/.test(n) ? 0 : /^b_/.test(n) ? 1 : /^(chapa|atropello|explosion)/.test(n) ? 2 : /^bocina/.test(n) ? 4 : 3);
-    const otro = MAR ? 'sierra' : 'mar', jobs = sfxJobs().filter(([n]) => SFX[n].aire !== otro).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]); this.total = jobs.length; const s = new Synth(sr), t0 = performance.now();
+    const aqui = MAR ? 'mar' : DEF.neu ? 'neu' : 'sierra', jobs = sfxJobs().filter(([n]) => !SFX[n].aire || SFX[n].aire.includes(aqui)).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]); this.total = jobs.length; const s = new Synth(sr), t0 = performance.now();
     this.impulses = {}; const ir = ['calle', 'tunel'].map(async (k) => { this.impulses[k] = (await s.call({ impulse: k }))?.chs; }); this.reverb = Promise.all(ir);
     this.ready = Promise.all([...ir, ...jobs.map(async ([sfx, variant]) => { const o = await s.call({ sfx, variant }); if (o) { const l = this.raw.get(sfx) ?? []; l[variant] = o.chs; this.raw.set(sfx, l); } this.done++; })]).then(() => { s.end(); this.ms = Math.round(performance.now() - t0); });
   }

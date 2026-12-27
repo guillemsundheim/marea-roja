@@ -3,11 +3,13 @@ import * as T from '../../core/track.js';
 
 const { BOUNDS: BB } = T, W = Math.ceil(BB.maxX - BB.minX) + 2, H = Math.ceil(BB.maxZ - BB.minZ) + 2, grid = new Float32Array(W * H).fill(NaN), p = {}, floor = Math.floor;
 /** Mapa con vacio: los zombis miran donde pisan, los cuerpos resbalan por el talud y lo que cae al mar de nubes se retira. */
-export const ABISMO = !T.MAR, NUBES = 34;
+export const ABISMO = !T.MAR, NUBES = T.DEF.fons ?? 34;
+/** Lago helado: se pisa la placa, medio metro por encima del fondo que da heightAt; en el agua abierta, el pozo. */
+const GEL = T.LLOC?.llac ? T.LLOC.LLAC_Y : -1e9, cota = (x, z) => { const h = T.heightAt(x, z); return h < GEL && T.LLOC.llac(x, z) < 0.3 && T.LLOC.aigua(x, z) === null ? GEL : h; };
 /** Altura exacta: calzada, acera (con bordillo), tablero del puente o terreno. */
 export function exact(x, z) {
-  T.project(x, z, p); const a = Math.abs(p.lat); if (p.dist > p.hw + 8) return T.heightAt(x, z);
-  if (a <= p.hw) return p.y; const sw = T.sidewalk(p.s)[p.lat < 0 ? 0 : 1]; if (sw && a <= p.hw + sw) return p.y + 0.11; return T.heightAt(x, z);
+  T.project(x, z, p); const a = Math.abs(p.lat); if (p.dist > p.hw + 8) return cota(x, z);
+  if (a <= p.hw) return p.y; const sw = T.sidewalk(p.s)[p.lat < 0 ? 0 : 1]; if (sw && a <= p.hw + sw) return p.y + 0.11; return cota(x, z);
 }
 const node = (i, j) => { const k = j * W + i; let v = grid[k]; if (v !== v) v = grid[k] = exact(BB.minX + i, BB.minZ + j); return v; };
 const ST = T.PUNTA?.stair, FLOOR = T.PUNTA?.F;

@@ -223,7 +223,7 @@ export class Post {
     // exposicion: media logaritmica con peso central, rango corto (el ojo se adapta en el tunel)
     p.expo = new FullPass(LUM + /* glsl */`out vec4 o; uniform sampler2D tB, tP; uniform float uDt, uReset;
       void main(){ float s=0.0,w=0.0; for (int y=0;y<9;y++) for (int x=0;x<11;x++){ vec2 u = (vec2(x,y)+0.5)/vec2(11.0,9.0); float g = exp(-3.0*dot((u-vec2(0.5,0.42)), (u-vec2(0.5,0.42)))); s += g*log2(max(lum(texture(tB,u).rgb), 1e-3)); w += g; }
-        float l = exp2(s/w), e = clamp(pow(0.62/l, 0.55), 0.62, 2.6), p = texelFetch(tP, ivec2(0), 0).r; float k = e < p ? 2.6 : 1.3; o = vec4(uReset > 0.5 ? e : mix(p, e, 1.0-exp(-uDt*k))); }`, { tB: null, tP: null, uDt: 0.016, uReset: 1 }, { name: 'exposicion' });
+        float l = exp2(s/w), e = clamp(pow(${LOOK.expo?.clave ?? '0.62'}/l, ${LOOK.expo?.gamma ?? '0.55'}), ${LOOK.expo?.min ?? '0.62'}, ${LOOK.expo?.max ?? '2.6'}), p = texelFetch(tP, ivec2(0), 0).r; float k = e < p ? 2.6 : 1.3; o = vec4(uReset > 0.5 ? e : mix(p, e, 1.0-exp(-uDt*k))); }`, { tB: null, tP: null, uDt: 0.016, uReset: 1 }, { name: 'exposicion' });
 
     p.final = new FullPass(LUM + IGN + linZ + FINAL, {
       tC: null, tB: this.up[0].texture, tF: this.up[2].texture, tE: null, tDirt: this.dirt.texture, tDepth: this.B.depthTexture, uProj: this.proj, uO: V2(), uSun: new THREE.Vector3(), uFrame: common.uFrame, uTime: s.time,
@@ -382,7 +382,7 @@ void main(){
   float l = lum(c); c = pow(c, vec3(1.52)) * 1.22;
   float mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3); // los colores vivos no se tinen
   float sh = (1.0-smoothstep(0.0, 0.42, l))*(1.0-smoothstep(0.25,0.75,stn)), hi = smoothstep(0.45, 0.95, l);
-  c += sh*vec3(-0.020, 0.003, 0.014); c *= mix(vec3(1.0), vec3(1.025, 1.0, 0.955), hi);
+  c += sh*vec3(-0.020, 0.003, 0.014); c *= mix(vec3(1.0), ${LOOK.altes ? v3(LOOK.altes) : 'vec3(1.025, 1.0, 0.955)'}, hi);
   l = lum(c); c = max(vec3(0.0), mix(vec3(l), c, 1.26 - 0.20*hi));
   if (uDamage > 0.001) { float e = smoothstep(0.12, 0.85, r2 + (hsh(floor(uv*uO/3.0))-0.5)*0.02); c = mix(c, vec3(lum(c))*vec3(1.0,0.86,0.80), uDamage*0.35); c = mix(c, vec3(0.42,0.05,0.05)*(0.25+0.75*l), e*uDamage*0.8); }
   c = agxOut(c); c = clamp(c, 0.0, 1.0);

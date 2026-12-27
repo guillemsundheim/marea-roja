@@ -1,13 +1,14 @@
 # MAREA ROJA
 
-Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadido por bañistas zombi y en una montaña llena de excursionistas en el mismo estado. Se juega en el navegador, en 3D, hecho con [Three.js](https://threejs.org) y [Rapier](https://rapier.rs).
+Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadido por bañistas zombi, en una montaña llena de excursionistas en el mismo estado y en un valle nevado donde los esquiadores no están mucho mejor. Se juega en el navegador, en 3D, hecho con [Three.js](https://threejs.org) y [Rapier](https://rapier.rs).
 
 ![Una carrera por el paseo marítimo](docs/captura.jpg)
 
-Dos mapas, diez coches, cinco rivales y centenares de zombis:
+Tres mapas, diez coches, cinco rivales y centenares de zombis:
 
 - **Sitges**: el paseo, la playa, el puente y la iglesia al borde del mar, al atardecer.
 - **Montserrat**: el monasterio, las agujas de piedra, las herraduras y la cornisa sobre el valle, a primera hora.
+- **Núria**: el santuario bajo la nieve, el lago helado, los esquiadores que cruzan la carretera y el tren cremallera, que no frena por nadie.
 
 Se cambia en Menú > Elegir mapa. En español, inglés, catalán, euskera y gallego. Contiene violencia de dibujos animados.
 
@@ -46,7 +47,7 @@ También se puede jugar con mando.
 
 La misma página sirve para teléfonos y tabletas, con la pantalla en horizontal. El pulgar izquierdo gira deslizándose; el derecho lleva gas, freno, nitro y derrape, y puede pasar de uno a otro sin levantarse. Para reparar se toca la silueta del coche; para la grúa, el gancho. Menú > Controles lo enseña con dibujos.
 
-En el móvil se cargan solos unos gráficos más ligeros (unos 19 MB en vez de 37) y se puede subir la calidad en Ajustes. Hace falta un teléfono más o menos reciente.
+En el móvil se cargan solos unos gráficos más ligeros (unos 20 MB en vez de 36) y se puede subir la calidad en Ajustes. Hace falta un teléfono más o menos reciente.
 
 En el iPhone y el iPad, para verlo a pantalla completa: Compartir y «Añadir a pantalla de inicio».
 
@@ -63,3 +64,7 @@ Cada cambio en `main` se publica solo en GitHub Pages ([web.yml](.github/workflo
 ## Bibliotecas de terceros
 
 Three.js (licencia MIT) y Rapier (licencia Apache 2.0). Textos completos en [public/licencias.txt](public/licencias.txt).
+
+## Datos de terceros
+
+Relieve: Institut Cartogràfic i Geològic de Catalunya, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). El relieve del mapa de Núria parte de su modelo de elevaciones, adaptado al circuito. Todo lo demás (modelos, texturas, música y sonidos) está hecho para el juego.

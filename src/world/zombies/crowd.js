@@ -22,9 +22,10 @@ export class Batches {
   }
   begin() { for (const e of this.b) e.n = 0; }
   /** Anade una instancia: posicion, rumbo, escala, animacion, tintes y trozos. */
-  add(type, lod, x, y, z, sn, cs, s, a0, a1, a2, a3, tint, blood, mask, root) {
+  add(type, lod, x, y, z, sn, cs, s, a0, a1, a2, a3, tint, blood, mask, root, R = null) {
     const e = this.b[type * 3 + lod]; if (e.n >= e.cap) return; const i = e.n++, M = e.M.array, o = i * 16, k = i * 4, A = e.A.array, B = e.B.array;
     M[o] = cs * s; M[o + 1] = 0; M[o + 2] = -sn * s; M[o + 3] = 0; M[o + 4] = 0; M[o + 5] = s; M[o + 6] = 0; M[o + 7] = 0; M[o + 8] = sn * s; M[o + 9] = 0; M[o + 10] = cs * s; M[o + 11] = 0; M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1;
+    if (R) { M[o] = R[0] * s; M[o + 1] = R[1] * s; M[o + 2] = R[2] * s; M[o + 4] = R[3] * s; M[o + 5] = R[4] * s; M[o + 6] = R[5] * s; M[o + 8] = R[6] * s; M[o + 9] = R[7] * s; M[o + 10] = R[8] * s; } // con cuesta e inclinacion
     A[k] = a0; A[k + 1] = a1; A[k + 2] = a2; A[k + 3] = a3; B[k] = tint[0]; B[k + 1] = tint[1]; B[k + 2] = blood; B[k + 3] = tint[2]; e.C.array[i * 2] = mask; e.C.array[i * 2 + 1] = root;
   }
   end() {

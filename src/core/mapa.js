@@ -1,9 +1,9 @@
 // Que mapa se juega. Se decide una sola vez, al cargar la pagina: el trazado, el terreno horneado y el decorado se
 // construyen con el, asi que cambiar de mapa es guardar la eleccion y recargar (game.elegirMapa).
 // Manda ?mapa=<id>; si no, lo guardado con la partida. En node: MAPA=<id> node ... o --mapa=<id>.
-export const MAPAS = ['sitges', 'montserrat'];
+export const MAPAS = ['sitges', 'montserrat', 'nuria'];
 /** Kilometros por vuelta, para la postal: el trazado del mapa que no se juega no esta cargado. Lo comprueba tools/i18n_check.mjs. */
-export const KM = { sitges: 2.84, montserrat: 3.5 };
+export const KM = { sitges: 2.84, montserrat: 3.5, nuria: 3.3 };
 const valid = (m) => (MAPAS.includes(m) ? m : null), SAVE = 'marea-roja', TRIES = 'marea:intentos', GO = 'marea:ir';
 /** Mapa guardado que no hay manera de arrancar en este aparato: se ha vuelto al primero (lo cuenta el menu). */
 export let RESCATE = null;

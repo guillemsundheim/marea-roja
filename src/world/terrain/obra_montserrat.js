@@ -7,11 +7,11 @@ import { MOVIL } from '../../core/device.js';
 import { clamp, fbm, lerp, smoothstep } from '../../core/noise.js';
 import { L } from './textures.js';
 import { at } from './mesher.js';
+import { UP, V, caixa, cinta, corre, linia, sAt } from './obra_comu.js';
 import { PORTAL_A, PORTAL_B, PRETIL, VAULT, bocas, groundAt, tunnelDepth, tunnelLamps } from './layout.js';
 
-const O = T.LLOC, Z = T.ZONES, V = (x, y, z) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), _g = {}, _p = {};
+const O = T.LLOC, Z = T.ZONES, _g = {}, _p = {};
 const hwAt = (s) => T.sample(s, 0, {}).hw, ground = (x, z) => groundAt(x, z, _g), groundY = (s, l) => { const p = T.sample(s, l, _p); return ground(p.x, p.z); };
-const sAt = (x, z) => T.project(x, z, {}).s;
 
 // ---------------------------------------------------------------- materiales
 const PEDRA = { layer: L.masonry, tint: [0.86, 0.91, 1.10] }, CLARA = { layer: L.concrete, tint: [1.30, 1.18, 1.06] }, RUSTICA = { layer: L.cobble, tint: [1.45, 1.30, 1.14] }, FORMIGO = { layer: L.concrete, tint: [0.96, 0.92, 0.88] };
@@ -31,33 +31,11 @@ function xoc(pts, gruix, baix, alt, tipus = 'wall') {
   for (let i = 0; i < pts.length - 1; i++) { const [a, b] = [pts[i], pts[i + 1]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 8)), q = (t) => [0, 1, 2].map((k) => lerp(a[k], b[k], t)); for (let j = 0; j < n; j++) MURS.push([...q(j / n), ...q((j + 1) / n), gruix, baix, alt, tipus]); }
 }
 
-// ---------------------------------------------------------------- cinta por una polilinea del mapa
-/** Extruye prof = [[o, h], ...] por pts = [[x, y, z], ...]: o hacia la derecha de la marcha, h sobre y. Mismo convenio que Mesher.ribbon
- *  (cara vista a la izquierda del perfil). La v de lo vertical es la cota, para que las hiladas queden a nivel. */
-export function cinta(M, pts, prof, mats, { solid = false, segs = null, caps = null, uv = 1 } = {}) {
-  const n = pts.length, f = typeof prof === 'function' ? prof : () => prof, D = [], R = []; let u = 0;
-  for (let i = 0; i < n - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][2] - pts[i][2], l = Math.hypot(dx, dz); D.push([dx / l, dz / l, l]); }
-  for (let i = 0; i < n; i++) { const a = D[Math.max(0, i - 1)], b = D[Math.min(n - 2, i)]; let x = -(a[1] + b[1]), z = a[0] + b[0]; const l = Math.hypot(x, z) || 1; x /= l; z /= l; const k = 1 / Math.max(0.4, x * -b[1] + z * b[0]); R.push([x * k, z * k]); }
-  const P = (i, q) => V(pts[i][0] + R[i][0] * q[0], pts[i][1] + q[1], pts[i][2] + R[i][1] * q[0]);
-  for (let i = 0; i < n - 1; i++) {
-    const A = f(i), B = f(i + 1), [dx, dz, l] = D[i], sl = (pts[i + 1][1] - pts[i][1]) / l, b = M.bucket(sAt((pts[i][0] + pts[i + 1][0]) / 2, (pts[i][2] + pts[i + 1][2]) / 2)), sp = [], si = [];
-    for (let j = 0; j < A.length - 1; j++) {
-      const m0 = mats[j]; if (!m0 && !(solid && segs?.[j])) continue; const mt = typeof m0 === 'function' ? m0 : () => m0, m = m0; const a = P(i, A[j]), c = P(i, A[j + 1]), d = P(i + 1, B[j]), e = P(i + 1, B[j + 1]); let o = (A[j + 1][0] - A[j][0] + B[j + 1][0] - B[j][0]) / 2, h = (A[j + 1][1] - A[j][1] + B[j + 1][1] - B[j][1]) / 2; const q = Math.hypot(o, h) || 1; o /= q; h /= q;
-      if (m) { const N = V(dz * h - dx * sl * o, o, -dx * h - dz * sl * o).normalize(), pla = Math.abs(o) > Math.abs(h), du = typeof m0 === 'function' ? corre((a.y + c.y + d.y + e.y) / 4) : 0, w = (p, r) => (pla ? r[0] : p.y) * uv, i0 = b.v(a, N, u * uv + du, w(a, A[j]), mt(a, A[j][1])), i1 = b.v(c, N, u * uv + du, w(c, A[j + 1]), mt(c, A[j + 1][1])), i2 = b.v(d, N, (u + l) * uv + du, w(d, B[j]), mt(d, B[j][1])), i3 = b.v(e, N, (u + l) * uv + du, w(e, B[j + 1]), mt(e, B[j + 1][1])); b.idx.push(i0, i1, i2, i1, i3, i2); }
-      if (solid && (!segs || segs[j])) { const k = sp.length; sp.push(a, c, d, e); si.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
-    }
-    if (sp.length) M.addSolid(sp, si); u += l;
-  }
-  if (caps) for (const [i, d, sg] of [[0, D[0], -1], [n - 1, D[n - 2], 1]]) { const q = f(i).map((r) => P(i, r)), N = V(d[0] * sg, 0, d[1] * sg), b = M.bucket(sAt(pts[i][0], pts[i][2])), id = q.map((p, k) => b.v(p, N, f(i)[k][0] * uv, p.y * uv, caps)); for (let k = 1; k < id.length - 1; k++) sg > 0 ? b.idx.push(id[0], id[k], id[k + 1]) : b.idx.push(id[0], id[k + 1], id[k]); }
-}
 /** Mamposteria con manchas: chorretones oscuros bajo la cornisa, lienzos mas claros y mas pardos. h: cota bajo el remate. */
 const pedra = (p, h = -3) => { const n = fbm((p.x + p.z) / 13, p.y / 7, 3, 151), q = fbm((p.x - p.z) / 31, p.y / 19, 2, 152), k = (1 + 0.34 * n) * (1 - 0.22 * smoothstep(-2.2, -0.5, h)), t = PEDRA.tint; return { layer: L.masonry, tint: [t[0] * k * (1 + 0.10 * q), t[1] * k, t[2] * k * (1 - 0.14 * q)] }; };
 /** Cara de un muro cortada en bandas de 3 m a cota fija (la altura de la textura): cada banda se corre de lado y el dibujo no se repite en
  *  columna. [[o, h], ...] de h0 a h1 con talud; y: cota del remate; K: cotas de corte (cortes()). */
 const cortes = (hi, lo) => { const o = []; for (let k = Math.ceil(hi / 3) - 1; k * 3 > lo; k--) o.push(k * 3); return o; }, lienzo = (o, h0, h1, talus, y, K) => [...K, -1e9].map((k) => { const h = clamp(k - y, h1, h0); return [o - talus * h, h]; });
-const corre = (y) => { const k = Math.sin(Math.floor(y / 3) * 12.9898) * 43758.5453; return (k - Math.floor(k)) * 17; };
-/** Puntos cada paso m entre a y b (x, z), con la cota y(x, z). */
-const linia = (a, b, y, pas = 4) => { const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / pas)), f = typeof y === 'function' ? y : () => y; return Array.from({ length: n + 1 }, (_, i) => { const x = lerp(a[0], b[0], i / n), z = lerp(a[1], b[1], i / n); return [x, f(x, z), z]; }); };
 
 /** Muro de contencion visto por la derecha de la marcha, desde la cota del borde hasta el terreno, con cornisa moldurada.
  *  Terreno: lo mas bajo al pie. ample: grueso del remate hacia dentro. */
@@ -80,10 +58,6 @@ function balustrada(M, pts, { pilar = 4, alt = 1.02, fi = true } = {}) {
 function balustre(M, s, p, dx, dz, y0, y1) {
   const b = M.bucket(s), H = [[y0, 0.055], [lerp(y0, y1, 0.34), 0.095], [y1, 0.045]], c = [[-1, -1], [1, -1], [1, 1], [-1, 1]], q = (k, i) => { const [y, w] = H[k], [u, v] = c[i % 4]; return V(p.x + (dx * u - dz * v) * w, p.y + y, p.z + (dz * u + dx * v) * w); };
   for (let k = 0; k < 2; k++) for (let i = 0; i < 4; i++) { const a = [1, 0, -1, 0][(i + 3) % 4] || 0, e = [[0, -1], [1, 0], [0, 1], [-1, 0]][i], N = V(dx * e[0] - dz * e[1], k ? 0.12 : -0.12, dz * e[0] + dx * e[1]).normalize(), A = b.v(q(k, i), N, 0, 0, CLARA), B = b.v(q(k, i + 1), N, 0.15, 0, CLARA), C = b.v(q(k + 1, i + 1), N, 0.15, 0.3, CLARA), D = b.v(q(k + 1, i), N, 0, 0.3, CLARA); b.idx.push(A, C, B, A, D, C); }
-}
-/** Caja con el eje largo en (dx, dz): l a lo largo, w a lo ancho, de y0 a y1 sobre p. */
-function caixa(M, s, p, dx, dz, l, w, y0, y1, m) {
-  const c = []; for (const y of [y0, y1]) for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) c.push(V(p.x + (dx * u * l - dz * v * w) / 2, p.y + y, p.z + (dz * u * l + dx * v * w) / 2)); M.hexa(s, c, m);
 }
 /** Barandilla de hierro: montantes, pasamanos y cuatro barras. o: distancia hacia dentro del borde. */
 function barana(M, pts, o = -0.18, alt = 1.1, m = VERD) {
@@ -259,7 +233,7 @@ export function buildTunelRoca(M) {
   for (const side of [-1, 1]) CADENES.push([PORTAL_A - 0.5, PORTAL_B + 0.5, side, (s) => hwAt(s) + VAULT.half, -0.2, 3.4, 1.4, 'wall', 5]);
 }
 /** Boveda y bocas sin revestir: geometria para el material de roca (posicion, normal e indice). */
-export function geometriaCova() {
+export function cova() {
   const out = [], K = MOVIL ? 13 : 21, perfil = (hw, k) => { // k = 0..1 de derecha a izquierda por arriba
     const w = hw + VAULT.half, y1 = 2.6, L1 = y1 + 0.5, A = Math.PI * 0.5 * (w + VAULT.top - y1) * 0.98, tot = 2 * L1 + A; let d = k * tot; if (d < L1) return [w, -0.5 + d, 0, 1]; d -= L1; if (d < A) { const a = (d / A) * Math.PI; return [w * Math.cos(a), y1 + (VAULT.top - y1) * Math.sin(a) ** 0.86, Math.sin(a), Math.cos(a)]; } return [-w, y1 - (d - A), 0, -1];
   };
@@ -307,3 +281,5 @@ export function fisica(phys, R, G) {
   for (const [s0, s1, l0, l1] of LLOSES) { const n = Math.ceil((s1 - s0) / 8); for (let i = 0; i < n; i++) { const a = T.sample(lerp(s0, s1, i / n), (l0 + l1) / 2, {}), b = T.sample(lerp(s0, s1, (i + 1) / n), (l0 + l1) / 2, {}); D.set(b.x - a.x, b.y - a.y, b.z - a.z); const l = D.length(); D.divideScalar(l); X.crossVectors(UP, D).normalize(); Y.crossVectors(D, X); q.setFromRotationMatrix(m.makeBasis(X, Y, D)); phys.add(R.ColliderDesc.cuboid((l1 - l0) / 2, 0.3, l / 2).setTranslation((a.x + b.x) / 2, (a.y + b.y) / 2 - 0.62, (a.z + b.z) / 2).setRotation(q), G.world, { kind: 'road' }, 0.8, 0); } }
   for (const [s, d] of [[PORTAL_A, -1], [PORTAL_B, 1]]) for (const side of [-1, 1]) { const p = T.sample(s + d * 0.8, side * (hwAt(s) + VAULT.half + 3.1), {}); q.setFromAxisAngle(UP, p.heading); phys.add(R.ColliderDesc.roundCuboid(2.95, 4.9, 1.15, 0.12).setTranslation(p.x, p.y + 4.4, p.z).setRotation(q), G.rail, { kind: 'wall' }, 0.2, 0.05); }
 }
+/** Todo lo que se dibuja con el Mesher del terreno. */
+export function build(M) { buildRecinte(M); buildCarrer(M); buildPretil(M); buildViaducte(M); buildTunelRoca(M); }

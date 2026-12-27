@@ -33,7 +33,7 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
   }
 
   function mapas() {
-    const g = G(), p = page('mapas', `${tide(560, 700)}<div class="hoja"><h1 class="m gastado">${t('mapas.titulo')}</h1><p class="bajada">${t('mapas.bajada')}</p><div class="ficha-m"></div><div class="pila"></div></div><div class="postales"></div>`);
+    const g = G(), p = page('mapas', `${tide(560, 700)}<div class="hoja"><h1 class="m gastado">${t('mapas.titulo')}</h1><p class="bajada">${t('mapas.bajada')}</p><div class="ficha-m"></div><div class="pila"></div></div><div class="postales" style="--n:${MAPAS.length}"></div>`);
     const box = p.querySelector('.postales'), info = p.querySelector('.ficha-m'), salir = () => g.elegirMapa(mapa);
     const bs = MAPAS.map((id) => { const b = el(`<button type="button" tabindex="-1">${postal(id)}<em class="m">${lugar(id)}</em></button>`); b.addEventListener('click', () => { pick(id); ctx.events.emit('ui:pick'); }); return b; }); box.append(...bs);
     const row = { el: box, side: (s) => pick(MAPAS[(MAPAS.indexOf(mapa) + s + MAPAS.length) % MAPAS.length]) }; nav.add(row); row.pick = salir; // despues de add(): el toque lo atiende cada postal, que elige pero no se va
@@ -85,7 +85,7 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
 
   function ajustes(from) {
     const g = G(), s = S().settings, set = (k) => (v) => g.setSetting(k, v), get = (k) => () => S().settings[k];
-    const p = page('ajustes', `${from === 'pausa' ? '<div class="velo"></div>' : ''}${tide(790, 1080)}<div class="hoja"><h1 class="m gastado">${t('ajustes.titulo')}</h1><p class="bajada">${t('ajustes.bajada')}</p></div>`), h = p.querySelector('.hoja');
+    const p = page('ajustes', `${from === 'pausa' ? '<div class="velo"></div>' : ''}${tide(790, 1080)}<div class="hoja"><h1 class="m gastado">${t('ajustes.titulo')}</h1><p class="bajada">${t('ajustes.bajada')}</p></div><p class="pie">${t('ajustes.credito')}</p>`), h = p.querySelector('.hoja');
     h.append(
       nav.choice(t('ajustes.idioma'), LANGS.map(([id, html]) => ({ id, html, cls: 'leng' })), getLang, set('lang')),
       nav.choice(t('ajustes.calidad'), (MOVIL ? ['movil', 'baja', 'media'] : ['baja', 'media', 'alta', 'ultra']).map((id) => ({ id, html: t('ajustes.' + id) })), () => s.quality ?? ctx.render?.quality ?? 'alta', set('quality')),

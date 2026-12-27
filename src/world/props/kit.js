@@ -15,6 +15,8 @@ export const SOLID = {
   chiringuito: ['box', 5.2, 1.7, 3.8], kiosk: ['cyl', 1.55, 3.4], busstop: ['box', 2.0, 1.3, 0.55], billboard: ['box', 3.4, 2.6, 0.3], grandstand: ['box', 6.2, 2.4, 2.9], jersey: ['box', 1.5, 0.42, 0.28],
 };
 export const VIENTO = Math.atan2(0.65, -0.75); // giro con el que el +X local de una bandera mira a sotavento (uWind en assets.js)
+export const SEC = 0.002; // aTint.a que deja sin nieve lo que esta a cubierto o recien barrido (assets.js)
+export const ANORACS = ['#d8281e', '#f0a81c', '#1f6fc4', '#2a9a4c', '#e8641c', '#7a3fa8', '#e9e4d8', '#22355c']; // publico abrigado (crowd_neu)
 export const TELAS = ['#d23f33', '#2b78a0', '#efb83a', '#3c9a78', '#e27aa4', '#f1ede2', '#6a4fa0', '#e8772f'];
 
 /** opt: seed del sorteo, lejos(s) = separacion de los barriles al asfalto, vetado(s, off) = franja sin vegetacion. */
@@ -23,7 +25,7 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
   const _s = {}, ground = ctx.terrain?.groundHeight ?? T.heightAt, surf = ctx.terrain ? (x, z) => { const p = T.project(x, z, _s); return p.dist > p.hw + 7.5 ? ground(x, z) : ctx.terrain.surfaceHeight(x, z); } /* lejos de la calzada, el suelo que se dibuja */ : ((x, z) => { const p = T.project(x, z), sw = T.sidewalk(p.s)[p.lat < 0 ? 0 : 1], a = Math.abs(p.lat); return a <= p.hw ? p.y : a <= p.hw + sw ? p.y + 0.12 : T.heightAt(x, z); });
   const cross = ctx.terrain?.crosswalks ?? [], rails = ctx.terrain?.rails ?? [];
   const ramps = [], deco = new GeoBuilder(), chunks = [deco];
-  for (const k of ['plank', 'palm_stump', 'pine_stump']) field.kind(k);
+  for (const k of ['plank', 'palm_stump', 'pine_stump']) if (field.assets.models[k]) field.kind(k); // tocones y tablas, con hueco desde el principio
 
   // ---- ocupacion: circulos en una rejilla
   const occ = new Map(), OC = 6;
@@ -43,9 +45,9 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
   const nearCross = (s, d) => cross.some((c) => Math.abs(wrap(s - c + H) - H) < d);
 
   function ramp(kind, x, z, ry, y) {
-    const [Lr, W, H, lip] = { ramp_wood: [6, 4.2, 1.15, 0], ramp_metal: [7, 4.6, 1.5, 0], ramp_big: [15, 8, 3.6, 0.15] }[kind], alt = (t) => H * (t ** 1.35 * (1 + lip) - lip * t ** 3), sn = Math.sin(ry), cs = Math.cos(ry);
+    const [Lr, W, H, lip] = { ramp_wood: [6, 4.2, 1.15, 0], ramp_metal: [7, 4.6, 1.5, 0], ramp_big: [15, 8, 3.6, 0.15], ne_salt: [8, 5, 1.55, 0.1] }[kind], alt = (t) => H * (t ** 1.35 * (1 + lip) - lip * t ** 3), sn = Math.sin(ry), cs = Math.cos(ry);
     if (y == null) { y = surf(x, z) - 0.04; if (T.LLOC) for (let d = 0; d <= 0.5; d += 0.05) for (const l of [-W / 2, 0, W / 2]) y = Math.max(y, surf(x + sn * d * Lr + cs * l, z + cs * d * Lr - sn * l) - alt(d) + 0.005); } // en cuesta, que la entrada no se hunda en el asfalto
-    field.add(kind, x, y, z, { ry }); solids.ramp(x, y, z, ry, Lr, W, alt); ramps.push({ kind, x, y, z, heading: ry, length: Lr, width: W, height: H });
+    field.add(kind, x, y, z, T.LLOC?.nevada && kind !== 'ne_salt' ? { ry, a: SEC } : { ry }); solids.ramp(x, y, z, ry, Lr, W, alt); ramps.push({ kind, x, y, z, heading: ry, length: Lr, width: W, height: H });
     const dx = Math.sin(ry), dz = Math.cos(ry); for (let d = -22; d < Lr + 34; d += 3.5) take(x + dx * d, z + dz * d, W / 2 + 1.2); // carrerilla y aterrizaje despejados
   }
   const guirnalda = (a, b, sag, n = 9) => { deco.cable(a, b, sag, 0.012, L.rubber, [0.25, 0.25, 0.25], n, (x, y, z, i) => { if (i === 0 || i === n) return; deco.frame(x, y - 0.09, z, 0); const c = [[1, 0.62, 0.25], [1, 0.3, 0.16], [0.4, 0.8, 0.5], [1, 0.75, 0.4]][i % 4], q = 0.055, w = [[q, 0], [0, q], [-q, 0], [0, -q]]; for (let k = 0; k < 4; k++) { const u = w[(k + 1) % 4], v = w[k]; deco.quad([u[0], 0, u[1]], [v[0], 0, v[1]], [0, 0.07, 0], [0, 0.07, 0], L.gloss, 1, c, { em: 5 }); deco.quad([v[0], 0, v[1]], [u[0], 0, u[1]], [0, -0.09, 0], [0, -0.09, 0], L.gloss, 1, c, { em: 5 }); } deco.frame(0, 0, 0, 0); }); };
@@ -61,17 +63,17 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
     for (let row = 0; row < 6; row++) for (let j = 0; j < 20; j++) {
       if (r() > (row === 0 ? 0.2 : 0.36)) continue; const m = Math.floor(r() * 6), k = (T.LLOC ? 'aacdff' : 'abcdef')[m] /* en la montana, ni patitos ni neoprenos */, sit = k === 'd' || k === 'f', y = gy + 0.7 + row * 0.45, z = 2.4 - row * 0.82, a = -5.55 + j * 0.584, [x, zz] = W(a, sit ? z - 0.12 : z + 0.2);
       const here = !MOVIL || nadie++ % 5 < 3; // en el movil, tres de cada cinco; los sorteos son los mismos para que lo demas no cambie de sitio
-      (here ? field : NADA).add('crowd_' + k, x, y + (sit ? 0.05 : 0), zz, { ry: ry + rnd(-0.4, 0.4), s: rnd(0.93, 1.05), a: sit ? 3 : 2, tint: pick(['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']) });
+      (here ? field : NADA).add('crowd_' + k, x, y + (sit ? 0.05 : 0), zz, { ry: ry + rnd(-0.4, 0.4), s: rnd(0.93, 1.05), a: sit ? 3 : 2, tint: pick(T.LLOC?.nevada ? ANORACS : ['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']) });
       if (m !== 3 && m !== 5 && r() < 0.16 && j > 1 && j < 18) { const [px, pz] = W(a, z + 0.52); (here && !sit ? field : NADA).add('pancarta', px, y + 1.72, pz, { ry: ry + rnd(-0.1, 0.1), rz: rnd(-0.07, 0.07), a: Math.floor(r() * 8) }); }
     }
   };
-  /** Gradas con publico, banderas, vallas, altavoces y neumaticos junto a la meta. */
-  const salida = ({ lat = -16.6 } = {}) => {
-    const graderio = []; for (let i = -2; i <= 1; i++) { const s = S0 - 16 + i * 14.2; graderio.push(s); const p = T.sample(wrap(s), lat, {}), x = p.x, z = p.z; put('grandstand', x, z, { ry: face(wrap(s), 1), y: T.sample(wrap(s), 0, {}).y + 0.05, rad: 6 }); publico(x, T.sample(wrap(s), 0, {}).y + 0.05, z, face(wrap(s), 1)); }
+  /** Gradas con publico, banderas, vallas, altavoces y neumaticos junto a la meta. lat, ds: lado de las gradas y avance del grupo respecto a la meta. */
+  const grades = []; const salida = ({ lat = -16.6, ds = -16 } = {}) => {
+    const graderio = [], cara = lat > 0 ? -1 : 1; for (let i = -2; i <= 1; i++) { const s = S0 + ds + i * 14.2; graderio.push(s); const p = T.sample(wrap(s), lat, {}), x = p.x, z = p.z; grades.push({ x, z, y: T.sample(wrap(s), 0, {}).y + 0.05, ry: face(wrap(s), cara) }); put('grandstand', x, z, { ry: face(wrap(s), cara), y: T.sample(wrap(s), 0, {}).y + 0.05, rad: 6, ...(T.LLOC?.nevada ? { a: SEC } : null) }); publico(x, T.sample(wrap(s), 0, {}).y + 0.05, z, face(wrap(s), cara)); }
     const bot = T.LLOC?.ESCALA, salt = (s) => bot && Math.abs(T.sample(wrap(s), 0, {}).x - (bot.x0 + bot.x1) / 2) < 13; // ni un mastil donde se cae saltando la escalinata
     for (let i = 0; i < 14; i++) { const s = S0 - 54 + i * 6; if (!nearCross(s, 3) && !salt(s)) at(T.LLOC ? 'flagpole' : i % 5 === 3 ? 'flagpole_half' : 'flagbanner', s, -12.5, { ry: VIENTO + rnd(-0.35, 0.35), a: T.LLOC ? 4 : i % 5 === 3 ? i % 4 : (i * 3) % 8, rad: 0.4 }); } // en la montana, senyeres (a: 4) en vez de banderas de playa
     for (let i = 0; i < 12; i++) { const s = S0 - 40 + i * 3.6; if (!nearCross(s, 3)) at('fence', s, -10.2, { ry: face(wrap(s), 1), rad: 0.5 }); }
-    for (const l of [-11.8, 12.6]) for (const d of [-3, 3.2]) at('speaker', S0 + d, l, { ry: face(S0, l < 0 ? 1 : -1), rad: 0.6 });
+    for (const l of [-11.8, lat > 0 ? 11.4 : 12.6]) for (const d of [-3, 3.2]) at('speaker', S0 + d, l, { ry: face(S0, l < 0 ? 1 : -1), rad: 0.6 });
     for (let i = 0; i < 5; i++) at('tires', S0 + 6 + i * 2.75, -10.4, { ry: face(S0, 1), rad: 1 });
   };
   /** Trastos al borde: 0 barriles, 1 cajas, 2 conos y control, 3 barriles y pacas. Los barriles rojos, lejos del asfalto y como mucho dos juntos. */
@@ -103,5 +105,5 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
     for (const g of chunks) { const m = g.build(field.assets.materials.U); if (m) { m.name = 'guirnaldas y cables'; m.frustumCulled = false; m.castShadow = false; field.root.add(m); } }
     return { buildings: edif.list, ramps, gente };
   };
-  return { ctx, T, field, solids, destruct, r, rnd, pick, wrap, S0, ground, surf, cross, rails, ramps, deco, take, free, face, along, put, at, nearCross, ramp, rampAt, guirnalda, edif, portico, publico, gente, salida, lio, railed, curvas, wild, spotW, cajas, finish };
+  return { ctx, T, field, solids, destruct, r, rnd, pick, wrap, S0, ground, surf, cross, rails, ramps, deco, take, free, face, along, put, at, nearCross, ramp, rampAt, guirnalda, edif, portico, publico, gente, grades, salida, lio, railed, curvas, wild, spotW, cajas, finish };
 }

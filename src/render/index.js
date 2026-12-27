@@ -81,7 +81,7 @@ export async function createRender(ctx) {
   }
   // Las lamparas del tunel son las del terreno; ese modulo aun no existe, pero su trazado es JS puro
   const layout = await import('../world/terrain/layout.js').catch(() => null), lamps = layout?.tunnelLamps ?? defaultLamps();
-  patchChunks({ fog, lamps: lamps.length > 0, local: localLightGLSL({ sunDir, sunRgb, lamps, color: [80, 40, 13.6] }) });
+  patchChunks({ fog, sunDir, lamps: lamps.length > 0, local: localLightGLSL({ sunDir, sunRgb, lamps, color: [80, 40, 13.6] }) });
   let hold = null, next = null; // calidad pedida cuyos pases aun se compilan
   function applyQuality(name) {
     next = null; quality = name; Q = QUALITIES[name];
@@ -131,7 +131,7 @@ export async function createRender(ctx) {
     boxes.length = 0; const list = ctx.vehicles?.list; if (!list) return;
     for (const v of list) {
       const root = v.model?.root; if (!root) continue; let b = boxOf.get(root);
-      if (!b) { const d = v.def ?? {}; const h = (d.height ?? 1.5) + 0.5; b = { matrix: root.matrixWorld, half: new THREE.Vector3((d.width ?? 2) / 2 + 0.35, h / 2, (d.length ?? 4.6) / 2 + 0.45), center: new THREE.Vector3(0, h / 2 + 0.03, 0) }; boxOf.set(root, b); }
+      if (!b) { const d = v.def ?? {}; const h = (d.height ?? 1.5) + 0.5; b = { matrix: root.matrixWorld, half: new THREE.Vector3((d.width ?? 2) / 2 + 0.35, h / 2, (d.length ?? 4.6) / 2 + 0.45), center: new THREE.Vector3(0, h / 2 + (track.DEF.neu ? 0.16 : 0.03), 0) }; boxOf.set(root, b); }
       boxes.push(b);
     }
   }

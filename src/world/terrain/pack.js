@@ -2,7 +2,7 @@
 // Cada seccion es un vector de enteros en diferencias y con los bytes separados por planos (comprime ~4x mejor).
 import { DEF } from '../../core/track.js';
 /** Cada mapa tiene los suyos. LIGHT: triangulos del suelo para el movil (bake_movil.mjs). */
-export const { FILE, LIGHT } = DEF.horneado, VERSION = 1;
+export const { FILE, LIGHT, caixa: CAIXA } = DEF.horneado, VERSION = 1;
 
 /** Enteros (cualquier vector indexable) -> bytes. bytes: 1..4 por valor; stride: diferencia con el valor i - stride.
  *  stride 0, para indices numerados por orden de uso: distancia al primer vertice sin estrenar (0 = el siguiente nuevo). */

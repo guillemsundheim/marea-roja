@@ -24,7 +24,9 @@ export function createShowroom(ctx, game) {
     let h = cast(); if (!h) { const dt = W.timestep; W.timestep = 1e-6; W.step(); W.timestep = dt; h = cast(); } // recien cargada la pagina, los rayos no ven nada hasta el primer paso
     return h ? g.y + 1.2 - h.timeOfImpact : g.y + 0.02;
   };
-  let place = null;
+  let place = null; const tomba = new THREE.Quaternion(), N = new THREE.Vector3();
+  /** En una falda (garaje.falda), el coche se tumba con ella: si no, le cuelgan dos ruedas. */
+  const ladera = (g) => { const h = (x, z) => ctx.terrain?.surfaceHeight?.(x, z) ?? T.heightAt(x, z), d = 1.4; return N.set(h(g.x - d, g.z) - h(g.x + d, g.z), 2 * d, h(g.x, g.z - d) - h(g.x, g.z + d)).normalize(); };
   const target = { isShowroom: true, position: base, quaternion: quat, velocity: new THREE.Vector3(), forward: new THREE.Vector3(0, 0, 1), speed: 0, speedKmh: 0, airTime: 0, def: null, model: null, wheels: [], controls: {}, hp: 1, damage: {} };
 
   async function load(id) {
@@ -36,7 +38,7 @@ export function createShowroom(ctx, game) {
   }
   const show = async (id) => {
     want = id; if (!place && (place = spot())) place.y = suelo(place);
-    if (place) { base.set(place.x, place.y, place.z); quat.setFromAxisAngle(UP, place.heading - 3.54); target.forward.set(0, 0, 1).applyQuaternion(quat); }
+    if (place) { base.set(place.x, place.y, place.z); quat.setFromAxisAngle(UP, place.heading - 3.54); if (JOC.garaje?.falda) quat.premultiply(tomba.setFromUnitVectors(UP, ladera(place))); target.forward.set(0, 0, 1).applyQuaternion(quat); }
     target.def = carDef(id); if (ctx.camRig) { ctx.camRig.target = target; if (!current) ctx.camRig.cut?.(); }
     try {
       const m = await load(id); if (want !== id) return;

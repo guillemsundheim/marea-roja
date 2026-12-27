@@ -11,6 +11,7 @@ import { Emitters, BLOOD } from './emitters.js';
 import { VehicleDriver } from './driver.js';
 import { createAmbient } from './ambient.js';
 import { createGround } from './ground.js';
+import { Neu, NEU, aigua } from './neu.js';
 import { MOVIL } from '../core/device.js';
 
 /** Cabida de los sistemas: en el movil, un tercio (se reserva y se sube entera). */
@@ -27,9 +28,9 @@ const BROKEN = { madera: 'wood', palmera: 'plant', farola: 'metal', arena: 'sand
 export async function createFx(ctx) {
   const shared = createShared(ctx), tex = createTextures(ctx), ground = createGround(ctx), root = new THREE.Group(); root.name = 'fx';
   const vol = new VolumeSystem(ctx, shared, tex, cap(3072)), streak = new StreakSystem(ctx, shared, cap(6144)), chunk = new ChunkSystem(ctx, shared, cap(1536));
-  const decals = new DecalSystem(ctx, shared, ground, tex.decals, cap(320)), ribbons = new RibbonSystem(ctx, shared, cap(7000)), air = createAmbient(ctx, shared, cap(900));
+  const decals = new DecalSystem(ctx, shared, ground, tex.decals, cap(320)), ribbons = new RibbonSystem(ctx, shared, cap(ctx.track.DEF.neu ? 18000 : 7000)), air = createAmbient(ctx, shared, cap(ctx.track.DEF.neu?.volves ?? 900));
   const em = new Emitters(ctx, vol, streak, chunk, decals, ground); em.fireLight = { x: 0, y: 0, z: 0, power: 0 };
-  const driver = new VehicleDriver(ctx, em, ribbons, decals, ground);
+  const neu = NEU ? new Neu(em) : null, driver = new VehicleDriver(ctx, em, ribbons, decals, ground, neu), FRED = [.93, .955, .985]; // FRED: lo que sueltan los golpes en un mapa nevado
   root.add(vol.mesh, streak.mesh, chunk.mesh, decals.mesh, ribbons.mesh, air);
   // Una sola luz puntual, siempre en la escena: encender y apagar luces recompilaria todos los materiales
   const light = new THREE.PointLight(0xff9a48, 0, 60, 2); light.name = 'fx.luz'; light.position.set(0, -500, 0); root.add(light);
@@ -48,10 +49,11 @@ export async function createFx(ctx) {
     const p = e.point ?? e.car?.position; if (!p || !near(p, 160)) return;
     const v = e.car?.velocity ?? ZERO, n = e.normal ?? { x: 0, y: 1, z: 0 }, J = e.impulse ?? 1, rs = e.relSpeed ?? Math.hypot(v.x, v.z), k = Math.min(1, J / 14), gy = ground.y(p.x, p.y, p.z), sp = Math.hypot(v.x, v.z) || 1;
     if (e.kind === 'zombie' || e.kind === 'prop') return; // tienen sus propios eventos
-    const metal = e.kind === 'car' || e.kind === 'rail' || e.kind === 'wall' || e.kind === 'static' || e.kind === 'ground';
+    if (NEU && (e.kind === 'ground' || e.kind === 'static' || e.kind === 'wall') && rs > 3) { const s = ground.surface(p.x, p.z); if (s === 'snow') { neu.rebent(p.x, p.y, p.z, v.x * .7 + n.x * 3, v.z * .7 + n.z * 3, Math.min(1, .25 + k * .5 + rs / 45), .4); return; } if (s === 'ice') for (let i = em.n(8 + 10 * k); i > 0; i--) neu.gel(p.x, p.y, p.z, v.x / sp, v.z / sp, 3 + rs * .4, 1); } // contra el muro de nieve no saltan chispas
+    const metal = e.kind === 'car' || e.kind === 'rail' || e.kind === 'wall' || e.kind === 'static' || e.kind === 'ground' || e.kind === 'tren';
     if (metal && rs > 2.5) { const m = Math.min(90, 6 + rs * 1.7 + J * 2.4) * (e.kind === 'ground' ? .5 : 1); em.sparks(p.x, p.y, p.z, v.x / sp * .75 + n.x * .4, .22 + Math.abs(n.y) * .1, v.z / sp * .75 + n.z * .4, m, Math.min(20, 4 + rs * .55), .5, gy, 1 + k * .4); if (k > .5) em.glow(p.x, p.y, p.z, 1.0 + k, .06, 1, .7, .4, 7); }
     if (J > 2.5) {
-      const c = e.kind === 'wall' || e.kind === 'static' ? [.55, .5, .44] : [.42, .38, .34]; for (let i = em.n(2 + 6 * k); i > 0; i--) em.dust(p.x, p.y - .2, p.z, v.x * .2 + n.x * 2, .6, v.z * .2 + n.z * 2, .25 + .5 * k, c);
+      const c = NEU ? FRED : e.kind === 'wall' || e.kind === 'static' ? [.55, .5, .44] : [.42, .38, .34]; for (let i = em.n(2 + 6 * k); i > 0; i--) em.dust(p.x, p.y - .2, p.z, v.x * .2 + n.x * 2, .6, v.z * .2 + n.z * 2, .25 + .5 * k, c);
       em.debris('metal', p.x, p.y, p.z, v.x * .5 + n.x * 3, 2, v.z * .5 + n.z * 3, 3 + 14 * k, carColor(e.car)); if (e.otherCar) em.debris('metal', p.x, p.y, p.z, v.x * .4, 2, v.z * .4, 2 + 8 * k, carColor(e.otherCar));
       if (e.kind === 'wall' || e.kind === 'static') em.debris('rock', p.x, p.y, p.z, n.x * 4, 2, n.z * 4, 4 + 14 * k, [.5, .45, .39]);
     }
@@ -63,16 +65,18 @@ export async function createFx(ctx) {
   ev.on('explosion', (e) => { if (e.position) boom(e.position, e.power ?? 1); });
   ev.on('car:wrecked', (e) => { const p = e.car?.position; if (!p) return; setTimeout(() => { if (Math.hypot(lastBoom.x - p.x, lastBoom.z - p.z) > 8 || ctx.time.t - lastBoom.t > 1) boom(p, 1.6); }, 60); });
   const wetAt = new WeakMap();
-  ev.on('car:splash', (e) => { const p = e.position ?? e.car?.position, v = e.car?.velocity ?? ZERO; if (!p) return; const t = ctx.time.t, last = e.car ? wetAt.get(e.car) ?? -9 : -9; if (e.car) wetAt.set(e.car, t); if (near(p, 220)) em.splash(p.x, p.y, p.z, e.speed ?? 8, v.x, v.z, t - last < .7 && t >= last); }); // se repite cada 0,12 s mientras rueda por el agua
+  if (NEU) driver.chof = (v, x, y, z, speed) => { const t = ctx.time.t, last = wetAt.get(v) ?? -9; wetAt.set(v, t); em.splash(x, y + .3, z, speed, v.velocity.x, v.velocity.z, t - last < .7 && t >= last); for (let i = em.n(14); i > 0; i--) { const a = Math.random() * 6.283; neu.gel(x + Math.cos(a) * 2, y, z + Math.sin(a) * 2, Math.cos(a), Math.sin(a), 6, 1); } };
+  ev.on('car:splash', (e) => { const p = e.position ?? e.car?.position, v = e.car?.velocity ?? ZERO; if (!p) return; const t = ctx.time.t, last = e.car ? wetAt.get(e.car) ?? -9 : -9; if (e.car) wetAt.set(e.car, t); if (near(p, 220)) em.splash(p.x, NEU ? (aigua(p.x, p.z) ?? p.y) + .3 : p.y, p.z, e.speed ?? 8, v.x, v.z, t - last < .7 && t >= last); }); // se repite cada 0,12 s mientras rueda por el agua
   ev.on('car:land', (e) => {
     const v = e.car; if (!v?.wheels || !near(v.position, 140)) return; const k = Math.min(1, (e.airTime ?? .4) * .9);
-    for (const w of v.wheels) { if (!w.point) continue; const c = ground.color(w.surface), loose = w.surface === 'sand' || w.surface === 'dirt' || w.surface === 'wetSand' || w.surface === 'grass'; for (let i = em.n(3 + 6 * k); i > 0; i--) { const a = Math.random() * 6.283; em.dust(w.point.x, w.point.y, w.point.z, Math.cos(a) * 4 + v.velocity.x * .3, .4, Math.sin(a) * 4 + v.velocity.z * .3, .25 + .5 * k, c); if (loose) em.sandSpray(w.point.x, w.point.y, w.point.z, Math.cos(a), Math.sin(a), 3 + 3 * k, 3 + 3 * k, .8, c, w.point.y); } }
+    if (NEU) { for (const w of v.wheels) { if (!w.point) continue; const s = w.surface; if (s === 'ice') for (let i = 0; i < 4; i++) neu.gel(w.point.x, w.point.y, w.point.z, rnd(-1, 1), rnd(-1, 1), 4, 1); else if (s === 'snow' || s === 'packed') neu.rebent(w.point.x, w.point.y, w.point.z, v.velocity.x, v.velocity.z, (s === 'snow' ? .75 : .4) * (.35 + .65 * k)); else for (let i = em.n(4); i > 0; i--) neu.pols(w.point.x, w.point.y, w.point.z, rnd(-3, 3) + v.velocity.x * .3, .4, rnd(-3, 3) + v.velocity.z * .3, .3 * k); } }
+    else for (const w of v.wheels) { if (!w.point) continue; const c = ground.color(w.surface), loose = w.surface === 'sand' || w.surface === 'dirt' || w.surface === 'wetSand' || w.surface === 'grass' || w.surface === 'snow'; for (let i = em.n(3 + 6 * k); i > 0; i--) { const a = Math.random() * 6.283; em.dust(w.point.x, w.point.y, w.point.z, Math.cos(a) * 4 + v.velocity.x * .3, .4, Math.sin(a) * 4 + v.velocity.z * .3, .25 + .5 * k, c); if (loose) em.sandSpray(w.point.x, w.point.y, w.point.z, Math.cos(a), Math.sin(a), 3 + 3 * k, 3 + 3 * k, .8, c, w.point.y); } }
     if (k > .6) em.sparks(v.position.x, ground.y(v.position.x, v.position.y, v.position.z) + .05, v.position.z, v.velocity.x * .06, .2, v.velocity.z * .06, 40 * k, 9, .6, v.position.y - .5);
   });
   ev.on('zombie:killed', (e) => { const p = e.position, v = e.velocity ?? e.car?.velocity ?? ZERO; if (p && near(p, 150)) em.blood(p.x, Math.max(p.y + .2, ground.analytic(p.x, p.z) + .8), p.z, v.x * .8, Math.max(0, v.y) * .5, v.z * .8, Math.min(1.5, .7 + Math.hypot(v.x, v.z) / 26), bloodOf(e)); });
   ev.on('zombie:hit', (e) => { const p = e.position, v = e.velocity ?? e.car?.velocity ?? ZERO; if (p && near(p, 90)) { const c = bloodOf(e); for (let i = em.n(18); i > 0; i--) streak.add(2, p.x, p.y + rnd(.4, 1.3), p.z, v.x * .6 + rnd(-2, 2), rnd(0, 4), v.z * .6 + rnd(-2, 2), rnd(.5, 1.1), rnd(.012, .035), .03, c[0], c[1], c[2], .95, .5, 9.8, ground.analytic(p.x, p.z), 0); } });
   ev.on('prop:broken', (e) => {
-    const p = e.position, v = e.velocity ?? e.car?.velocity ?? ZERO; if (!p || !near(p, 140)) return; const mat = BROKEN[e.material] ?? PROP_MAT.find(([r]) => r.test(e.kind ?? ''))?.[1] ?? (e.material === 'otro' ? 'metal' : 'wood'), y = p.y + .5;
+    const p = e.position, v = e.velocity ?? e.car?.velocity ?? ZERO; if (!p || !near(p, 140)) return; if (NEU && e.neu) neu.rebent(p.x, p.y, p.z, v.x * .5, v.z * .5, e.neu, .3); const mat = BROKEN[e.material] ?? PROP_MAT.find(([r]) => r.test(e.kind ?? ''))?.[1] ?? (e.material === 'otro' ? 'metal' : 'wood'), y = p.y + .5;
     if (mat === 'cloth') { em.debris('wood', p.x, y, p.z, v.x * .6, 2, v.z * .6, 10, [.55, .42, .28]); em.debris('confetti', p.x, y + 1, p.z, v.x * .5, 3, v.z * .5, 14, [.75, .12, .08]); }
     else if (mat === 'sand') { const c = ground.color('sand'); for (let i = em.n(10); i > 0; i--) { const a = Math.random() * 6.283; em.sandSpray(p.x, p.y + .3, p.z, v.x * .5 + Math.cos(a) * 3, v.z * .5 + Math.sin(a) * 3, 3, 3, 1, c, p.y); } }
     else if (mat === 'plastic') em.debris('metal', p.x, y, p.z, v.x * .7, 3, v.z * .7, 8, [.8, .2, .04]);
@@ -119,8 +123,8 @@ export async function createFx(ctx) {
       const q = QUALITY[ctx.render?.quality] ?? 1, over = vol.coverage > 7 ? 7 / vol.coverage : 1; em.density += (q * over - em.density) * .1; // control de sobredibujado
       decals.frame(); em.fireLight.power = 0;
       if (dt > 0) {
-        driver.update(dt); em.update(dt);
-        const w = sun.uWind.value, t = ctx.time.t; w.set(1.0 + .5 * Math.sin(t * .23), 0, -.75 + .4 * Math.sin(t * .31 + 1)); // brisa del mar hacia tierra
+        driver.update(dt); em.update(dt); if (neu) { neu.alens(ctx.zombies?.list, dt); neu.penatxos(dt); }
+        const w = sun.uWind.value, t = ctx.time.t; w.set(1.0 + .5 * Math.sin(t * .23), 0, -.75 + .4 * Math.sin(t * .31 + 1)); sun.uDeriva.value.addScaledVector(w, dt); // brisa del mar hacia tierra
         if (party > 0) { party -= dt; partyT -= dt; if (partyT <= 0) { partyT = .35; const c = ctx.camera, d = c.getWorldDirection(tmp); for (const s of [-1, 1]) em.confetti(c.position.x + d.x * 9 - d.z * 5 * s, c.position.y - 1, c.position.z + d.z * 9 + d.x * 5 * s, 70); } }
       }
       api.stats.emit = performance.now() - t0;

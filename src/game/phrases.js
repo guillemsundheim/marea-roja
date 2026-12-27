@@ -20,6 +20,11 @@ export function kindDeck(kind = '') {
   if (/excurs/.test(k)) return 'hiker';
   if (/bolet/.test(k)) return 'mushroom';
   if (/escal/.test(k)) return 'climber';
+  if (/esquiad|skier/.test(k)) return 'skier';
+  if (/monitor/.test(k)) return 'instructor';
+  if (/debut/.test(k)) return 'beginner';
+  if (/taula|snowb/.test(k)) return 'snowboarder';
+  if (/trineu|sled/.test(k)) return 'sledge';
   if (/gord|big|fat|barr|turista/.test(k)) return 'big';
   return null;
 }

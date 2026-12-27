@@ -3,7 +3,11 @@ import { COLORS as C } from './logo.js';
 import { watch } from './dials.js';
 import { drawIcon } from './icons.js';
 import { TYPE } from '../game/powerupTypes.js';
-import { carta } from './carta.js';
+import { carta as montserrat } from './carta.js';
+import { carta as nuria } from './carta_nuria.js';
+
+/** Fondo del plano de los mapas de tierra adentro (DEF.carta). */
+const CARTES = { montserrat, nuria };
 
 export function createMinimap(ctx, cv) {
   const g = cv.getContext('2d'), box = watch(cv), T = ctx.track, { S, N, DS } = T, B = T.BOUNDS;
@@ -13,7 +17,7 @@ export function createMinimap(ctx, cv) {
   { const [a, b] = T.ZONES.tunel, l = T.wrapS(b - a); for (let s = 0; s <= l; s += 6) { const q = T.sample(a + s); tunnel.lineTo(q.x, q.z); } }
   // la Punta: plaza, calle y la planta de la iglesia
   const punta = new Path2D(), church = new Path2D(), F = T.PUNTA; if (F) { for (let z = 63; z > -4; z -= 3) for (let x = F.x0 + 1.5; x < F.x1; x += 3) if (T.terraceAt(x, z, T.project(x, z)) > 6.5) punta.rect(x - 1.6, z - 1.6, 3.2, 3.2); const { x, z } = F.church; church.rect(x, z - 8, 38, 16); church.rect(x + 20, z - 13, 9, 26); church.rect(x - 1, z - 13, 9, 26); }
-  const fondo = T.LLOC ? carta(T) : null, MX = (B.minX + B.maxX) / 2, MZ = (B.minZ + B.maxZ) / 2; // centro del plano entero
+  const fondo = CARTES[T.DEF.carta]?.(T) ?? null, MX = (B.minX + B.maxX) / 2, MZ = (B.minZ + B.maxZ) / 2; // centro del plano entero
   const start = T.sample(T.START_S), cps = T.CHECKPOINTS.map((s) => T.sample(s)), shape = Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + 0.08, r = 0.965 + Math.sin(i * 9.1) * 0.022; return [Math.cos(a) * r, Math.sin(a) * r]; });
   const arrow = (x, y, a, s, col, borde = C.tinta) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); g.closePath(); g.lineWidth = s * 0.5; g.strokeStyle = borde; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); };
   /** Lo que no se mueve: playa, mar y carretera. `m` = metros que ocupa un trazo de 1 unidad del marcador. */
@@ -54,12 +58,14 @@ export function createMinimap(ctx, cv) {
       { const s = 4 * u, a = Math.atan2(start.tx, start.tz) - head; g.save(); g.translate(px(start.x, start.z), py(start.x, start.z)); g.rotate(-a); for (let i = -2; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = (i + j) & 1 ? C.crema : C.tinta; g.fillRect(i * s, (j - 1) * s, s, s); } g.restore(); }
       const nx = me.race?.next; if (nx) { const c = cps[nx]; g.strokeStyle = C.sol; g.lineWidth = 3.5 * u; g.beginPath(); g.arc(px(c.x, c.z), py(c.x, c.z), 8 * u, 0, 7); g.stroke(); }
       // bañistas
-      const zs = ctx.zombies?.list, few = !whole && ctx.zombies?.alive <= 50; if (zs) { const r2 = (range * 1.4) ** 2, s = (whole ? 2 : 3.6) * u; g.fillStyle = '#b8e04a'; g.strokeStyle = C.tinta; for (let i = 0; i < zs.length; i++) { const z = zs[i]; if (!z.alive) continue; const dx = z.x - cx, dz = z.z - cz; if (!whole && dx * dx + dz * dz > r2) continue; g.fillRect(px(z.x, z.z) - s / 2, py(z.x, z.z) - s / 2, s, s); } }
+      const zs = ctx.zombies?.list, few = !whole && ctx.zombies?.alive <= 50; if (zs) for (const orla of fondo?.clar ? [1.3 * u, 0] : [0]) { const r2 = (range * 1.4) ** 2, s = (whole ? 2 : 3.6) * u + orla; g.fillStyle = orla ? C.tinta : '#b8e04a'; for (let i = 0; i < zs.length; i++) { const z = zs[i]; if (!z.alive || z.fuera) continue; const dx = z.x - cx, dz = z.z - cz; if (!whole && dx * dx + dz * dz > r2) continue; g.fillRect(px(z.x, z.z) - s / 2, py(z.x, z.z) - s / 2, s, s); } }
       // bidones
       for (const it of ctx.game?.powerups?.items ?? []) { if (it.taken > 0) continue; const x = px(it.x, it.z), y = py(it.x, it.z); if (x < 0 || y < 0 || x > W || y > W) continue; const s = (whole ? 4 : 7.5) * u; g.fillStyle = C.tinta; g.beginPath(); g.arc(x, y, s * 1.12, 0, 7); g.fill(); g.fillStyle = TYPE[it.type].color; g.beginPath(); g.arc(x, y, s * 0.92, 0, 7); g.fill(); if (!whole) drawIcon(g, it.type, x, y, s * 1.15, C.crema); }
+      // el tren, con cada vagon a su tamaño o, en el plano entero, lo justo para verlo venir
+      for (const v of ctx.props?.tren?.vagons ?? []) { const x = px(v.position.x, v.position.z), y = py(v.position.x, v.position.z); if (x < -W || y < -W || x > 2 * W || y > 2 * W) continue; const f = v.forward, w = Math.max(4 * u, 1.6 * k), l = Math.max(5.5 * u, 6.4 * k); g.save(); g.translate(x, y); g.rotate(head - Math.atan2(f.x, f.z)); g.fillStyle = C.tinta; g.fillRect(-w - 1.6 * u, -l - 1.6 * u, 2 * w + 3.2 * u, 2 * l + 3.2 * u); g.fillStyle = '#2f6fe0'; g.fillRect(-w, -l, 2 * w, 2 * l); g.fillStyle = C.crema; g.fillRect(-w, -0.16 * l, 2 * w, 0.32 * l); g.restore(); }
       g.restore();
       // cuando quedan pocos bañistas, los lejanos asoman por el borde para saber hacia dónde tirar
-      if (few && zs) { g.fillStyle = '#b8e04a'; g.strokeStyle = C.tinta; g.lineWidth = 2.5 * u; for (let i = 0; i < zs.length; i++) { const z = zs[i]; if (!z.alive) continue; const x = px(z.x, z.z) - R, y = py(z.x, z.z) - R, l = Math.hypot(x, y); if (l < R * 0.9) continue; const s = 8 * u, m = (R * 0.9) / l; g.strokeRect(R + x * m - s / 2, R + y * m - s / 2, s, s); g.fillRect(R + x * m - s / 2, R + y * m - s / 2, s, s); } }
+      if (few && zs) { g.fillStyle = '#b8e04a'; g.strokeStyle = C.tinta; g.lineWidth = 2.5 * u; for (let i = 0; i < zs.length; i++) { const z = zs[i]; if (!z.alive || z.fuera) continue; const x = px(z.x, z.z) - R, y = py(z.x, z.z) - R, l = Math.hypot(x, y); if (l < R * 0.9) continue; const s = 8 * u, m = (R * 0.9) / l; g.strokeRect(R + x * m - s / 2, R + y * m - s / 2, s, s); g.fillRect(R + x * m - s / 2, R + y * m - s / 2, s, s); } }
       // rivales: los que se salen quedan pegados al borde
       for (const v of ctx.vehicles.list) {
         if (v.isPlayer) continue; let x = px(v.position.x, v.position.z) - R, y = py(v.position.x, v.position.z) - R; const l = Math.hypot(x, y), m = R * 0.87, out = l > m; if (out) { if (v.wrecked) continue; x *= m / l; y *= m / l; }

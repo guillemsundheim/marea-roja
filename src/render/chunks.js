@@ -6,6 +6,7 @@
 // la oclusion solo quite luz ambiente y las sombras de contacto solo quiten sol.
 import * as THREE from 'three';
 import { shadowGLSL } from './shadows.js';
+import { CAPA, NEU, neuGLSL } from './neu.js';
 
 const C = THREE.ShaderChunk;
 const original = {};
@@ -15,7 +16,7 @@ const sub = (chunk, from, to) => {
   C[chunk] = C[chunk].replace(from, () => to);
 };
 
-export function patchChunks({ fog, local, lamps }) {
+export function patchChunks({ fog, local, lamps, sunDir }) {
   for (const k in original) C[k] = original[k];
   // ---- sombras
   sub('shadowmap_pars_fragment', '#define SUN_LIGHT_CASCADES 2', '#define SUN_LIGHT_CASCADES 4');
@@ -45,7 +46,7 @@ export function patchChunks({ fog, local, lamps }) {
 		#endif`);
   // ---- cielo visible (tunel) sobre la luz de entorno, rebote en el pueblo y lamparas del tunel.
   // Los materiales del terreno (define LAMPS) ya calculan sus lamparas.
-  sub('lights_pars_begin', 'uniform bool receiveShadow;', `uniform bool receiveShadow;\n#ifdef USE_FOG\n${local}\n#endif\n`);
+  sub('lights_pars_begin', 'uniform bool receiveShadow;', `uniform bool receiveShadow;\n#ifdef USE_FOG\n${local}\n#endif\n${NEU ? neuGLSL(sunDir) : ''}`);
   sub('lights_fragment_maps', '#if defined( RE_IndirectDiffuse )', /* glsl */`
 	#ifdef USE_FOG
 		vec3 mrWN = transformNormalByInverseViewMatrix( geometryNormal, viewMatrix );
@@ -87,6 +88,11 @@ export function patchChunks({ fog, local, lamps }) {
   sub('lights_fragment_maps', 'radiance += iblRadiance;', 'radiance += iblRadiance * mrSky;');
   sub('lights_fragment_maps', 'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness );',
     'clearcoatRadiance += getIBLRadiance( geometryViewDir, geometryClearcoatNormal, material.clearcoatRoughness ) * mrSky;');
+  // ---- neu damunt dels objectes
+  if (NEU) {
+    sub('lights_physical_fragment', 'PhysicalMaterial material;', CAPA + 'PhysicalMaterial material;');
+    original.lights_fragment_end ??= C.lights_fragment_end; C.lights_fragment_end += '\n#if defined( NEU_CAPA ) && defined( USE_FOG )\n\treflectedLight.indirectDiffuse *= mix( vec3( 1.0 ), NV_OMBRA, nvT );\n#endif\n';
+  }
   // ---- fraccion de luz ambiente en alfa
   original.opaque_fragment ??= C.opaque_fragment;
   C.opaque_fragment += /* glsl */`

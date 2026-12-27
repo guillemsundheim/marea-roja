@@ -6,8 +6,9 @@ import { Destructibles } from './props/destruct.js';
 import { Landmarks } from './props/landmarks.js';
 import { populate as sitges } from './props/mapas/sitges.js';
 import { populate as montserrat } from './props/mapas/montserrat.js';
+import { populate as nuria } from './props/mapas/nuria.js';
 
-const MAPAS = { sitges, montserrat };
+const MAPAS = { sitges, montserrat, nuria };
 
 export async function createProps(ctx) {
   const t0 = performance.now(), assets = await loadAssets(ctx), t1 = performance.now();
@@ -33,6 +34,9 @@ export async function createProps(ctx) {
     if ((enfriado -= dt) <= 0 && papel > 0 && ctx.fx && ctx.camera.position.distanceToSquared(mid) < 14400) { const g = gente[papel-- % gente.length]; ctx.fx.emit?.('confetti', g, { count: 60 }); enfriado = 0.35; }
   }
 
+  const { tren } = world; // el tren que cruza la calzada, si el mapa lo tiene (props/tren.js)
+  if (tren) ctx.events.on('game:state', (e) => { if (e.to === 'countdown' && e.from !== 'paused') tren.reset(); });
+
   let cpu = 0;
   return {
     obstacles: solids.obstacles, buildings: world.buildings, ramps: world.ramps, field, destruct, assets, stats: field.stats,
@@ -43,8 +47,11 @@ export async function createProps(ctx) {
     explode: (pos, power, car) => destruct.explode(pos, power, car),
     reset: () => destruct.reset(),
     get broken() { return destruct.broken; },
-    postPhysics: (h) => destruct.postPhysics(h),
-    update(dt) { assets.uniforms.uPTime.value += dt; landmarks.update(dt); animaPublico(dt); destruct.update(ctx.time.alpha); },
+    /** Tren (cuerpos cinematicos) y pasos a nivel [{ s, half, tIn, tOut }]: los miran el piloto, los choques y la grua. */
+    tren, passos: tren?.passos,
+    fixedUpdate: tren ? (h) => tren.fixedUpdate(h) : undefined,
+    postPhysics: (h) => { destruct.postPhysics(h); tren?.postPhysics(h); },
+    update(dt) { assets.uniforms.uPTime.value += dt; tren?.interpolate(ctx.time.alpha); landmarks.update(dt); animaPublico(dt); destruct.update(ctx.time.alpha); },
     lateUpdate() { const a = performance.now(); field.update(ctx.camera); cpu += (performance.now() - a - cpu) * 0.05; },
   };
 }

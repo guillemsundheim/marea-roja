@@ -5,8 +5,11 @@ import { MOVIL } from '../../core/device.js';
 import { ABISMO, groundY, pushOut } from './ground.js';
 import * as sitges from './mapas/sitges.js';
 import * as montserrat from './mapas/montserrat.js';
+import * as nuria from './mapas/nuria.js';
+import { CLIP } from './anim.js';
+import { Pista } from './pistes.js';
 
-const MAPAS = { sitges, montserrat };
+const MAPAS = { sitges, montserrat, nuria };
 const MAX = MOVIL ? 165 : 340; // la extincion total debe ser posible en una carrera
 export function layout(ctx, names) {
   const R = rng(20770), out = [], { sample, wrapS, project, START_S } = T, obst = ctx.props?.obstacles ?? [], q = {}, ray = new ctx.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
@@ -41,6 +44,11 @@ export function layout(ctx, names) {
   const sideOnly = (x, z) => { project(x, z, q); const a = Math.abs(q.lat), sw = T.sidewalk(q.s)[q.lat < 0 ? 0 : 1]; return a > q.hw + 0.4 && a < q.hw + sw - 0.4; };
 
   MAPAS[T.MAPA].reparto({ ctx, T, R, rnd, L, q, out, free, crowded, fresh, group, lane, sideOnly, names });
+  // pistas de esqui: su gente no se aclara con el tope de poblacion
+  for (const def of MAPAS[T.MAPA].pistes?.(T) ?? []) {
+    const P = new Pista(def, groundY, MOVIL, CLIP), g = { x: def.punts[0][0], z: def.punts[0][1], r: 4 };
+    for (let i = 0; i < P.n; i++) out.push({ x: g.x, z: g.z, kind: Math.max(0, names.indexOf(i === 0 && def.guia ? def.guia : def.kinds[i % def.kinds.length])), group: g, keep: true, pista: P, lloc: i });
+  }
   // rampas: comite de bienvenida delante y zona de caida
   const ramps = ctx.props?.ramps ?? []; for (const r of ramps.slice(0, 8)) { const h = r.heading ?? r.rot ?? 0, x = r.x ?? r.position?.x, z = r.z ?? r.position?.z; if (!Number.isFinite(x) || !Number.isFinite(z)) continue; for (const d of [-8, (r.length ?? 8) + 13]) group(x + Math.sin(h) * d, z + Math.cos(h) * d, 4, 2.6, MAPAS[T.MAPA].RAMPAS, { each: { keep: true } }); }
   // tope de poblacion: se aclara por igual lo que no es cebra ni rampa

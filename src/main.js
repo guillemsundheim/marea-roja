@@ -53,7 +53,7 @@ async function boot() {
   if (MAPA !== MAPAS[0]) document.querySelector('#loading h1')?.insertAdjacentHTML('afterend', `<h2>${t(`mapas.${MAPA}.nombre`)}</h2>`);
   status(t('carga.inicio'), 0);
   // El codigo y los ficheros grandes se piden ya, mientras la CPU prepara la fisica
-  const active = MODULES.filter(([n]) => (!only || only.includes(n)) && n !== (track.MAR ? 'nubes' : 'ocean')); // el mar de agua o el de nubes
+  const active = MODULES.filter(([n]) => (!only || only.includes(n)) && (n !== 'ocean' || track.MAR) && (n !== 'nubes' || track.DEF.nubes)); // el mar de agua, el de nubes o ninguno
   let broken = null; // sin terreno o sin coches no hay juego: mejor decirlo
   const loading = Promise.all(active.map(([n, load]) => need(load).catch((e) => { console.error(`[modulo ${n}] no carga:`, e); if (n !== 'audio') broken ??= e; return null; })));
   if (!only) preload(ctx);

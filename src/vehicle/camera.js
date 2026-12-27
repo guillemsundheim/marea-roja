@@ -5,7 +5,8 @@ import { clamp, lerp, smoothstep } from '../core/noise.js';
 import { JOC } from '../core/mapas/joc.js';
 
 const CYCLE = ['chase', 'chaseFar', 'hood', 'bumper'], MODES = new Set([...CYCLE, 'cinematic', 'orbit', 'garage']);
-const SEE = ((0xffff << 16) | (BITS.WORLD | BITS.RAIL)) >>> 0;
+const SEE = ((0xffff << 16) | (BITS.WORLD | BITS.RAIL | BITS.TREN)) >>> 0; // el tren tambien tapa: que no pase por dentro de la camara
+const ROUGH = { asphalt: 0.012, paving: 0.012, ice: 0.008, packed: 0.022, snow: 0.045 }, GEL = track.LLOC?.llac; // temblor por el suelo; lo que falta, como la arena
 const damp = (k, dt) => 1 - Math.exp(-k * dt);
 const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -20,13 +21,13 @@ const POSTALS = [
   { a: [1880, 5, 3], b: [2010, -2, 3.4], move: [38, 0, 1], fov: 48 },
   { a: [330, 62, 7], b: [390, -24, 5], move: [-34, -6, 3], fov: 42 },
 ];
-/** Las del mapa, si trae las suyas: { ojo: [x, y, z], mira: [x, y, z], va: [dx, dy, dz] durante el plano, fov }. */
+/** Las del mapa, si trae las suyas: { ojo: [x, y, z], mira: [x, y, z], va: [dx, dy, dz] durante el plano, fov, pas: paso a nivel cuyo tren espera }. */
 const SHOTS = JOC.postales ?? POSTALS;
 
 export function createCamera(ctx) {
   const { THREE, RAPIER, camera, events } = ctx, V = THREE.Vector3;
   const pos = new V(), look = new V(), p = new V(), f = new V(), dir = new V(), want = new V(), from = new V(), t0 = new V(), t1 = new V(), up = new V(0, 1, 0), up0 = new V(), right = new V(), q = new THREE.Quaternion(), qRoll = new THREE.Quaternion(), ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 });
-  let yaw = 0, y = 0, dist = 7, fov = 62, roll = 0, trauma = 0, fresh = true, clock = 0, pull = 1, ahead = 0, back = false, spin = 0.7, accel = 0, lastSpeed = 0, shot = null, shotT = 0, postal = -1, hist = null, lift = 0, jump = false, busy = 0, tilt = 0;
+  let yaw = 0, y = 0, dist = 7, fov = 62, roll = 0, trauma = 0, fresh = true, clock = 0, pull = 1, ahead = 0, back = false, spin = 0.7, accel = 0, lastSpeed = 0, shot = null, shotT = 0, postal = -1, sigue = 0, hist = null, lift = 0, jump = false, busy = 0, tilt = 0;
 
   const blocked = (a, b) => {
     // distancia libre de a hacia b (fraccion 0..1); los objetos delgados (postes, troncos) no cuentan
@@ -43,6 +44,7 @@ export function createCamera(ctx) {
   };
   const floor = (v, gap) => {
     let g = track.heightAt(v.x, v.z); const w = ctx.ocean?.heightAt?.(v.x, v.z); if (w != null && v.z > track.coastZ(v.x) - 12) g = Math.max(g, w);
+    if (GEL && g < track.LLOC.LLAC_Y && g > track.LLOC.LLAC_Y - 4 && GEL(v.x, v.z) < 0) g = track.LLOC.LLAC_Y; // el hielo tapa el fondo del lago
     if (v.y < g + gap) v.y = g + gap;
   };
 
@@ -102,7 +104,7 @@ export function createCamera(ctx) {
     // nunca atraviesa terreno, muros ni edificios
     from.set(p.x, p.y + H * 0.85 + 0.25, p.z); const free = blocked(from, want); pull = free < pull ? free : pull + (free - pull) * damp(2.5, dt); if (fresh) pull = free;
     if (pull < 0.995) { want.sub(from).multiplyScalar(pull).add(from); want.y += (1 - pull) * 0.5; }
-    lift = Math.min(3.2, lift + outside(car, want)); floor(want, 0.55); pos.copy(want);
+    lift = Math.min(3.2, lift + outside(car, want)); floor(want, GEL && car.inWater ? 2.1 : 0.55); pos.copy(want); // al hundirse en el lago, la camara se queda arriba
     const F = (far ? 56 : 60) + 20 * Math.pow(n, 1.4) + nitro * 9; fov += (F - fov) * damp(nitro ? 5 : 3, dt); if (fresh) fov = F;
     const R = clamp(wY * sp * 0.0016, -0.05, 0.05); roll += (R - roll) * damp(4, dt);
     camera.position.copy(pos); camera.up.copy(up); camera.lookAt(look);
@@ -132,7 +134,9 @@ export function createCamera(ctx) {
 
   /** Planos de postal por el circuito (menu, sin coche que seguir). */
   function postals(dt) {
-    shotT -= dt; if (postal < 0 || shotT <= 0 || fresh) { postal = fresh && postal < 0 ? 0 : (postal + 1) % SHOTS.length; shotT = 9.5; clock = 0; jump = true; }
+    // las que esperan al tren (pas: numero de paso a nivel) no salen en la rueda: se cuelan cuando esta a punto de cruzar
+    const q = ctx.props?.passos, ve = (i) => { const u = q?.[SHOTS[i].pas]?.tIn; return u > 1.2 && u < 3; }, tren = q && clock > 3 && !(SHOTS[postal]?.pas >= 0) ? SHOTS.findIndex((P, i) => P.pas >= 0 && ve(i)) : -1;
+    shotT -= dt; if (postal < 0 || shotT <= 0 || fresh || tren >= 0) { if (tren >= 0) { sigue = postal; postal = tren; } else { postal = fresh && postal < 0 ? 0 : ((SHOTS[postal].pas >= 0 ? sigue : postal) + 1) % SHOTS.length; for (let i = 0; i < SHOTS.length && SHOTS[postal].pas >= 0; i++) postal = (postal + 1) % SHOTS.length; } shotT = 9.5; clock = 0; jump = true; }
     const P = SHOTS[postal]; clock += dt; const k = clock / 9.5, e = k - 0.5;
     const place = (out, [s, l, h], m) => { const o = track.sample(s + m[0], l + m[1]); out.set(o.x, Math.max(o.y - (Math.abs(l) > 16 ? 1.5 : 0), track.heightAt(o.x, o.z)) + h + m[2], o.z); };
     if (P.ojo) { pos.fromArray(P.ojo).addScaledVector(t0.fromArray(P.va), e); look.fromArray(P.mira).addScaledVector(t0, e * 0.35); }
@@ -184,7 +188,7 @@ export function createCamera(ctx) {
     if (fresh || jump) ctx.render?.cut?.(); // que el postproceso no mezcle el plano anterior con este
     fresh = jump = false; trauma = Math.max(0, trauma - dt * 1.35);
     const t = ctx.time.t, sp = car ? Math.abs(car.speed ?? 0) : 0; let rough = 0;
-    if (car?.wheels?.length && CYCLE.includes(api.mode) && car.contacts > 0) { const s = car.wheels[2].surface; rough = (s === 'asphalt' || s === 'paving' ? 0.012 : 0.075) * smoothstep(8, 55, sp) + (car.nitroOn ? 0.06 : 0); }
+    if (car?.wheels?.length && CYCLE.includes(api.mode) && car.contacts > 0) { const s = car.wheels[2].surface; rough = (ROUGH[s] ?? 0.075) * smoothstep(8, 55, sp) + (car.nitroOn ? 0.06 : 0); }
     const a = trauma * trauma + rough;
     if (a > 0.0005) {
       const n = (k, s) => Math.sin(t * k + s) * 0.6 + Math.sin(t * k * 1.73 + s * 2.1) * 0.4, inC = api.mode === 'hood' || api.mode === 'bumper' ? 0.5 : 1;

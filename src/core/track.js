@@ -5,10 +5,11 @@ import { clamp, lerp, smoothstep } from './noise.js';
 import { MAPA } from './mapa.js';
 import sitges from './mapas/sitges.js';
 import montserrat from './mapas/montserrat.js';
+import nuria from './mapas/nuria.js';
 
 export { MAPA };
 /** Definicion del mapa que se juega: { id, CP, BOUNDS, start, zones(sNear), create(E), ... }. */
-export const DEF = { sitges, montserrat }[MAPA];
+export const DEF = { sitges, montserrat, nuria }[MAPA];
 export const BOUNDS = DEF.BOUNDS;
 const CP = DEF.CP;
 
@@ -100,7 +101,7 @@ const inner = (s, r, f) => { if (!r) return 0; const l = wrapS(r[1] - r[0]), d =
 const _p = {};
 const LAND = { // lo que un mapa sin mar ni Punta no define
   LLOC: null, coastZ: () => 1e4, rockyShore: () => 0, PUNTA: null, GROYNES: [], puntaRock: () => -99, streetAt: () => ({ d: 1e9, l: 0, n: false }), streetY: () => 0,
-  terraceAt: () => NaN, apron: () => 0, detailAt: () => 0, terrace: (x, z, h) => h, naturalHeight: () => 1, sidewalk: () => [0, 0], surfaceAt: () => 'asphalt', heightAt: explanada, farHeight: null, still: null, uplift: () => 1, masks: null,
+  terraceAt: () => NaN, apron: () => 0, detailAt: () => 0, terrace: (x, z, h) => h, naturalHeight: () => 1, sidewalk: () => [0, 0], surfaceAt: () => 'asphalt', ferm: () => false, heightAt: explanada, farHeight: null, still: null, uplift: () => 1, masks: null,
 };
 const E = { MAPA, LENGTH, N, DS, S, ZONES, BOUNDS, wrapS, sample, project, inRange, inner, explanada, heightAt: (x, z) => heightAt(x, z), normalAt };
 export const {
@@ -125,6 +126,8 @@ export const {
   sidewalk,
   /** Tipo de superficie del SUELO en (x,z): clave de SURFACES. */
   surfaceAt,
+  /** true donde ir mas bajo que la carretera no es haberse caido (atajos, pistas, hielo). */
+  ferm,
   /** Solo para hornear. farHeight(x, z): relieve de fuera de BOUNDS antes de erosionar; still(x, z): donde la erosion no toca;
    *  uplift(x, z): cuanta sierra levanta la erosion (0..1); masks(x, z, g, out): [arena, hierba, roca, borde, sierra] en 0..1. Nulos = los de Sitges. */
   farHeight, still, uplift, masks,
@@ -152,6 +155,7 @@ export const SURFACES = {
   asphalt: { grip: 1.0, drag: 0.0 }, curb: { grip: 0.95, drag: 0.0 }, paving: { grip: 0.95, drag: 0.0 },
   sand: { grip: 0.62, drag: 0.35 }, wetSand: { grip: 0.75, drag: 0.15 }, water: { grip: 0.45, drag: 1.6 },
   grass: { grip: 0.7, drag: 0.12 }, dirt: { grip: 0.75, drag: 0.08 }, rock: { grip: 0.8, drag: 0.1 },
+  snow: { grip: 0.5, drag: 0.5 }, packed: { grip: 0.62, drag: 0.03, tope: 0.3 }, ice: { grip: 0.1, drag: 0.0, tope: 0.1 },
 };
 
 // ---------------------------------------------------------------- carrera

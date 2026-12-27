@@ -9,14 +9,15 @@ import { DEF } from '../../core/track.js';
 import { RELIEF } from './layout.js';
 import { buildRelief } from './relief.js';
 import { buildGround } from './ground.js';
-import { FILE, VERSION, encode } from './pack.js';
+import { CAIXA, FILE, VERSION, encode } from './pack.js';
 import { sowTurf } from './turf.js';
 import { sowRocks } from './rocks.js';
 
 const t0 = performance.now(), log = (m) => console.log(`${((performance.now() - t0) / 1000).toFixed(1)} s  ${m}`), out = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? fileURLToPath(new URL('../../../public/textures/terrain/' + FILE, import.meta.url));
+if (DEF.horneado.lejos) globalThis.NURIA_LLUNY = (await import('../../core/mapas/' + DEF.horneado.lejos)).default; // relieve de lejos: solo hace falta aqui
 const R = buildRelief((m) => log('erosion ' + m)), n = R.n, rows = DEF.filas, m = n / 2, Q = Math.round;
 // el juego ve las alturas cuantizadas: se cuantizan antes de usarlas
-const q = new Int32Array(n * rows), dv = new Int32Array(n * rows); for (let i = 0; i < n * rows; i++) { const x = i % n - n / 2, z = Math.floor(i / n) - n / 2; q[i] = Math.hypot(x, z) * R.dx > 4000 ? 7000 : Q((R.h[i] + 40) * 100); if (T.LLOC) { const d = Math.hypot(Math.max(0, Math.abs(x * R.dx) - 760), Math.max(0, z * R.dx - 180, -300 - z * R.dx)), e = d < 60 ? 4 : d < 600 ? 8 : d < 1200 ? 16 : 32; q[i] = Q(q[i] / e) * e; } } // sierra lejana: pasos de 8 a 32 cm, que a esa distancia no se ven y ocupan la mitad
+const q = new Int32Array(n * rows), dv = new Int32Array(n * rows); for (let i = 0; i < n * rows; i++) { const x = i % n - n / 2, z = Math.floor(i / n) - n / 2; q[i] = Math.hypot(x, z) * R.dx > 4000 ? 7000 : Q((R.h[i] + 40) * 100); if (T.LLOC) { const d = Math.hypot(Math.max(0, Math.abs(x * R.dx) - CAIXA.x), Math.max(0, z * R.dx - CAIXA.z1, CAIXA.z0 - z * R.dx)), e = d < 60 ? 4 : d < 600 ? 8 : d < 1200 ? 16 : 32; q[i] = Q(q[i] / e) * e; } } // sierra lejana: pasos de 8 a 32 cm, que a esa distancia no se ven y ocupan la mitad
 for (let i = 0; i < n * rows; i++) dv[i] = q[i] - (i >= n ? q[i - n] : 0);
 RELIEF.n = n; RELIEF.h = new Float32Array(n * n).fill(-30); for (let i = 0; i < n * rows; i++) RELIEF.h[i] = q[i] / 100 - 40;
 const half = (a) => { const o = new Int32Array(m * (rows / 2)); for (let j = 0; j < rows / 2; j++) for (let i = 0; i < m; i++) { const k = 2 * j * n + 2 * i; o[j * m + i] = Q(((a[k] + a[k + 1] + a[k + n] + a[k + n + 1]) / 4) * (T.LLOC ? 31 : 63)) * (T.LLOC ? 8 : 4); } return o; };

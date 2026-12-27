@@ -14,7 +14,21 @@ export const CLIPS = [
   { name: 'ataque', n: 32, dur: 1.05, dist: 0 },
   { name: 'golpe', n: 24, dur: 0.75, dist: 0, once: true },
   { name: 'vuelo', n: 28, dur: 0.8, dist: 0 },
+  // nieve: solo se hornean para los tipos que los usan (NIEVE). esqui y tabla llevan una S entera: la fase la pone la huella
+  { name: 'esqui', n: 32, dur: 2.8, dist: 0, nieve: 1 },
+  { name: 'cursa', n: 16, dur: 0.7, dist: 0, nieve: 1 },
+  { name: 'falca', n: 32, dur: 1.9, dist: 0, nieve: 1 },
+  { name: 'remar', n: 28, dur: 1.3, dist: 1.15, nieve: 1 },
+  { name: 'cua', n: 32, dur: 4.2, dist: 0, nieve: 1 },
+  { name: 'salt', n: 24, dur: 1.1, dist: 0, nieve: 1 },
+  { name: 'caiguda', n: 48, dur: 3.4, dist: 0, once: true, nieve: 1 },
+  { name: 'taula', n: 32, dur: 2.8, dist: 0, nieve: 1 },
+  { name: 'trineu', n: 32, dur: 1.4, dist: 0, nieve: 1 },
+  { name: 'assegut', n: 32, dur: 4.6, dist: 0, nieve: 1 },
 ];
+/** Quien usa los ciclos de nieve, y con que estilo: 0 esquis, 2 tabla, 3 trineo. De cada estilo solo se hornea lo que gasta: la textura no puede pasar de 4096 filas. */
+export const NIEVE = { esquiador: 0, monitor: 0, debutant: 0, taula: 2, trineu: 3 };
+const GASTA = { 0: ['esqui', 'cursa', 'falca', 'remar', 'cua', 'salt', 'caiguda'], 2: ['taula', 'remar', 'cua', 'salt', 'caiguda', 'assegut'], 3: ['trineu', 'caiguda'] };
 export const CLIP = Object.fromEntries(CLIPS.map((c, i) => [c.name, i]));
 
 const w = (p, k = 1, f = 0) => sin((p * k + f) * TAU);
@@ -35,6 +49,8 @@ const base = () => ({
   aL: [8, 10, 0, 22, 8], aR: [8, 10, 0, 22, 8],
   fL: { x: 0.02, z: 0.02, y: 0, pitch: 0, yaw: 10, h: 0 }, fR: { x: 0.02, z: -0.04, y: 0, pitch: 0, yaw: 16, h: 0 }, acc: 0,
 });
+/** alza: rodillas hacia arriba (sentados); sin el, hacia delante. */
+const pies = (x, z = 0, yaw = 0, roll = 0, alza = 0) => [{ x, z, y: 0, pitch: 0, yaw, roll, h: 0, alza }, { x, z, y: 0, pitch: 0, yaw, roll, h: 0, alza }];
 
 const POSE = {
   reposo(p, P) { // se tambalea como un borracho: peso de un pie a otro, cabeza floja
@@ -71,6 +87,49 @@ const POSE = {
     const u = ss(0, 0.16, p) * (1 - ss(0.35, 1, p)); P.root = [0.05 * u, -0.03 - 0.09 * u, -0.16 * u]; P.hips = [-10 * u, 14 * u, 9 * u]; P.spine = [8 - 24 * u, 18 * u, 10 * u]; P.chest = [9 - 22 * u, 20 * u, 10 * u]; P.neck = [6 + 18 * u, 0, -14 * u]; P.head = [22 * u, -20 * u, -16 * u]; P.jaw = 6 + 16 * u;
     P.aL = [14 + 68 * u, 12 + 34 * u, 0, 26 + 20 * u, 10 - 30 * u]; P.aR = [16 + 42 * u, 12 + 46 * u, 0, 30 + 8 * u, 10 - 30 * u]; P.fL.z = 0.07 + 0.1 * u; P.fR.z = -0.08 - 0.16 * u; P.fL.y = 0.06 * u;
   },
+  // ---- con esquis. El cuerpo entero ya va inclinado y cabeceado por la pista; aqui solo la postura. Baston: con el codo a 80-95 la punta cae atras
+  esqui(p, P) { // S completa: p = 0.25 a tope a la izquierda, 0.75 a la derecha; pierna de fuera larga, la de dentro encogida, hombros al valle
+    const t = sin(p * TAU), c = w(p, 1, 0.25), q = w(p, 2, 0.12), a = abs(t); [P.fL, P.fR] = pies(0.0); P.fL.y = 0.085 * max(0, t) - 0.03 * max(0, -t); P.fR.y = 0.085 * max(0, -t) - 0.03 * max(0, t); P.fL.z = 0.07 * t; P.fR.z = -0.07 * t;
+    P.root = [0.055 * t, -0.17 - 0.05 * a + 0.035 * q, -0.10]; P.hips = [20, -7 * t, 9 * t]; P.spine = [14, -4 * t, -9 * t]; P.chest = [10, -5 * t, -9 * t]; P.neck = [-6, 2 * t, -3 * t]; P.head = [-26, 9 * t, -5 * t]; P.jaw = 9 + 5 * q;
+    const pL = ss(0.36, 0.50, p) * (1 - ss(0.50, 0.62, p)), pR = 1 - ss(0, 0.12, p) + ss(0.86, 1, p); P.aL = [36 + 26 * pL + 5 * c, 20 - 6 * pL, -14, 78 - 26 * pL, 8]; P.aR = [36 + 26 * pR - 5 * c, 20 - 6 * pR, -14, 78 - 26 * pR, 8];
+  },
+  cursa(p, P) { // huevo: rodillas a 90, espalda plana, punos delante de la cara
+    const q = w(p), r = w(p, 2, 0.2); [P.fL, P.fR] = pies(0.02); P.root = [0, -0.34 + 0.012 * q, -0.17]; P.hips = [52, 0, 1.5 * r]; P.spine = [16, 0, 0]; P.chest = [10, 0, 0]; P.neck = [-22, 0, 0]; P.head = [-38 + 2 * q, 0, 2 * r]; P.jaw = 14;
+    P.aL = [92, -4, -22, 104, 0]; P.aR = [92, -4, -22, 104, 0];
+  },
+  falca(p, P) { // cuna de principiante: puntas juntas, culo atras, brazos de equilibrista
+    const s = w(p), c = w(p, 1, 0.25), q = w(p, 2, 0.1); [P.fL, P.fR] = pies(0.21, 0, -19, -9); P.root = [0.035 * s, -0.19 + 0.02 * q, -0.15]; P.hips = [27, 4 * c, 4 * s]; P.spine = [10, 3 * s, -5 * s]; P.chest = [6, 5 * c, -5 * s]; P.neck = [0, 0, 6 * c]; P.head = [-24 + 5 * q, 8 * c, 8 * s]; P.jaw = 16 + 6 * q;
+    P.aL = [48 + 14 * s, 40 + 12 * c, 0, 52 + 12 * q, 0]; P.aR = [48 - 14 * s, 40 - 12 * c, 0, 52 - 12 * q, 0];
+  },
+  remar(p, P) { // empujon doble de bastones en llano
+    const u = ss(0, 0.30, p) * (1 - ss(0.42, 0.95, p)); [P.fL, P.fR] = pies(-0.005); P.fL.z = 0.05 * w(p); P.fR.z = -0.05 * w(p); P.root = [0, -0.05 - 0.12 * u, -0.06 * u]; P.hips = [10 + 26 * u, 0, 0]; P.spine = [8 + 14 * u, 0, 0]; P.chest = [8 + 8 * u, 0, 0]; P.neck = [2, 0, 0]; P.head = [-18 - 20 * u, 0, 6 * w(p)]; P.jaw = 8;
+    P.aL = [66 - 16 * u, 12, 0, 62 - 30 * u, 5]; P.aR = [66 - 16 * u, 12, 0, 62 - 30 * u, 5];
+  },
+  cua(p, P) { // plantado en la cola: apoyado en los bastones, cabecea y se aburre
+    const s = w(p), c = w(p, 1, 0.25), q = w(p, 2, 0.1); [P.fL, P.fR] = pies(0.01); P.root = [0.03 * s, -0.035 - 0.008 * q, 0.03]; P.hips = [8, 4 * c, 3 * s]; P.spine = [13 + 2 * q, 3 * s, -4 * s]; P.chest = [13 + 2 * c, 5 * c, -3 * s]; P.neck = [9, 4 * s, 7 * c]; P.head = [-14 + 8 * q, 16 * w(p, 1, 0.4), 10 * s]; P.jaw = 6 + 5 * q;
+    P.aL = [22 + 3 * s, 16, -10, 80 + 4 * q, 6]; P.aR = [24 - 3 * s, 18, -10, 78 - 4 * q, 6];
+  },
+  salt(p, P) { // por los aires: agrupado y luego abierto, bastones al viento
+    const s = w(p, 3), u = ss(0.05, 0.3, p) * (1 - ss(0.72, 0.96, p)); [P.fL, P.fR] = pies(0.02 + 0.10 * u, 0, 8 * u); P.fL.y = 0.10 + 0.16 * u; P.fR.y = 0.10 + 0.16 * u; P.fL.pitch = P.fR.pitch = -10 * u; P.fL.z = 0.12 * u; P.fR.z = -0.12 * u; P.root = [0, 0.02, -0.06]; P.hips = [24, 0, 3 * s]; P.spine = [14, 0, 0]; P.chest = [4 - 10 * u, 0, 0]; P.neck = [-6, 0, 0]; P.head = [-24, 0, 6 * s]; P.jaw = 22;
+    P.aL = [50 + 34 * u + 14 * s, 26 + 58 * u, 0, 52 - 26 * u, -10]; P.aR = [50 + 34 * u - 14 * s, 26 + 58 * u, 0, 52 - 26 * u, -10];
+  },
+  caiguda(p, P) { // culada: los pies se van delante, resbala sentado de lado y se vuelve a levantar
+    const u = ss(0, 0.13, p) * (1 - ss(0.74, 1, p)), k = ss(0.10, 0.2, p) * (1 - ss(0.62, 0.8, p)), s = w(p, 5) * k; [P.fL, P.fR] = pies(0.02 + 0.10 * u, 0, 14 * u); P.fL.z = 0.62 * u; P.fR.z = 0.50 * u; P.fL.y = 0.26 * k + 0.05 * s; P.fR.y = 0.10 * k - 0.05 * s; P.fL.pitch = -42 * u; P.fR.pitch = -24 * u; P.fL.roll = -12 * u;
+    P.root = [-0.05 * u, -0.05 - 0.78 * u, -0.16 * u]; P.hips = [-38 * u, 10 * u, 16 * u]; P.spine = [8 + 4 * s, 0, 5 * u]; P.chest = [8 + 14 * u, 0, 6 * u]; P.neck = [4, 0, 0]; P.head = [-8 + 10 * s, 14 * s, 0]; P.jaw = 8 + 14 * u;
+    P.aL = [20 + 60 * u + 26 * s, 14 + 40 * u, 0, 74 - 34 * u, 0]; P.aR = [20 - 46 * u - 10 * s, 14 + 34 * u, 0, 74 - 58 * u, -20 * u];
+  },
+  taula(p, P) { // tabla: el cuerpo mira a un lado y la marcha va hacia su izquierda. 0.25 canto de talones, 0.75 canto de puntas
+    const t = sin(p * TAU), c = w(p, 1, 0.25), q = w(p, 2, 0.12), h = max(0, t), g = max(0, -t); [P.fL, P.fR] = pies(0.135); P.fL.yaw = P.fR.yaw = 0; P.fL.pitch = P.fR.pitch = -9 * h + 7 * g; P.root = [0.02, -0.20 - 0.05 * abs(t) + 0.02 * q, -0.12 * h + 0.07 * g]; P.hips = [18 + 16 * h - 14 * g, 16, 0]; P.spine = [14 + 4 * h - 8 * g, 14, 3 * c]; P.chest = [10, 12, 0]; P.neck = [-4, 18, 0]; P.head = [-14, 38, 5 * q]; P.jaw = 10 + 5 * q;
+    P.aL = [18 + 10 * c, 58 + 8 * t, 0, 26, 0]; P.aR = [6 - 14 * c, 52 - 8 * t, 0, 46, 0];
+  },
+  assegut(p, P) { // snowboarders sentados en medio de la pista, como siempre: culo en la nieve, tabla clavada y a mirar el telefono
+    const s = w(p), c = w(p, 1, 0.25), q = w(p, 2, 0.1), v = ss(0.45, 0.55, p) * (1 - ss(0.8, 0.92, p)); [P.fL, P.fR] = pies(0.015, 0.50, 0, 0, 1.4); P.fL.y = P.fR.y = 0.035; P.fL.pitch = P.fR.pitch = -26; P.root = [0.01 * s, -0.80, -0.10]; P.hips = [-16, 0, 2 * s]; P.spine = [16 + 2 * q, 4 * c, -3 * s]; P.chest = [20 + 2 * c, 6 * v, 0]; P.neck = [8, 14 * v, 0]; P.head = [6 - 16 * v + 3 * q, 34 * v, 6 * s]; P.jaw = 5 + 10 * v;
+    P.aL = [58 + 3 * s, 6, -16, 62 + 4 * q, 10]; P.aR = [78 + 8 * v, 0, -10, 66 - 20 * v, -14 + 10 * v];
+  },
+  trineu(p, P) { // sentado en el trineo de plastico, piernas delante y brazos arriba
+    const s = w(p), c = w(p, 1, 0.25), q = w(p, 2, 0.1); [P.fL, P.fR] = pies(0.02, 0.50, 12, 0, 1); P.fL.y = P.fR.y = 0.16; P.fL.pitch = P.fR.pitch = -38; P.root = [0.02 * s, -0.755 + 0.012 * q, -0.10]; P.hips = [-14 + 2 * q, 3 * c, 5 * s]; P.spine = [6 + 3 * c, 3 * s, 5 * s]; P.chest = [8 + 3 * q, 4 * c, 5 * s]; P.neck = [2, 0, -6 * s]; P.head = [-12 + 6 * q, 6 * c, 8 * s]; P.jaw = 22 + 6 * q;
+    P.aL = [140 + 16 * s, 26 + 8 * c, 0, 28 + 12 * q, -20]; P.aR = [140 - 16 * s, 26 - 8 * c, 0, 28 - 12 * q, -20];
+  },
   vuelo(p, P) { // aspas de molino
     const s = w(p), c = w(p, 1, 0.25); P.hips = [-10, 0, 0]; P.spine = [-8 + 6 * s, 10 * c, 0]; P.chest = [-10, 12 * s, 0]; P.neck = [-4, 0, 10 * c]; P.head = [-10 + 14 * s, 0, 14 * c]; P.jaw = 20;
     P.aL = [90 + 70 * s, 50 + 24 * c, 0, 28 + 20 * c, -10]; P.aR = [90 - 70 * s, 50 - 24 * c, 0, 28 - 20 * c, -10]; P.fL = { x: 0.16, z: 0.24 * s, y: 0.22 + 0.10 * c, pitch: 30, yaw: 10, h: 0 }; P.fR = { x: 0.16, z: -0.24 * s, y: 0.22 - 0.10 * c, pitch: 30, yaw: 10, h: 0 };
@@ -93,11 +152,11 @@ export class Rig {
       this.leg[s] = { a: T.distanceTo(K), b: K.distanceTo(F), qt: aim(K.clone().sub(T), Z, new THREE.Quaternion()).invert(), qs: aim(F.clone().sub(K), Z, new THREE.Quaternion()).invert(), foot: F };
     }
     // el flotador obliga a llevar los brazos abiertos; la bandeja, algo separados
-    this.armOut = { flotador: 44, heladero: 16, socorrista: 9, turista: 9, pamela: 7, excursionista: 11, boletaire: 13, escalador: 14 }[type.name] ?? 3;
+    this.armOut = { flotador: 44, heladero: 16, socorrista: 9, turista: 9, pamela: 7, excursionista: 11, boletaire: 13, escalador: 14, esquiador: 6, monitor: 6, debutant: 6, taula: 6, trineu: 8 }[type.name] ?? 3;
   }
   /** Calcula matrices globales para el ciclo `c` en la fase p (0..1). */
   pose(c, p) {
-    const P = base(); POSE[CLIPS[c].name](p, P); const { t, gq, gp } = this, J = t.J, S = t.scale;
+    const P = base(); POSE[CLIPS[c].name](p, P); if (NIEVE[this.t.name] === 2 && CLIPS[c].name !== 'taula') { P.fL.x += 0.12; P.fR.x += 0.12; } const { t, gq, gp } = this, J = t.J, S = t.scale;
     const loc = (b, par, q) => { gq[b].copy(gq[par]).multiply(q); gp[b].copy(J[b]).sub(J[par]).applyQuaternion(gq[par]).add(gp[par]); };
     const eu = (r) => _q.setFromEuler(_e.set(r[0] * D, r[1] * D, -r[2] * D, 'YXZ'));
     gp[0].copy(J[0]).add(_v.set(P.root[0], P.root[1], P.root[2]).multiplyScalar(S)); gq[0].copy(eu(P.hips));
@@ -111,11 +170,11 @@ export class Rig {
       // pierna por IK de dos huesos
       const T = B['thigh' + s], K = B['shin' + s], F = B['foot' + s], L = this.leg[s], f = P['f' + s]; gp[T].copy(J[T]).sub(J[0]).applyQuaternion(gq[0]).add(gp[0]);
       const tgt = new THREE.Vector3(L.foot.x + f.x * k * S, L.foot.y + (f.y + f.h) * S, L.foot.z + f.z * S), dv = tgt.clone().sub(gp[T]); let l = dv.length(); const mx = (L.a + L.b) * 0.995; if (l > mx) { dv.multiplyScalar(mx / l); l = mx; }
-      const pole = new THREE.Vector3(sin(f.yaw * D * 0.6) * k, 0, 1), dir = dv.clone().normalize(), perp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), ca = (L.a * L.a + l * l - L.b * L.b) / (2 * L.a * l), sa = Math.sqrt(max(0, 1 - ca * ca));
+      const pole = new THREE.Vector3(sin(f.yaw * D * 0.6) * k, f.alza ?? 0, 1), dir = dv.clone().normalize(), perp = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), ca = (L.a * L.a + l * l - L.b * L.b) / (2 * L.a * l), sa = Math.sqrt(max(0, 1 - ca * ca));
       const kd = dir.clone().multiplyScalar(ca).addScaledVector(perp, sa); gp[K].copy(gp[T]).addScaledVector(kd, L.a); aim(kd, pole, gq[T]).multiply(L.qt); gp[F].copy(gp[T]).add(dv); aim(_v.copy(gp[F]).sub(gp[K]).clone(), pole, gq[K]).multiply(L.qs);
-      gq[F].setFromEuler(_e.set(f.pitch * D, f.yaw * D * k, 0, 'YXZ'));
+      gq[F].setFromEuler(_e.set(f.pitch * D, f.yaw * D * k, (f.roll ?? 0) * D * k, 'YXZ'));
     }
-    for (const b of [B.accA, B.accB]) loc(b, t.parent[b], eu([P.acc * 0.35, 0, P.acc * 0.5]));
+    for (const b of [B.accA, B.accB]) { const k = t.parent[b] === B.footL || t.parent[b] === B.footR ? 0 : P.acc; loc(b, t.parent[b], eu([k * 0.35, 0, k * 0.5])); } // un esqui no baila en la bota
     return this;
   }
 }
@@ -127,11 +186,11 @@ export function writeBone(A, o, q, g, j, s) {
 }
 
 export function bakeClips(types) {
-  let row = 0; for (const c of CLIPS) { c.row = row; row += c.n + 1; }
-  const per = row, W = NB * 3, H = per * types.length, F = new Float32Array(W * H * 4);
+  let H = 0; const W = NB * 3; for (const t of types) t.rows = CLIPS.map((c) => { if (c.nieve && !GASTA[NIEVE[t.name]]?.includes(c.name)) return -1; const r = H; H += c.n + 1; return r; });
+  const F = new Float32Array(W * H * 4);
   types.forEach((t, ti) => {
-    const rig = (t.rig = new Rig(t)); t.rowBase = ti * per;
-    CLIPS.forEach((c, ci) => { for (let f = 0; f <= c.n; f++) { rig.pose(ci, c.once ? min(0.9999, f / c.n) : (f / c.n) % 1); const o = (t.rowBase + c.row + f) * W * 4; for (let b = 0; b < NB; b++) writeBone(F, o + b * 12, rig.gq[b], rig.gp[b], t.J[b], 1); } });
+    const rig = (t.rig = new Rig(t));
+    CLIPS.forEach((c, ci) => { if (t.rows[ci] < 0) return; for (let f = 0; f <= c.n; f++) { rig.pose(ci, c.once ? min(0.9999, f / c.n) : (f / c.n) % 1); const o = (t.rows[ci] + f) * W * 4; for (let b = 0; b < NB; b++) writeBone(F, o + b * 12, rig.gq[b], rig.gp[b], t.J[b], 1); } });
   });
   const A = new Uint16Array(F.length); for (let i = 0; i < F.length; i++) A[i] = THREE.DataUtils.toHalfFloat(F[i]);
   const tex = new THREE.DataTexture(A, W, H, THREE.RGBAFormat, THREE.HalfFloatType); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true; return tex;

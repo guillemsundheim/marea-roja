@@ -23,7 +23,7 @@ export function createPowerups(ctx, game) {
     for (let i = bag.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
     const free = (x, z) => !ctx.props?.obstacles?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + 1.8) ** 2) && !items.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 400);
     const N = RULES.pickupCount, sm = {}, ramp = (x, z) => ctx.props?.ramps?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 49);
-    for (const [x, z] of JOC.bidones) if (items.length < N && free(x, z)) { const y = ctx.terrain?.surfaceHeight?.(x, z) ?? T.heightAt(x, z), n = T.normalAt(x, z); items.push({ x, y, z, nx: n.x, nz: n.z, type: bag[bagIdx++ % bag.length], taken: 0, seed: r() * 6.28, pop: 1 }); } // premio de los atajos
+    for (const [x, z] of JOC.bidones) if (items.length < N && free(x, z)) { const y = Math.max(ctx.terrain?.surfaceHeight?.(x, z) ?? T.heightAt(x, z), T.LLOC?.llac?.(x, z) < 0 ? T.LLOC.LLAC_Y : -99), n = T.normalAt(x, z); items.push({ x, y, z, nx: n.x, nz: n.z, type: bag[bagIdx++ % bag.length], taken: 0, seed: r() * 6.28, pop: 1 }); } // premio de los atajos; en el lago, sobre el hielo
     const M = N - items.length; for (let i = 0; i < M; i++) for (let tries = 0; tries < 24; tries++) {
       const s = T.START_S + 60 + ((i + (r() - 0.5) * 0.7) * (T.LENGTH - 90)) / M, zone = T.zoneAt(s), c = T.sample(s, 0, sm), hw = c.hw, roll = r();
       let lat;
@@ -31,6 +31,7 @@ export function createPowerups(ctx, game) {
       else lat = (r() * 2 - 1) * (hw - 1.6); // fuera de la playa hay quitamiedos y pinos: siempre en la calzada
       const p = T.sample(s, lat, {}), onRoad = Math.abs(lat) < hw + 1.8, y = onRoad ? p.y : T.heightAt(p.x, p.z), n = onRoad ? roadNormal(p) : T.normalAt(p.x, p.z);
       if (!onRoad && (y < 0.35 || n.y < 0.86)) continue;
+      if (ctx.props?.passos?.some((q) => Math.abs(T.wrapS(s - q.s + T.LENGTH / 2) - T.LENGTH / 2) < q.half + 12)) continue; // nada que recoger en la via del tren
       if ((!free(p.x, p.z) || ramp(p.x, p.z)) && tries < 22) continue;
       items.push({ x: p.x, y, z: p.z, nx: n.x, nz: n.z, type: bag[bagIdx++ % bag.length], taken: 0, seed: r() * 6.28, pop: 1 }); break;
     }

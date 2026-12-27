@@ -17,9 +17,22 @@ export const LOOK_MAPA = {
     haces: { base: 70, h: 60, k: 1.9 },
     exposicion: 0.50, blancos: [0.965, 1.0, 1.07],
   },
+  // Mediodia de febrero: sol blanco, sombra muy azul y toda la luz que devuelve la nieve
+  nuria: {
+    sunAirmass: 1.8, rayleigh: [4.7e-6, 11.0e-6, 26.9e-6], mie: 3.6e-6, // a 2000 m hay un quinto menos de aire: azul mas hondo y sin halo
+    base: 100, haze: 0.00020, hazeH: 260, hazeBase: 0.00004, hazeTint: [0.88, 0.98, 1.12],
+    cumulos: 9, cirros: 0.50, nubeSol: [1, 0.99, 0.97], // sin cumulos: unas pocas hebras altas
+    cieloSol: [1.06, 1.0, 0.94], cieloContra: [1.0, 0.98, 1.02], cieloCenit: [0.78, 0.95, 1.10], cieloBanda: [1.0, 0.97, 1.03],
+    ambiente: { gris: 0.62, tono: [1, 1, 1], k: 2.1 },
+    suelo: [0.70, 0.735, 0.79], rebote: [0.70, 0.735, 0.79],
+    haces: { base: 100, h: 40, k: 1.2 },
+    fum: [[152, 403, -528], [272, 638, -1072], [1024, 430, -496], [880, 489, 560], [-624, 418, 96], [-912, 470, 688]], // crestas que humean nieve con el viento de arriba
+    exposicion: 0.52, blancos: [0.985, 1, 1.03], altes: [1.004, 1, 0.988], expo: { clave: 0.70, gamma: 0.5, min: 0.6, max: 2.2 },
+  },
 }[MAPA];
 /** Albedo del polvo de cada superficie donde no es el de la playa (fx/ground.js): conglomerado, gris rosado y ocre, sin arena. */
 export const POLVO_MAPA = {
   sitges: {},
   montserrat: { asphalt: [0.45, 0.42, 0.39], paving: [0.55, 0.50, 0.45], sand: [0.53, 0.46, 0.39], wetSand: [0.36, 0.31, 0.26], grass: [0.33, 0.30, 0.20], dirt: [0.49, 0.41, 0.33], rock: [0.56, 0.49, 0.43] },
+  nuria: { asphalt: [0.42, 0.43, 0.45], paving: [0.62, 0.64, 0.68], sand: [0.80, 0.83, 0.88], grass: [0.78, 0.82, 0.88], dirt: [0.62, 0.62, 0.64], rock: [0.52, 0.52, 0.53], snow: [0.82, 0.86, 0.92], packed: [0.78, 0.82, 0.88], ice: [0.74, 0.82, 0.90] },
 }[MAPA];

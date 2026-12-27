@@ -11,6 +11,7 @@ export function createShared(ctx) {
   const u = {
     uTime: { value: 0 },
     uWind: { value: new THREE.Vector3(1.1, 0, -0.7) },
+    uDeriva: { value: new THREE.Vector3() }, // lo que el viento ha llevado el aire hasta ahora (m)
     uSunDir: { value: ctx.sunDir },
     uSunColor: ru.sunColor ?? { value: new THREE.Vector3(11, 8, 5) }, // irradiancia del sol
     uSkyColor: { value: new THREE.Vector3(0.9, 1.0, 1.25) },          // radiancia media del cielo

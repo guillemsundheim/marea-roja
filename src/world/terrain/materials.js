@@ -5,6 +5,11 @@ import { RELIEF } from './layout.js';
 import { TILE } from './textures.js';
 import { DEF } from '../../core/track.js';
 import { MOVIL } from '../../core/device.js';
+import { NEU, neuGLSL } from '../../render/neu.js';
+import * as neu from '../../render/neu_terreny.js'; // suelo, calzada y hielo del mapa nevado: cadenas vacias en los demas
+
+/** Metros hasta la boca mas cercana, a lo largo del tunel (uTun: su caja en planta). */
+const boca = (p) => NEU ? `(uTun.w - uTun.z > uTun.y - uTun.x ? min(${p}.z - uTun.z, uTun.w - ${p}.z) : min(${p}.x - uTun.x, uTun.y - ${p}.x))` : `min(${p}.x - uTun.x, uTun.y - ${p}.x)`;
 
 const COMMON = /* glsl */`
 uniform sampler2DArray tLayA; uniform sampler2DArray tLayB; uniform sampler2D tWear;
@@ -56,13 +61,13 @@ vec3 lampLight(vec3 p, vec3 N, vec3 V, float rough, out vec3 spec){
     float at = smoothstep(0.02, 0.70, l.y) / (d2 + 1.5), nl = sat(dot(N, l) * 0.86 + 0.14);
     E += at * nl + 0.0022 / (1.0 + d2 * 0.02); vec3 h = normalize(l + V); float nh = sat(dot(N, h)), q = nh*nh*(a2 - 1.0) + 1.0; spec += at * nl * a2 / (q*q) * 0.012;
   }
-#ifdef CONGLO
-  { float b = smoothstep(0.0, 7.0, min(p.x - uTun.x, uTun.y - p.x)); E *= b; spec *= b; } // en las bocas de roca se veia el canto de la caja
+#if defined(CONGLO)${NEU ? ' || 1' : ''}
+  { float b = smoothstep(0.0, 7.0, ${boca('p')}); E *= b; spec *= b; } // en las bocas de roca se veia el canto de la caja
 #endif
   spec *= uLampColor; return E * uLampColor;
 }
 vec3 C_; float R_, AO_, M_, SUN_; vec3 N_, E_;
-#ifdef CONGLO
+${neu.COMU}#ifdef CONGLO
 // Conglomerado de Montserrat: gris claro algo rosado, bancos separados por grietas horizontales, chorretones oscuros de agua,
 // caras frescas anaranjadas y cantos rodados de cerca. hueco: 0..1, surcos entre dedos (los trae la malla de las agujas).
 void congloW_(inout Lay r, vec3 wp, vec3 N, float D, float n2, float n3, float hueco, float w){
@@ -116,10 +121,10 @@ function build(shared, name, { pars = '', vpars = '', vert = '', surface, side, 
   const m = new THREE.MeshStandardMaterial({ side: side ?? THREE.FrontSide, ...extra }); m.name = 'terrain.' + name;
   m.defines = { ...m.defines, LAMPS: shared.uLamp.value.length }; if (DEF.roca === 'conglomerado') { m.defines.CONGLO = 1; m.defines.BANDA = MOVIL ? '0.07' : '0.15'; }
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared);
+    Object.assign(s.uniforms, shared); delete s.uniforms.sol;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS + vpars).replace('#include <begin_vertex>', VERT + vert);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', () => '#include <common>\n' + COMMON + pars + '\nvoid surface_(){\n' + surface + '\n}\n')
+      .replace('#include <common>', () => '#include <common>\n' + (NEU ? neuGLSL(shared.sol) : '') + COMMON + pars + '\nvoid surface_(){\n' + surface + '\n}\n')
       .replace('#include <map_fragment>', 'M_ = 0.0; E_ = vec3(0.0); AO_ = 1.0; surface_(); diffuseColor.rgb = max(C_, vec3(0.004));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(R_, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = M_;')
@@ -131,13 +136,13 @@ function build(shared, name, { pars = '', vpars = '', vert = '', surface, side, 
         reflectedLight.indirectSpecular *= computeMultiBounceOcclusion(computeSpecularOcclusion(dotNV_, ambientOcclusion, material.roughness), material.specularColorBlended);
         vec3 ls_; vec3 le_ = lampLight(vWP, N_, normalize(cameraPosition - vWP), material.roughness, ls_);
         reflectedLight.indirectDiffuse += le_ * material.diffuseContribution * RECIPROCAL_PI * mix(1.0, AO_, 0.7); reflectedLight.indirectSpecular += ls_;
-        totalEmissiveRadiance += E_;
+        totalEmissiveRadiance += E_;${neu.LLUM}
         #ifdef RELIEF
           reflectedLight.directDiffuse *= SUN_; reflectedLight.directSpecular *= SUN_; // sombra de otras laderas, mas alla de las cascadas
         #endif
         #ifdef INDOOR
           // el sol solo entra unos metros por las bocas
-          { float in_ = smoothstep(26.0, 32.0, min(vWP.x - uTun.x, uTun.y - vWP.x)) * step(uTun.z, vWP.z) * step(vWP.z, uTun.w); reflectedLight.directDiffuse *= 1.0 - in_; reflectedLight.directSpecular *= 1.0 - in_; }
+          { float in_ = smoothstep(26.0, 32.0, ${boca('vWP')})${NEU ? ' * step(uTun.x, vWP.x) * step(vWP.x, uTun.y)' : ''} * step(uTun.z, vWP.z) * step(vWP.z, uTun.w); reflectedLight.directDiffuse *= 1.0 - in_; reflectedLight.directSpecular *= 1.0 - in_; }
         #endif`);
   };
   m.customProgramCacheKey = () => 'terrain-' + name;
@@ -338,7 +343,7 @@ const ROAD = /* glsl */`
   vec3 R3 = normalize(cross(dFdx(wp) * gy.y - dFdy(wp) * gx.y, N)), T3; // base (lateral, avance) a partir de las derivadas
   { float dt = gx.x * gy.y - gx.y * gy.x; vec3 dl = (dFdx(wp) * gy.y - dFdy(wp) * gx.y) / dt, dv = (dFdy(wp) * gx.x - dFdx(wp) * gy.x) / dt; R3 = normalize(dl); T3 = normalize(dv); }
   vec3 g = R3 * sl.x + T3 * sl.y;
-  // ---------- arena arrastrada por el viento
+${neu.CALCADA}  // ---------- arena arrastrada por el viento
   float sd = vR.w; if (sd > 0.01) {
     float e = hw - al, lean = lat > 0.0 ? 1.0 : 0.65, st = vn(vec2(s * 0.35 + lat * 0.5, lat * 2.6)) * 0.5 + n1 * 0.2 + vn(vec2(s * 0.07, lat * 0.35)) * 0.6;
     float dr = smoothstep(0.62, 1.12, st * 0.62 + lean * 0.80 * exp(-max(e, 0.0) / 0.55) + 0.24 * exp(-max(e, 0.0) / 1.8) + (n3 - 0.5) * 0.55) * sd; dr *= 1.0 - 0.55 * wt * smoothstep(0.7, 1.5, e);
@@ -383,26 +388,28 @@ const BUILT = /* glsl */`
         float m1 = vn(w * 1.7), m2 = vn(w * 0.31 + 7.0), m3 = vn(w * 0.061 + 31.0), m4 = vn(w * 0.013 + 11.0), k = vn(w * 0.17 + 3.0) * 6.0 + m3 * 3.0, tr = smoothstep(0.40, 0.60, m3 * 0.65 + m2 * 0.35 + 0.12);
         sa = layXZ(0.0, w + 0.5 * vec2(m2, m3 * 6.0), wx, wy, k); sa.g *= 1.0 + 0.6 * m2; if (tr > 0.01) { Lay s2 = layXZ(1.0, w, wx, wy, k + 11.0); put(sa, s2, tr); }
         float ml = dot(textureGrad(tLayA, vec3(w * 0.021, 3.0), wx * 0.021, wy * 0.021).rgb, vec3(0.333)) / 0.21; sa.c *= mix(1.0, clamp(ml, 0.6, 1.5), 0.14) * (0.86 + 0.28 * m3) * mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.94), m4); } float q = smoothstep(0.0, 0.5, dr * 1.3 - h * 0.45 * (1.0 - dr)); c = mix(c, sa.c, q); g = mix(g, sa.g * dr, q); r = mix(r, 0.95, q); ao = mix(ao, sa.ao, q); } }
-  // pie batido por el mar
+${neu.OBRA}  // pie batido por el mar
   float wet = smoothstep(1.4, 0.3, wp.y + (n1 - 0.5) * 0.7); c = mix(c, c * vec3(0.36, 0.40, 0.30), wet); r = mix(r, 0.3, wet * 0.8);
   g -= N * dot(g, N); N_ = normalize(N + g); C_ = c; R_ = r; AO_ = ao;
 `;
 
-export function createMaterials(tex, { lamps, tunnelBox, crosswalks, decals, startS, length, decalTexture }) {
+
+export function createMaterials(tex, { lamps, tunnelBox, crosswalks, decals, startS, length, decalTexture, sol }) {
   const V4 = (a) => new THREE.Vector4(...a);
-  const shared = {
+  const shared = { ...(NEU && { sol, tNeu: { value: neu.mapaNeu() } }),
     ...tex.uniforms, uLamp: { value: lamps.map((l) => V4([...l, 0])) }, uTun: { value: V4(tunnelBox) }, uLampColor: { value: new THREE.Color(1.0, 0.50, 0.17).multiplyScalar(80) },
     uCross: { value: crosswalks.map((s) => V4([s, 0, 0, 0])) }, uStart: { value: startS }, uLen: { value: length }, tDecal: { value: decalTexture }, uDecal: { value: decals.map(V4) },
   };
   const ground = build(shared, 'ground', {
-    pars: 'varying vec4 vM; varying float vC;\n' + SIERRA, vpars: 'attribute vec4 aMask; attribute float aCoast; varying vec4 vM; varying float vC;\n', vert: 'vM = aMask; vC = aCoast;', surface: GROUND,
+    pars: 'varying vec4 vM; varying float vC;\n' + (NEU ? neu.SERRA : SIERRA), vpars: 'attribute vec4 aMask; attribute float aCoast; varying vec4 vM; varying float vC;\n', vert: 'vM = aMask; vC = aCoast;', surface: NEU ? neu.SOL : GROUND,
     extra: { polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 2 },
   });
   { const { n, rows } = tex.relief, dx = (2 * RELIEF.half) / n; Object.assign(ground.defines, { RELIEF: 1, REL: `vec4(${RELIEF.half}.0, ${1 / (n * dx)}, ${1 / (rows * dx)}, 0.0)`, RELO: `vec2(${0.5 / n}, ${0.5 / rows})` }); }
-  const rocks = build(shared, 'rocks', { pars: '#define ROCKS\nvarying float vHueco;\n', vpars: 'attribute float aHueco; varying float vHueco;\n', vert: 'vHueco = aHueco;\n', surface: GROUND });
+  const rocks = build(shared, 'rocks', { pars: '#define ROCKS\nvarying float vHueco;\n', vpars: 'attribute float aHueco; varying float vHueco;\n', vert: 'vHueco = aHueco;\n', surface: NEU ? neu.SOL : GROUND });
   const road = build(shared, 'road', { pars: ROAD_PARS, vpars: 'attribute vec4 aR; attribute vec4 aQ; varying vec4 vR; varying vec4 vQ;\n', vert: 'vR = aR; vQ = aQ;', surface: ROAD });
   Object.assign(road.defines, { CROSS: crosswalks.length, DECALS: decals.length });
   const bp = { pars: BUILT_PARS + 'float band_(float x, float w){ float a = fwidth(x); return smoothstep(w + a, w - a, abs(x)); }\n', vpars: 'attribute vec2 aUv; attribute vec4 aL; attribute vec3 aTint; varying vec2 vUV2; varying vec4 vL; varying vec3 vTint;\n', vert: 'vUV2 = aUv; vL = aL; vTint = aTint;', surface: BUILT };
   const built = build(shared, 'built', bp); road.defines.INDOOR = built.defines.INDOOR = 1;
-  return { ground, rocks, road, built, shared };
+  const gel = NEU && build({ ...shared, uGelT: { value: 0 } }, 'gel', { pars: neu.GEL_PARS, vpars: 'attribute vec2 aGel; varying vec2 vG;\n', vert: neu.GEL_VERT, surface: neu.GEL });
+  return { ground, rocks, road, built, shared, gel };
 }

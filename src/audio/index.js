@@ -28,7 +28,7 @@ export function createAudio(ctx, opts = {}) {
   }
   /** Tira la salida de sonido y abre otra. Los sonidos ya cocinados y la musica compuesta se conservan. */
   function reopen() {
-    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.viento = S.pinar = S.cable = S.eco = S.mx = null;
+    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.viento = S.pinar = S.cable = S.tren = S.timbre = S.eco = S.mx = null;
     old?.close().catch(() => {}); S.bad = false; S.starting = open(true);
   }
   if (!opts.ac) {
@@ -53,13 +53,15 @@ export function createAudio(ctx, opts = {}) {
     if (e.scrape) { for (const c of [e.car, e.otherCar]) { const s = carOf(c); if (s) s.scrape = Math.max(s.scrape, clamp((e.relSpeed ?? 8) / 26, .15, 1)); } return; }
     if (e.kind === 'zombie') return; const k = clamp(J / 16), g = clamp(.32 + J / 8, .32, 1.45) * own, o = { pos, gain: g, rate: 1.08 - .16 * k, cool: .07 };
     if (e.kind === 'ground' || e.kind === 'road' || e.kind === 'ramp') { play('suspension', { ...o, gain: g * .8 }); if (J > 5) play('chapa_leve', { ...o, gain: g * .6 }); return; }
+    if (e.kind === 'tren') { play(J > 4 ? 'chapa_brutal' : 'chapa_media', o); play('farola', { ...o, gain: g * .6, rate: .7 }); if (mine) { heat(k * .4); S.mx.duck(.3 + .3 * k, .2); } return; } // hierro contra chapa
+    if (neu && e.kind === 'wall' && J > .8 && deNieve(pos)) { play('neu_cop', { ...o, gain: g * 1.1 }); if (J > 3.5) play(J < 9 ? 'chapa_leve' : 'chapa_media', { ...o, gain: g * .7 }); if (mine) heat(k * .2); return; }
     play(J < 2.5 ? 'chapa_leve' : J < 9 ? 'chapa_media' : 'chapa_brutal', e.kind === 'prop' ? { ...o, gain: g * .55 } : o);
     if ((e.kind === 'wall' || e.kind === 'static' || e.kind === 'building') && J > 1.8) play('hormigon', { ...o, gain: g * .8 }); if (e.kind === 'rail') play('farola', { ...o, gain: g * .5, rate: 1.5 });
     if (mine) { heat(k * .25); if (k > .45) S.mx.duck(.3 + .3 * k, .18); }
   });
   ev.on('car:glass', (e) => play('cristal', { pos: e.position ?? e.car?.position, gain: .9, cool: .12 }));
   ev.on('car:part', (e) => play('pieza', { pos: e.position ?? e.car?.position, gain: .9, cool: .15 }));
-  ev.on('car:land', (e) => { if (e.car) play('suspension', { pos: e.car.position, gain: clamp(.25 + (e.speed ?? 3) / 9, .25, 1.1) }); });
+  ev.on('car:land', (e) => { if (!e.car) return; const k = clamp(.25 + (e.speed ?? 3) / 9, .25, 1.1), blando = neu && e.car.wheels?.some((w) => w.surface === 'snow'); play('suspension', { pos: e.car.position, gain: k * (blando ? .5 : 1) }); if (blando) play('neu_cop', { pos: e.car.position, gain: Math.min(1.3, .25 + k), cool: .2 }); });
   ev.on('car:splash', (e) => { const p = e.position ?? e.car?.position; if (p) play('splash', { pos: p, gain: clamp((e.speed ?? 8) / 22, .15, 1), cool: .28, rate: rnd(.85, 1.15) }); });
   ev.on('car:gear', (e) => { carOf(e.car)?.shift(); if (me(e.car)) play('cambio', { gain: .55, cool: .1 }); });
   ev.on('car:wrecked', (e) => { if (me(e.car)) { ui('malo', .8, { delay: .5 }); heat(.5); } });
@@ -71,13 +73,13 @@ export function createAudio(ctx, opts = {}) {
     if (mine) heat(t - lastKill < 2 ? .1 : .06); lastKill = t;
   });
   ev.on('zombie:hit', (e) => { if (e.position) play('atropello', { pos: e.position, gain: .4, rate: 1.35, cool: .09 }); });
-  ev.on('prop:broken', (e) => { if (!e.position) return; const [n, g] = /bottle|glass|vending|phone|cristal/i.test(e.kind ?? '') ? ['cristal', .7] : BROKEN[e.material] ?? BROKEN.otro; play(n, { pos: e.position, gain: g, cool: .06 }); if (me(e.car)) heat(.02); });
+  ev.on('prop:broken', (e) => { if (!e.position) return; if (neu && (e.neu || e.material === 'arena')) { play('neu_cop', { pos: e.position, gain: .8, cool: .08 }); if (e.material === 'arena') { if (me(e.car)) heat(.02); return; } } const [n, g] = /bottle|glass|vending|phone|cristal/i.test(e.kind ?? '') ? ['cristal', .7] : BROKEN[e.material] ?? BROKEN.otro; play(n, { pos: e.position, gain: g, cool: .06 }); if (me(e.car)) heat(.02); });
   ev.on('explosion', (e) => {
     const p = e.position; if (!p || !S.mx) return; const w = clamp(.8 + (e.power ?? 1) * .45, .6, 1.7), q = S.mx.place(p, 22); play('explosion', { pos: p, gain: w, ref: 22, rate: clamp(1.2 - (e.power ?? 1) * .14, .8, 1.25), cool: .06 });
     if (q.gain > .3) { S.mx.duck(.75 * q.gain, .5); heat(.3 * q.gain); }
   });
   ev.on('shockwave', (e) => play('onda', { pos: e.position, gain: 1, ref: 15 }));
-  ev.on('race:countdown', (e) => { ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }); if (e.n === 3 && sierra) { campanas([2, 1, 2, 0], 1.35, .55); S.bellT = rnd(90, 150); } });
+  ev.on('race:countdown', (e) => { ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }); if (e.n === 3 && (sierra || neu)) { campanas([2, 1, 2, 0], 1.35, .55); S.bellT = rnd(90, 150); } });
   ev.on('race:checkpoint', (e) => { if (!e.car || me(e.car)) ui('control', .8); });
   ev.on('race:lap', (e) => { if (!e.car || me(e.car)) { ui('vuelta', .9); heat(.2); } });
   ev.on('race:end', (e) => { ui(e.result === 'derrota' ? 'malo' : 'grande', 1, { cool: .5 }); S.mx?.duck(.6, 1.2); });
@@ -93,9 +95,11 @@ export function createAudio(ctx, opts = {}) {
   ev.on('action:horn', () => { const p = ctx.vehicles?.player; if (p && !p.wrecked && (S.state === 'race' || S.state === 'countdown') && !ctx.paused) horn(p); });
 
   // ------------------------------------------------------------ ambiente
-  const TT = ctx.track, L = TT?.LLOC, sierra = !!L && !TT.MAR, paso = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const TT = ctx.track, L = TT?.LLOC, sierra = TT?.DEF.so === 'montserrat', neu = !!TT?.DEF.neu, TORRE = neu ? { x: 0, y: 130, z: -3 } : { x: -50, y: 158, z: -69 }, mar = !TT || TT.MAR, paso = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  /** Si ahi el muro es de nieve apilada (y no de piedra ni de hormigon). */
+  const deNieve = (p) => { const q = TT.project(p.x, p.z); return L.mur(q.s, Math.sign(q.lat || 1)) > .3; };
   /** Toque del monasterio: cada golpe, una campana; se oye desde lejos, apagado por la distancia. */
-  const campanas = (golpes, cada, gain = .8) => golpes.forEach((variant, i) => play('m_campana', { variant, pos: { x: -50, y: 158, z: -69 }, gain, ref: 70, roll: .85, bus: 'amb', jitter: 0, cool: 0, delay: i * cada }));
+  const campanas = (golpes, cada, gain = .8) => golpes.forEach((variant, i) => play('m_campana', { variant, pos: TORRE, gain, ref: 70, roll: .85, bus: 'amb', jitter: 0, cool: 0, delay: i * cada }));
   /** Viento con la altura y a cielo abierto, pinar al abrigo, pajaros, campanas, eco de la pared y maquinaria del aeri y la cremallera. */
   function monte(dt, out) {
     const { mx } = S, e = mx.ear; if (!S.viento) { S.viento = mx.strip('amb'); S.pinar = mx.strip('amb'); S.cable = mx.strip('amb'); S.eco = mx.eco(); }
@@ -109,18 +113,44 @@ export function createAudio(ctx, opts = {}) {
       if (q < .62 && aire < .8) play('m_mirlo', { ...o, pos: P(rnd(2, 9), r), gain: rnd(.6, 1), ref: 18 }); else if (q < .88) play('m_gralla', { ...o, pos: { ...P(rnd(25, 60), r), z: e.z - Math.abs(Math.sin(a)) * r * 1.6 }, gain: rnd(.6, 1), ref: 34 }); else play('m_rapaz', { ...o, pos: P(rnd(45, 80), r), gain: 1, ref: 50 }); }
     if ((S.bellT -= dt) <= 0) { S.bellT = rnd(95, 170); campanas(Math.random() < .5 ? [2, 1, 0] : [0, 0, 1, 2, 0], rnd(1.5, 1.8)); }
   }
+  /** Valle nevado: viento con la altura, telesilla, tren con su bocina y el timbre del paso, hielo que se queja y roce de esquis. La nieve se come el eco. */
+  function valle(dt, out) {
+    const { mx } = S, e = mx.ear, t = ctx.time.t; if (!S.viento) { S.viento = mx.strip('amb'); S.cable = mx.strip('amb'); S.tren = mx.strip('sfx'); S.timbre = mx.strip('sfx'); S.eco = mx.eco(); S.hieloT = 2; S.esquiT = 1; S.pito = new Map(); S.pitoT = -9; }
+    const alto = paso(104, 185, e.y), racha = .72 + .28 * Math.sin(t * .37) * Math.sin(t * .083 + 1);
+    loops('b_viento', S.viento.in)?.set(1, .80 + .20 * alto, .5); mx.set(S.viento.gain.gain, (.13 + .34 * alto + .14 * (S.gorja ?? 0)) * racha * out, .5); mx.set(S.viento.lp.frequency, 700 + 2300 * alto, .5); mx.set(S.viento.pan.pan, .25 * Math.sin(t * .11), .3);
+    S.eco.set(S.gorja ? 38 : 150, (.05 + .15 * (S.gorja ?? 0)) * out);
+    { let p = null, d = 1e9; for (const [x, y, z, h] of PILONS) { const q = Math.hypot(e.x - x, e.y - y - h, e.z - z); if (q < d) { d = q; p = [x, y + h, z]; } } const k = Math.exp(-d / 22); if (k > .02) { loops('b_telecadira', S.cable.in)?.set(1); mx.set(S.cable.pan.pan, mx.place({ x: p[0], y: p[1], z: p[2] }).pan * .8, .2); } mx.set(S.cable.gain.gain, k > .02 ? 1.1 * k * out : 0, .3); }
+    const tr = ctx.props?.tren; if (tr) {
+      let w = tr.vagons[0], d = 1e9; for (const v of tr.vagons) { const q = Math.hypot(v.position.x - e.x, v.position.y - e.y, v.position.z - e.z); if (q < d) { d = q; w = v; } }
+      const v = Math.abs(tr.vel), hondo = tr.d > (L.viaBoca ?? 1e9), k = .8 * Math.exp(-d / 45) * clamp(v / 1.5) * (hondo ? .4 : 1), q = mx.place(w.position, 12);
+      if (k > .008) loops('b_tren', S.tren.in)?.set(1, clamp(v / 8.5, .35, 1.3), .15); mx.set(S.tren.gain.gain, ctx.paused ? 0 : k, .12); mx.set(S.tren.pan.pan, q.pan * .8, .1); mx.set(S.tren.lp.frequency, hondo ? 520 : Math.max(1200, q.lp), .15);
+      let c = null, cd = 1e9; for (const p of tr.passos) { if (!(p.tIn < 6)) continue; const m = TT.sample(p.s, 0, _t), q2 = Math.hypot(m.x - e.x, m.y - e.y, m.z - e.z); if (q2 < cd) { cd = q2; c = { x: m.x, y: m.y + 3, z: m.z }; } }
+      if (c) { const u = mx.place(c, 14); loops('b_timbre', S.timbre.in)?.set(1); mx.set(S.timbre.pan.pan, u.pan, .1); mx.set(S.timbre.lp.frequency, u.lp, .1); mx.set(S.timbre.gain.gain, ctx.paused ? 0 : u.gain * .8, .05); } else mx.set(S.timbre.gain.gain, 0, .05);
+      if (!ctx.paused) { // pita a cinco segundos de cada paso, y a quien se le ponga delante
+        const n = tr.vagons[tr.vel >= 0 ? 0 : tr.vagons.length - 1], u = n.vel, sp = Math.hypot(u.x, u.z), pita = (variant) => { if (t - S.pitoT > 2.6) { S.pitoT = t; play('tren_botzina', { pos: n.position, variant, gain: 1, ref: 26, jitter: 0 }); } };
+        for (const p of tr.passos) { const a = S.pito.get(p) ?? 0; if (a > 5 && p.tIn <= 5 && p.tIn > 3) pita(0); S.pito.set(p, p.tIn); }
+        if (sp > 2) for (const c2 of ctx.vehicles?.list ?? []) { const x = c2.position.x - n.position.x, z = c2.position.z - n.position.z, a = (x * u.x + z * u.z) / sp; if (a > 5 && a < 32 && Math.abs(x * u.z - z * u.x) / sp < 2.6 && Math.abs(c2.position.y - n.position.y) < 4) { pita(1); break; } }
+      }
+    }
+    if (ctx.paused) return;
+    const yo = ctx.vehicles?.player, hielo = yo?.wheels?.some((w) => w.contact && w.surface === 'ice'); if (hielo ? (S.hieloT -= dt) <= 0 : ((S.hieloT = Math.min(S.hieloT, 1.2)), false)) { S.hieloT = rnd(4, 9); const a = rnd(0, 6.283); play('gel_canta', { pos: { x: yo.position.x + Math.cos(a) * 14, y: yo.position.y, z: yo.position.z + Math.sin(a) * 14 }, gain: rnd(.7, 1), rate: rnd(.8, 1.15), ref: 18 }); }
+    if ((S.esquiT -= dt) <= 0) { let z = null, bd = 1100; for (const o of ctx.zombies?.list ?? []) { if (!o.alive || o.fuera || !(o.pq?.v > 3)) continue; const q = (o.x - e.x) ** 2 + (o.z - e.z) ** 2; if (q < bd) { bd = q; z = o; } } S.esquiT = z ? rnd(.3, .8) : .6; if (z) play('esqui', { pos: z, gain: rnd(.5, .9) * clamp(z.pq.v / 9, .4, 1), ref: 7, cool: .12, rate: rnd(.88, 1.14) }); }
+    if ((S.gullT -= dt) <= 0) { S.gullT = rnd(6, 15); if (S.tun < .3) { const a = rnd(0, 6.283), r = rnd(16, 50); play('m_gralla', { rate: rnd(.92, 1.08), bus: 'amb', pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(18, 45), z: e.z + Math.sin(a) * r }, gain: rnd(.5, .9), ref: 30 }); } }
+    if ((S.bellT -= dt) <= 0) { S.bellT = rnd(130, 230); campanas([1, 0, 2].slice(0, 2 + (Math.random() * 2 | 0)), rnd(1.6, 1.9), .7); }
+  }
+  const PILONS = neu ? (L.CADIRES?.P ?? []).map(([x, z, h]) => [x, TT.heightAt(x, z), z, h]) : [], _t = {};
   const loops = (n, out, v) => S.amb[n] ?? (S.amb[n] = S.mx.loop(n, out, v));
   function ambience(dt) {
-    const { mx } = S, e = mx.ear, T = ctx.track; S.zoneT -= dt; if (S.zoneT <= 0 && T) { S.zoneT = .2; const p = T.project(e.x, e.z), inT = T.inRange(p.s, T.ZONES.tunel) && Math.abs(p.lat ?? 0) < p.hw + 4 && e.y < T.heightAt(e.x, e.z) + 8; S.inTunnel = inT ? 1 : 0; S.coast = sierra ? 1e4 : T.coastZ(e.x) - e.z; }
+    const { mx } = S, e = mx.ear, T = ctx.track; S.zoneT -= dt; if (S.zoneT <= 0 && T) { S.zoneT = .2; const p = T.project(e.x, e.z), inT = T.inRange(p.s, T.ZONES.tunel) && Math.abs(p.lat ?? 0) < p.hw + 4 && e.y < T.heightAt(e.x, e.z) + 8; S.inTunnel = inT ? 1 : 0; if (neu) S.gorja = T.inRange(p.s, T.ZONES.gorja) || T.inRange(p.s, T.ZONES.puente) ? 1 : 0; S.coast = T.MAR ? T.coastZ(e.x) - e.z : 1e4; }
     S.tun += ((S.inTunnel ?? 0) - S.tun) * Math.min(1, dt * 4); const d = Math.max(0, S.coast ?? 40), out = 1 - S.tun * .85; S.shore = Math.exp(-d / 75);
-    mx.set(mx.wet.tunel.gain, S.tun * .55, .1); mx.set(mx.wet.calle.gain, .10 * out, .1);
-    if (sierra) monte(dt, out); else {
+    mx.set(mx.wet.tunel.gain, S.tun * .55, .1); mx.set(mx.wet.calle.gain, (neu ? .045 : .10) * out, .1);
+    if (sierra) monte(dt, out); else if (neu) valle(dt, out); else if (mar) {
     if (!S.sea) S.sea = mx.strip('amb'); loops('b_mar', S.sea.in)?.set(1); mx.set(S.sea.gain.gain, (.05 + .75 * S.shore) * out * (.6 + .4 * Math.exp(-Math.max(0, e.y - 4) / 40)), .3); mx.set(S.sea.pan.pan, d > 6 ? clamp(e.rz * .55 * Math.min(1, d / 40), -.6, .6) : 0, .15); mx.set(S.sea.lp.frequency, 1600 + 14000 * Math.exp(-d / 60), .3); }
     loops('b_tunel', mx.bus.amb)?.set(S.tun * .8, 1, .2);
     if (ctx.paused) return;
-    if (!sierra && (S.gullT -= dt) <= 0) { S.gullT = rnd(3.5, 10); if (d < 160 && S.tun < .3) { const a = rnd(0, 6.283), r = rnd(18, 60); play('gaviota', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(9, 22), z: e.z + Math.abs(Math.sin(a)) * r }, gain: rnd(.6, 1), rate: rnd(.9, 1.12), bus: 'amb', ref: 20 }); } }
+    if (mar && (S.gullT -= dt) <= 0) { S.gullT = rnd(3.5, 10); if (d < 160 && S.tun < .3) { const a = rnd(0, 6.283), r = rnd(18, 60); play('gaviota', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(9, 22), z: e.z + Math.abs(Math.sin(a)) * r }, gain: rnd(.6, 1), rate: rnd(.9, 1.12), bus: 'amb', ref: 20 }); } }
     if ((S.groanT -= dt) <= 0) { // el zombi que gime se elige entre los cercanos; con mas gente alrededor, mas coro
-      const l = ctx.zombies?.list; let n = 0, z = null; if (l) for (const o of l) { if (!o.alive) continue; const dx = o.x - e.x, dz = o.z - e.z; if (dx * dx + dz * dz < 1600 && Math.random() * ++n < 1) z = o; }
+      const l = ctx.zombies?.list; let n = 0, z = null; if (l) for (const o of l) { if (!o.alive || o.fuera) continue; const dx = o.x - e.x, dz = o.z - e.z; if (dx * dx + dz * dz < 1600 && Math.random() * ++n < 1) z = o; }
       S.groanT = z ? rnd(.35, 1.5) / Math.sqrt(1 + n * .15) : .7; if (z) play('gemido', { pos: { x: z.x, y: (z.y ?? 0) + 1.5, z: z.z }, gain: rnd(.5, .95), rate: rnd(.82, 1.2), ref: 6, cool: .15 });
     }
     // rivales que pitan al jugador

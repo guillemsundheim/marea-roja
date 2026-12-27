@@ -25,7 +25,7 @@ class Z:
 
     def __init__(s, name, **k):
         s.name = name; s.m = Model(); s.wounds = []; s.tint = {}; s.w = 1; s.limb = 1; s.leg = 1; s.belly = 0; s.sw = .185; s.scale = 1; s.hs = 1.14; s.neck = 1
-        s.skin = '#8a9a72'; s.muscle = 0; s.accA = s.accB = None; s.pelo = s.pinta = s.malla = s.uvs = s.lods = s.salida = None; s.drool = 1; s.disp = {}; s.keep = lambda p, M, G: np.zeros(len(p), bool); s.__dict__.update(k); s.J = s.joints()
+        s.skin = '#8a9a72'; s.muscle = 0; s.accA = s.accB = None; s.pelo = s.pinta = s.malla = s.uvs = s.lods = s.salida = None; s.drool = 1; s.mugre = 1; s.disp = {}; s.keep = lambda p, M, G: np.zeros(len(p), bool); s.__dict__.update(k); s.J = s.joints()
 
     def joints(s):
         d = nrm(V(.669, -.743, 0)); S = V(s.sw, 1.425, -.012); E = S + d * .285; W = E + d * .255
@@ -431,7 +431,7 @@ def paint(z, p, n, M, G, cav, occ):
     put(M == GLASS, H('#0d1418') * (1 + n1 * .5)[:, None], .06)
     if z.pinta: z.pinta(SimpleNamespace(**locals()))  # la ropa de los tipos de otros ficheros (zombie_montserrat.py)
     # --- mugre, arena y sangre
-    leg = sstep(.42, .02, p[:, 1]); g = sstep(.05, .5, n1 * .6 + n2 * .5 + leg * .55 - .10) * .55 * np.where(hairm, .25, 1); c = mix(c, H('#8c7450'), (g * (M != EYE))[:, None]); stain = np.clip(sstep(.02, .5, fbm(p, 5, 4, 91)) * .55 + sstep(-.05, -.5, cav + n2 * .3) * .35, 0, .7) * np.isin(M, (CL1, CL2, CL3, SOCK)); c = mix(c, H('#4c3f22'), stain[:, None])
+    leg = sstep(.42, .02, p[:, 1]); g = sstep(.05, .5, n1 * .6 + n2 * .5 + leg * .55 - .10) * .55 * np.where(hairm, .25, 1); c = mix(c, H('#8c7450'), (g * z.mugre * (M != EYE))[:, None]); stain = np.clip(sstep(.02, .5, fbm(p, 5, 4, 91)) * .55 + sstep(-.05, -.5, cav + n2 * .3) * .35, 0, .7) * np.isin(M, (CL1, CL2, CL3, SOCK)); c = mix(c, H('#4c3f22'), (stain * z.mugre)[:, None])
     bl = np.zeros(N, F)
     for wc, r in z.wounds: q = p - wc; q = q * V(1, np.where(1, 1, 1), 1); dn = np.sqrt(q[:, 0] ** 2 + q[:, 2] ** 2 + np.where(q[:, 1] < 0, q[:, 1] * .42, q[:, 1]) ** 2); bl = np.maximum(bl, sstep(r * 2.3, r * .75, dn + noise(p * V(1, .35, 1), 38, 7) * .035 + n2 * .02))
     mo = p - (C + V(0, -.085, .085) * hs); dn = np.sqrt((mo[:, 0] * 1.25) ** 2 + np.where(mo[:, 1] < 0, mo[:, 1] * .24, mo[:, 1] * 1.9) ** 2 + (mo[:, 2] * .8) ** 2); bl = np.maximum(bl, sstep(.060, .040, dn + noise(p * V(1, .10, 1), 85, 5) * .042 + n2 * .012) * z.drool * (p[:, 2] > 0))

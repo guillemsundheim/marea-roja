@@ -1,6 +1,7 @@
 // Material PBR de los zombis: piel por matrices de huesos en textura (dos ciclos mezclados, o fila de ragdoll),
 // trozos con tapa de carne, tintes por instancia, ojos encendidos y sangre acumulada.
 import * as THREE from 'three';
+import { DEF } from '../../core/track.js';
 import { NB, PIECE, B } from './assets.js';
 
 const PIECE_PARENT = [-1, 0, 1, 1, 1, 0, 0, -1, -1];
@@ -128,7 +129,7 @@ export function createMaterials(type, U) {
   type.U = cutUniforms(type);
   const mk = (lod) => {
     const m = new THREE.MeshStandardMaterial({ map: lod ? null : type.map, normalMap: lod ? null : type.normalMap, roughness: 1, metalness: 0 });
-    m.name = `zombi_${type.name}_${lod}`; m.defines = { ...m.defines, ZW: lod === 0 ? 4 : lod === 1 ? 2 : 1 }; m.defines[lod ? 'Z_VC' : 'Z_DETAIL'] = 1;
+    m.name = `zombi_${type.name}_${lod}`; m.defines = { ...m.defines, ZW: lod === 0 ? 4 : lod === 1 ? 2 : 1 }; m.defines[lod ? 'Z_VC' : 'Z_DETAIL'] = 1; if (DEF.neu) Object.assign(m.defines, { NEU_CAPA: 'vec2(0.80, 1.0)', NEU_GRA: '0.0' });
     return patch(m, type, U);
   };
   const depth = (lod) => {

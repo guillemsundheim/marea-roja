@@ -43,8 +43,13 @@ export default {
   id: 'montserrat', mar: false, CP,
   /** Direccion hacia el sol: primera hora, sobre el valle y un poco al sur. Da en la torre, en la fachada y en las agujas. */
   sol: [-0.46, 0.31, 0.79],
-  horneado: { FILE: 'montserrat.bin', LIGHT: 'movil/montserrat.bin' }, filas: 1024,
+  /** caixa: la zona de cerca, |x| < x y z0 < z < z1; fuera, el relieve se guarda con menos detalle. */
+  horneado: { FILE: 'montserrat.bin', LIGHT: 'movil/montserrat.bin', caixa: { x: 760, z0: -300, z1: 180 } }, filas: 1024,
   fachadas: 'plaza', roca: 'conglomerado',
+  /** Lo que solo tiene este mapa: obra propia, agujas, tunel de roca viva, mar de nubes, ambiente sonoro, fondo del plano y senyeras. */
+  obra: 'montserrat', agulles: true, cova: true, nubes: true, so: 'montserrat', carta: 'montserrat', senyera: true,
+  /** Pretil bajo de mamposteria en vez de quitamiedos, junto a la Santa Cova. */
+  pretil: { side: -1, a: [-196, 145], b: [-318, 142] },
   aceras: [['plaza', 5, 5], ['puente', 1.6, 1.6], ['tunel', 1.4, 1.4]],
   pasos: [90, 210, 330, 450],
   BOUNDS: { minX: -880, maxX: 900, minZ: -560, maxZ: 460 },

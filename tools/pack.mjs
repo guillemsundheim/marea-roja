@@ -1,13 +1,14 @@
 // Adelgaza la version publicada sin perder nada: plugin de Vite que solo actua en `vite build`, sobre dist/. public/ no se toca.
 // - Mallas (.glb y zombies.bin): formato de src/core/pack.js. Se comprueba que cada una se recupera identica; si no, la construccion falla.
 // - Rapier: el paquete lleva su wasm incrustado como texto base64; se saca a un fichero propio comprimido.
-// - Avisa si dist/ pasa de los 55 MB de docs/CONTRATO.md.
-import { readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
+// - Al final cuenta lo que baja cada mapa, avisa si pasa de lo que dice docs/CONTRATO.md y falla si falta algun fichero (pesos.mjs).
+import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs';
 import { deflateSync } from 'node:zlib';
 import { join, resolve, dirname, basename } from 'node:path';
 import { MAGIC, unpack } from '../src/core/pack.js';
+import { pesos } from './pesos.mjs';
 
-const LIMIT = 55e6, zip = (b) => deflateSync(b, { level: 9, memLevel: 9 });
+const zip = (b) => deflateSync(b, { level: 9, memLevel: 9 });
 const BYTES = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 }, COUNT = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
 
 function planes(b, step, diff) {
@@ -61,8 +62,7 @@ export function slim() {
         if (!Buffer.from(await unpack(new Uint8Array(z).buffer)).equals(d)) throw new Error(`${f} no se recupera identico`);
         writeFileSync(f, z); a += d.length; b += z.length;
       }
-      const total = walk(out).reduce((n, f) => n + statSync(f).size, 0), mb = (n) => (n / 1e6).toFixed(1) + ' MB';
-      console.log(`mallas ${mb(a)} -> ${mb(b)}; dist/ ocupa ${mb(total)}`); if (total > LIMIT) console.warn(`AVISO: dist/ pasa de ${mb(LIMIT)} (docs/CONTRATO.md)`);
+      const mb = (n) => (n / 1e6).toFixed(1) + ' MB'; console.log(`mallas ${mb(a)} -> ${mb(b)}`); await pesos(out);
     },
   };
 }

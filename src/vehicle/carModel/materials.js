@@ -1,6 +1,7 @@
 // Materiales de los coches. Tres programas para todo: pintura (atlas + capas), "trim" (PBR por vertice) y luces.
 // Datos por vertice (carlib.py): aCol = albedo^(1/2) + AO, aPbr = rugosidad, metal, desgaste, tipo; aDamage 0..1.
 import * as THREE from 'three';
+import { DEF } from '../../core/track.js';
 import { makeNoise, makeTire } from './noise.js';
 
 let shared;
@@ -17,8 +18,8 @@ const FRAG_PARS = /* glsl */`
 varying vec4 vCol; varying vec4 vPbr; varying float vDmg; varying vec3 vRest; varying vec2 vAt;
 uniform sampler2D uNoise; uniform float uDirt, uScorch, uRust;
 float gCC, gCCR, gAO; vec3 gWob;
-#define DUST vec3(.42,.30,.185)
-#define MUD vec3(.105,.070,.042)
+#define DUST ${DEF.neu ? 'vec3(.78,.82,.88)' : 'vec3(.42,.30,.185)'}
+#define MUD ${DEF.neu ? 'vec3(.34,.34,.345)' : 'vec3(.105,.070,.042)'}
 #define RUST_A vec3(.21,.075,.026)
 #define RUST_B vec3(.075,.028,.014)
 `;

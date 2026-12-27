@@ -10,7 +10,7 @@ import { DebrisPool } from './damage/debris.js';
 import { runDents } from './damage/deform.js';
 import { Driver, deltaS, prepareRoutes, resetRoutes } from './ai/driver.js';
 
-const DRIVING = new Set(['race', 'results']);
+const DRIVING = new Set(['race', 'results']), LIMPIA = new Set(['snow', 'packed', 'ice']);
 
 export async function createVehicles(ctx) {
   import('./carModel.js').then((m) => m.warmCarPrograms?.(ctx)).catch(() => {}); // compila los programas del coche mientras carga el resto
@@ -67,8 +67,8 @@ export async function createVehicles(ctx) {
       for (const car of list) {
         car.interpolate(a); car.placeWheels(dt); car.dmg.update(dt);
         const m = car.model; if (m._brake !== car.brakeLight) { m._brake = car.brakeLight; m.setBrake?.(car.brakeLight); }
-        // la arena y el polvo ensucian; el agua limpia
-        const w = car.wheels[2]; let dirt = car.dirt; if (car.inWater) dirt -= dt * 0.12; else if (w.contact && w.surface !== 'asphalt' && w.surface !== 'paving') dirt += dt * 0.012 * Math.min(1, car.speedAbs / 20);
+        // la arena y el polvo ensucian; el agua limpia, y la nieve un poco
+        const w = car.wheels[2]; let dirt = car.dirt; if (car.inWater) dirt -= dt * 0.12; else if (w.contact && LIMPIA.has(w.surface)) dirt -= dt * 0.02; else if (w.contact && w.surface !== 'asphalt' && w.surface !== 'paving') dirt += dt * 0.012 * Math.min(1, car.speedAbs / 20);
         car.dirt = clamp(dirt, 0, 1); if (Math.abs(car.dirt - (m._dirt ?? 0)) > 0.02) { m._dirt = car.dirt; m.setDirt?.(car.dirt); }
       }
       debris.update(dt, a); runDents();

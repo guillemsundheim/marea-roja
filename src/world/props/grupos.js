@@ -3,4 +3,5 @@ const COMUNES = ['vegetation', 'street', 'buildings', 'crowd'];
 export const GRUPOS = {
   sitges: [...COMUNES, 'beach', 'hitos', 'sitges_esglesia', 'sitges_maricel', 'sitges_vila'],
   montserrat: [...COMUNES, 'beach', 'montserrat_monestir', 'montserrat_recinte', 'montserrat_fites', 'montserrat_bosc'],
+  nuria: ['street', 'crowd_neu', 'nuria_santuari', 'nuria_fites', 'nuria_poble', 'nuria_bosc'],
 };

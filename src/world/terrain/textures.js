@@ -5,10 +5,13 @@ import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
 import { ligero } from '../../core/ligero.js';
 import { need, traer } from '../../core/need.js';
+import { DEF } from '../../core/track.js';
 
 export const LAYERS = ['sand', 'beach', 'grass', 'dirt', 'rock', 'asphalt', 'paving', 'cobble', 'concrete', 'masonry', 'steel', 'galva'];
 /** Lado de la tesela de cada capa (m). */
 export const TILE = [3, 4, 2.4, 2.6, 7, 2.4, 4, 2.4, 3.2, 3, 2.4, 1.6];
+/** Un mapa puede poner otros ficheros en las capas que no usa (DEF.capes); la roca la dice DEF.roca. */
+const CAPES = { ...(DEF.roca === 'pissarra' && { rock: 'neu_pissarra' }), ...DEF.capes }, FITXER = (n) => CAPES[n] ?? n;
 export const L = Object.fromEntries(LAYERS.map((n, i) => [n, i]));
 // Vite solo sirve en la raiz lo que habia en public/ al arrancar; en desarrollo se pide por su ruta real.
 export const DIR = (import.meta.env?.DEV ? 'public/' : '') + 'textures/terrain/';
@@ -32,7 +35,7 @@ function arrayTexture(data, srgb, aniso) {
 /** Descarga y empaqueta las capas; no necesita el renderizador, asi que puede empezar antes que el. */
 export async function loadLayers() {
   const n = SIZE * SIZE, A = new Uint32Array(n * LAYERS.length), B = new Uint32Array(n * LAYERS.length);
-  const file = (name, k) => { const f = `${DIR}${name}_${k}.webp`; return MOVIL ? grab(ligero(f)).catch(() => grab(f)) : grab(f); };
+  const file = (name, k) => { const f = `${DIR}${FITXER(name)}_${k}.webp`; return MOVIL ? grab(ligero(f)).catch(() => grab(f)) : grab(f); };
   const join = (c, nr, o, i) => {
     for (let j = 0, q = i * n; j < n; j++, q++) { // little endian: R en el byte bajo
       A[q] = (c[j] & 0xffffff) | ((o[j] & 0xff0000) << 8);

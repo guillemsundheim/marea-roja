@@ -3,18 +3,21 @@ import { RULES } from './config.js';
 import { t as tr, num, dec } from '../core/i18n.js';
 import { phrase, kindDeck } from './phrases.js';
 
+const PISTA = new Set(['skier', 'instructor', 'beginner', 'snowboarder', 'sledge']);
+
 export function createStyle(ctx, game) {
   const { events } = ctx;
   const combo = { count: 0, mult: 1, points: 0, timer: 0, window: RULES.comboWindow, label: '', best: 0 };
   const hitAt = new Map(), lastBig = new Map();
-  let recent = [], air = 0, airKills = 0, airJudged = 0, drift = 0, driftIdle = 0, seaDone = new Map(), propCount = 0, killsSinceVoice = 0, now = 0;
+  let recent = [], air = 0, airKills = 0, airJudged = 0, drift = 0, driftIdle = 0, seaDone = new Map(), propCount = 0, killsSinceVoice = 0, now = 0, pista = [], trenYo = -9, pasS = new Map();
+  const trenDone = new Map();
 
   const say = (text, sub, style) => events.emit('announce', { text, sub, style });
   const live = () => game.state === 'race' && !game.ending;
 
   function reset() {
     Object.assign(combo, { count: 0, mult: 1, points: 0, timer: 0, label: '', best: 0 });
-    hitAt.clear(); lastBig.clear(); seaDone = new Map(); recent = []; air = airKills = drift = driftIdle = propCount = killsSinceVoice = 0;
+    hitAt.clear(); lastBig.clear(); trenDone.clear(); pasS.clear(); pista = []; trenYo = -9; seaDone = new Map(); recent = []; air = airKills = drift = driftIdle = propCount = killsSinceVoice = 0;
   }
   /** Suma un eslabón. Devuelve los créditos ya multiplicados (`cap` = tope propio del multiplicador). */
   function chain(points, label, links = 1, cap = RULES.maxMult) {
@@ -64,10 +67,25 @@ export function createStyle(ctx, game) {
     // las situaciones especiales siempre se cantan; el atropello corriente, uno de cada tres
     if (deck || killsSinceVoice >= 3 || combo.count === 1) { killsSinceVoice = 0; say(phrase(deck ?? 'kill'), sub.join('  '), n >= 3 || deck === 'air' ? 'big' : 'kill'); }
     if (game.has('explosivos') && e.position) game.powerups.fuse(e.position);
+    // media pista de esqui por delante: cuatro esquiadores en menos de tres segundos
+    if (PISTA.has(kd) && grounded(v)) {
+      pista.push(now); pista = pista.filter((q) => now - q < 2.8);
+      if (pista.length >= 4) { pista = []; const ex = chain(RULES.slalomBonus, tr('golpe.eslalon', { n: 4 }), 2); game.addCredits(ex, 'eslalon'); game.addTime(3, 'eslalon'); game.stats.styleCredits += ex; say(tr('aviso.eslalon', { n: 4 }), `+${num(ex)}`, 'big'); }
+    }
   });
+
+  // El tren: a quien le empujas contra el le paga el cremallera; a ti solo te da un disgusto
+  const cremallera = (c) => {
+    if (c.isPlayer) { if (now - trenYo > 6) { trenYo = now; say(phrase('trainMe'), '', 'bad'); } return; }
+    const mio = now - (hitAt.get(c) ?? -99) < 5 || (c.lastHitBy?.isPlayer && ctx.time.t - c.lastHitT < 5); if (!mio || now - (trenDone.get(c) ?? -99) < 10) return;
+    trenDone.set(c, now); const got = chain(RULES.trainBonus, tr('golpe.tren'), 3); game.addCredits(got, 'tren'); game.addTime(12, 'tren'); game.stats.crashCredits += got;
+    say(phrase('train'), `${tr('aviso.tren', { piloto: c.name })}  +${num(got)}`, 'big'); game.slowmo(0.35, 1);
+  };
+  events.on('tren:prensa', ({ car }) => { if (car && live()) cremallera(car); });
 
   events.on('impact', (e) => {
     if (!live()) return;
+    if (e.kind === 'tren') { if (e.car && !e.scrape && ((e.impulse ?? 0) * 1000) / (e.car.def?.mass ?? 1300) > 2) cremallera(e.car); return; }
     const me = ctx.vehicles?.player; if (!me || e.kind !== 'car' || !e.otherCar) return;
     const rival = e.car === me ? e.otherCar : e.otherCar === me ? e.car : null; if (!rival || rival.isPlayer) return;
     const force = e.impulse ?? 0; if (force < 1.5) return;
@@ -104,12 +122,13 @@ export function createStyle(ctx, game) {
   });
 
   // Montana: echar a un rival al vacio paga lo mismo que echarlo al mar; si el que cae eres tu, pagas la grua y el vuelo no cuenta
-  events.on('car:fell', ({ car, by }) => {
+  events.on('car:fell', ({ car, by, agua }) => {
     if (!live()) return;
     if (car.isPlayer) {
       air = airKills = drift = 0; const cost = Math.min(game.credits, RULES.recoverCost); game.addCredits(-cost, 'grúa');
-      say(phrase('caida'), cost ? tr('aviso.gruaSub', { coste: num(cost) }) : tr('aviso.gruaGratis'), 'bad'); return;
+      say(phrase(agua ? 'sea' : 'caida'), cost ? tr('aviso.gruaSub', { coste: num(cost) }) : tr('aviso.gruaGratis'), 'bad'); return;
     }
+    if (agua) return; // el chapuzon ya se ha cobrado al tocar el agua
     if (!by?.isPlayer && now - (hitAt.get(car) ?? -99) > 6) return;
     const got = chain(RULES.seaBonus, tr('golpe.abismo'), 3); game.addCredits(got, 'abismo'); game.addTime(12, 'abismo'); game.stats.crashCredits += got;
     say(phrase('abismo'), `${tr('aviso.despenado', { piloto: car.name })}  +${num(got)}`, 'big'); game.slowmo(0.4, 0.9);
@@ -139,6 +158,11 @@ export function createStyle(ctx, game) {
     else if (drift > 0 && (driftIdle += dt) > 0.5) { // un derrape con freno de mano a 100 km/h da entre 13 y 35 m
       if (drift > 16) { const far = drift > 42, got = chain(drift * 6, tr('golpe.derrape'), far ? 2 : 1); game.addCredits(got, 'derrape'); game.addTime(far ? 4 : 2, 'derrape'); game.stats.styleCredits += got; game.stats.bestDrift = Math.max(game.stats.bestDrift, drift); say(phrase(far ? 'drift2' : 'drift1'), `${tr('aviso.deLado', { m: Math.round(drift) })}  +${num(got)}`, 'info'); }
       drift = 0;
+    }
+    // pasar por delante del tren con segundo y medio de margen o menos
+    for (const p of ctx.props?.passos ?? []) {
+      const l = v.trackPos.s - p.s, was = pasS.get(p); pasS.set(p, l); if (was === undefined || was > 0 || l <= 0 || l > 30 || was < -30) continue;
+      if (p.tIn > 0.05 && p.tIn < 1.5 && v.speed > 12 && grounded(v)) { const got = chain(RULES.dareBonus, tr('golpe.barrera'), 2); game.addCredits(got, 'barrera'); game.addTime(4, 'barrera'); game.stats.styleCredits += got; say(tr('aviso.barrera'), `${tr('aviso.barreraSub', { s: dec(p.tIn, 1) })}  +${num(got)}`, 'big'); }
     }
     // rivales al mar
     for (const r of ctx.vehicles.list) {

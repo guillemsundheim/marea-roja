@@ -9,7 +9,7 @@ import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy
 from zombie_sdf import *
-import zombie_tipos as T, zombie_montserrat as TM
+import zombie_tipos as T, zombie_montserrat as TM, zombie_nuria as TN
 
 ARG = sys.argv[sys.argv.index('--') + 1:]
 BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'accA', 'accB', 'jaw']
@@ -116,13 +116,46 @@ def arrays(ob):
     return P.reshape(-1, 3), t.reshape(-1, 3), uv.reshape(-1, 2)[l].reshape(-1, 3, 2)
 
 
-def unwrap(ob, label, scale):
+def recorta(ob, label):
+    """Caras que el despliegue angular ha encogido a casi nada (el fondo de un tubo: cola de bufanda, punta de esqui): isla propia, partida en dos mitades. Devuelve cuantas."""
+    P, tri, uv = arrays(ob); cr = np.cross(P[tri[:, 1]] - P[tri[:, 0]], P[tri[:, 2]] - P[tri[:, 0]]); A = np.linalg.norm(cr, axis=1) + 1e-12; d1, d2 = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; r = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / A
+    e2f, nb = {}, [[] for _ in tri]
+    for k, t in enumerate(tri.tolist()):
+        for u, v in ((0, 1), (1, 2), (2, 0)): e2f.setdefault((min(t[u], t[v]), max(t[u], t[v])), []).append(k)
+    for fs in e2f.values():
+        if len(fs) == 2 and label[fs[0]] == label[fs[1]]: nb[fs[0]].append(fs[1]); nb[fs[1]].append(fs[0])
+    def grupos(ok):
+        libre = ok.copy()
+        for k in np.where(ok)[0]:
+            if not libre[k]: continue
+            st, g = [k], []; libre[k] = False
+            while st:
+                f = st.pop(); g.append(f)
+                for y in nb[f]:
+                    if libre[y]: libre[y] = False; st.append(y)
+            yield np.array(g)
+    mal = np.zeros(len(tri), bool)
+    for g in grupos(np.ones(len(tri), bool)): o = np.argsort(r[g]); c = np.cumsum(A[g][o]); mal[g] = r[g] < r[g][o][np.searchsorted(c, c[-1] * .7)] / 8
+    n = 0
+    for g in list(grupos(mal)):
+        if A[g].sum() < 4e-4: continue
+        q = P[tri[g]].mean(1); w = A[g][:, None]; q = q - (q * w).sum(0) / w.sum(); ax = np.linalg.eigh(q.T @ (q * w))[1][:, 0]; m = int(label.max()) + 1; label[g] = m + (cr[g] @ ax > 0); n += len(g)
+    return n
+
+
+def unwrap(ob, label, scale, abre=False):
     """Costuras en los limites de `label` (por cara) y despliegue angular; `scale` = densidad relativa por cara."""
     import bmesh
     me = ob.data; bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
     for e in bm.edges: fs = e.link_faces; e.seam = bool(len(fs) != 2 or label[fs[0].index] != label[fs[1].index])
     bm.to_mesh(me); bm.free(); me.uv_layers.new(name='uv'); bpy.context.view_layer.objects.active = ob; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.002); bpy.ops.object.mode_set(mode='OBJECT')
+    for _ in range(4 if abre else 0):
+        k = recorta(ob, label); log('caras recortadas', k)
+        if not k: break
+        bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table()
+        for e in bm.edges: fs = e.link_faces; e.seam = bool(len(fs) != 2 or label[fs[0].index] != label[fs[1].index])
+        bm.to_mesh(me); bm.free(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.002); bpy.ops.object.mode_set(mode='OBJECT')
     # densidad de texel uniforme (medida por isla) y proyeccion plana de las islas degeneradas
     P, tri, uv = arrays(ob); n = len(tri); comp = np.arange(n); e2f = {}
     for k, t in enumerate(tri.tolist()):
@@ -180,6 +213,7 @@ def weights(z, p, G, acc):
     for tag, ht, L, sg in ((T.ARML, T.HANDL, 'L', 1), (T.ARMR, T.HANDR, 'R', -1)):
         m = np.isin(G, (tag, ht)); q = p * V(sg, 1, 1); t = (q - J['uarm']) @ J['adir']; s0, s1, s2 = st(-.02, .05, t), st(.25, .32, t), st(.52, .57, t); h = G == ht; s1 = np.where(h, 1, s1); s2 = np.where(h & (t > .5), 1, s2)
         for bn, w in (('chest', 1 - s0), ('uarm' + L, s0 * (1 - s1)), ('farm' + L, s1 * (1 - s2)), ('hand' + L, s1 * s2)): W[m, B[bn]] = w[m]
+    for tag, bn in ((TN.PALL, 'handL'), (TN.PALR, 'handR')): W[G == tag, B[bn]] = 1  # bastones: rigidos con la mano aunque lleguen a la espalda
     for tag, L in ((T.LEGL, 'L'), (T.LEGR, 'R')):
         m = G == tag; s0, s1, s2 = st(.99, .88, y), st(.55, .46, y), st(.115, .07, y) * st(-.05, .0, p[:, 2] + .06)
         for bn, w in (('hips', 1 - s0), ('thigh' + L, s0 * (1 - s1)), ('shin' + L, s1 * (1 - s2)), ('foot' + L, s1 * s2)): W[m, B[bn]] = w[m]
@@ -235,7 +269,7 @@ def build(z, out, N):
     jt = [J['hips'], J['spine'], J['chest'], J['neck'], J['head'], J['uarm'], J['farm'], J['hand'], mj(J['uarm']), mj(J['farm']), mj(J['hand']), J['thigh'], J['shin'], J['foot'], mj(J['thigh']), mj(J['shin']), mj(J['foot'])]
     bbs = []
     for k, a in enumerate((z.accA, z.accB)):
-        if a: q = P[part == [x for x in range(1, 3) if (([0, 1] if z.accA else [1])[x - 1:x] == [k])][0]]; jt.append((q.min(0) + q.max(0)) / 2); bbs.append(dict(parent=a[1], half=((q.max(0) - q.min(0)) / 2 * S).round(4).tolist()))
+        if a: q = P[part == [x for x in range(1, 3) if (([0, 1] if z.accA else [1])[x - 1:x] == [k])][0]]; jt.append((q.min(0) + q.max(0)) / 2); bbs.append({**dict(parent=a[1], half=((q.max(0) - q.min(0)) / 2 * S).round(4).tolist()), **(a[2] if len(a) > 2 else {})})
         else: jt.append(J['chest']); bbs.append(None)
     jt.append(J['jaw']); meta = dict(name=z.name, scale=S, joints=np.round(np.array(jt) * S, 4).tolist(), acc=bbs, head=(hd * S).round(4).tolist()); np.savez(os.path.join(out, z.name + '.npz'), meta=json.dumps(meta), **res); log('guardado')
 
@@ -286,12 +320,12 @@ def geometry(z, ms):
             if len(comp) < 14 and border: lab[comp] = max(set(border), key=border.count)
         sc_ = np.ones(len(tri), F)
         if i == 0:
-            h = np.isin(lab // 10, (T.HEAD, 40, 41)); sc_[h] = 1.75; sc_[h & (lab // 10 == T.HEAD) & (lab % 10 == 0)] = 1.0; sc_[lab // 10 == 40] = .8; sc_[np.isin(lab // 10, (T.HANDL, T.HANDR))] = 1.12; sc_[np.isin(lab // 10, (T.LEGL, T.LEGR, T.LEGL + 20, T.LEGR + 20))] = .85
+            h = np.isin(lab // 10, (T.HEAD, 40, 41)); sc_[h] = 1.75; sc_[h & (lab // 10 == T.HEAD) & (lab % 10 == 0)] = 1.0; sc_[lab // 10 == 40] = .8; sc_[np.isin(lab // 10, (T.HANDL, T.HANDR))] = 1.12; sc_[np.isin(lab // 10, (T.LEGL, T.LEGR, T.LEGL + 20, T.LEGR + 20))] = .85; sc_[np.isin(lab // 10, (TN.PALL, TN.PALR))] = .5
         else: sc_[:] = (z.uvs or dict(flotador=(.72, 1.0), pamela=(.72, .72), surfista=(1, .62), socorrista=(.75, 1)).get(z.name, (.9, .9)))[acc]
         parts.append(dict(ob=ob, lab=lab, sc=sc_, W=W[near], G=G[near], M=M[near], n=len(P), i=i)); log('pieza', i, len(tri), 'islas', len(np.unique(lab)))
     bpy.ops.object.select_all(action='DESELECT'); [p['ob'].select_set(True) for p in parts]; bpy.context.view_layer.objects.active = parts[0]['ob']
     for k, p in enumerate(parts): p['ob'].data.attributes.new('src', 'INT', 'POINT').data.foreach_set('value', np.arange(p['n'], dtype=np.int32) + k * 100000)
-    bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active; ob.vertex_groups.clear(); unwrap(ob, np.concatenate([p['lab'] + 1000 * k for k, p in enumerate(parts)]), np.concatenate([p['sc'] for p in parts]))
+    bpy.ops.object.join(); ob = bpy.context.view_layer.objects.active; ob.vertex_groups.clear(); unwrap(ob, np.concatenate([p['lab'] + 1000 * k for k, p in enumerate(parts)]), np.concatenate([p['sc'] for p in parts]), getattr(z, 'abre', False))
     P, tri, uv = arrays(ob); src = np.empty(len(P), np.int32); ob.data.attributes['src'].data.foreach_get('value', src); cat = lambda k: np.concatenate([parts[a][k][b] for a, b in [(s // 100000, s % 100000) for s in [src]]]) if 0 else np.stack([parts[s // 100000][k][s % 100000] for s in src])
     W, G, M = cat('W'), cat('G'), cat('M'); part = src // 100000; uv = np.clip(uv, 0, 1); uv[..., 1] = 1 - uv[..., 1]
     # normales de vertice: gradiente suave del SDF (sin detalle fino)
@@ -345,8 +379,9 @@ def pack(out, dst, types=T.TYPES, apretar=False):
 
 if __name__ == '__main__':
     if ARG[0] != 'pack':
-        np.random.seed(0); z = next(t for t in T.TYPES + TM.MONTANA if t.__name__ == ARG[0])(); log('modelo', ARG[0])
+        np.random.seed(0); z = next(t for t in T.TYPES + TM.MONTANA + TN.NIEVE_T if t.__name__ == ARG[0])(); log('modelo', ARG[0])
         if ARG[1] == 'preview': os.makedirs(ARG[2], exist_ok=True); preview(z, ARG[2])
         else: os.makedirs(ARG[2], exist_ok=True); build(z, ARG[2], int(ARG[3]) if len(ARG) > 3 else 1024)
     elif len(ARG) > 3 and ARG[3] == 'montserrat': pack(ARG[1], ARG[2], TM.MONTANA, True)
+    elif len(ARG) > 3 and ARG[3] == 'nuria': pack(ARG[1], ARG[2], TN.NIEVE_T, True)
     else: pack(ARG[1], ARG[2])

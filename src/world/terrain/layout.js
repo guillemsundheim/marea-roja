@@ -14,7 +14,8 @@ export const VAULT = { half: 1.4, spring: 3.0, top: 7.1, roof: 9.1 }; // half: f
 export const tunnelDepth = (s) => Math.min(s - PORTAL_A, PORTAL_B - s);
 export const tunnelLamps = [];
 for (let s = PORTAL_A + 4; s < PORTAL_B - 2; s += 11.2) { const p = sample(s, 0); tunnelLamps.push([p.x, p.y + 6.35, p.z]); }
-export const tunnelBox = (() => { const b = [1e9, -1e9, 1e9, -1e9]; for (let s = PORTAL_A - 6; s < PORTAL_B + 6; s += 4) { const p = sample(s); b[0] = Math.min(b[0], p.x - 5); b[1] = Math.max(b[1], p.x + 5); b[2] = Math.min(b[2], p.z - 11); b[3] = Math.max(b[3], p.z + 11); } return b; })();
+/** Caja del tunel en planta [x0, x1, z0, z1]: 11 m a los lados y 5 mas alla de las bocas. */
+export const tunnelBox = (() => { const b = [1e9, -1e9, 1e9, -1e9], a = sample(PORTAL_A), c = sample(PORTAL_B), [mx, mz] = Math.abs(c.x - a.x) > Math.abs(c.z - a.z) ? [5, 11] : [11, 5]; for (let s = PORTAL_A - 6; s < PORTAL_B + 6; s += 4) { const p = sample(s); b[0] = Math.min(b[0], p.x - mx); b[1] = Math.max(b[1], p.x + mx); b[2] = Math.min(b[2], p.z - mz); b[3] = Math.max(b[3], p.z + mz); } return b; })();
 /** Muro guia de la entrada: arranca escondido tras el final del quitamiedos derecho y se cierra en diagonal hasta la aleta. */
 export const GUIDE = { a: PORTAL_A - 51, b: PORTAL_A - 15.6, side: 1 };
 /** Distancia de su cara al borde de la calzada. */
@@ -46,11 +47,11 @@ export const SIDEWALKS = DEF.aceras;
 const punta = (s) => T.PUNTA && s > 590 && s < 690;
 const plain = (s) => !SIDEWALKS.some(([z]) => inRange(s, Z[z], 1.5)) && s >= 0;
 const MT = T.LLOC; // carretera de montana: medidas propias del mapa (nulo en Sitges)
-/** Bocas de los atajos de tierra: [{ s, side, w }]. Ahi no hay quitamiedos ni cuneta. */
-export const bocas = MT ? MT.dreceres.flatMap((d) => [d.a, d.b].map((b) => ({ ...b, w: 2 * d.half + 9 }))) : [];
+/** Bocas de los atajos y de lo que cruza la calzada (obertures): [{ s, side, w }]. Ahi no hay quitamiedos ni cuneta. */
+export const bocas = MT ? [...MT.dreceres.flatMap((d) => [d.a, d.b].map((b) => ({ ...b, w: 2 * d.half + 9 }))), ...(MT.obertures ?? [])] : [];
 const enBoca = (s, side, m = 0) => bocas.some((b) => b.side === side && Math.abs(wrapS(s - b.s + LENGTH / 2) - LENGTH / 2) < b.w / 2 + m);
-/** Pretil bajo de mamposteria en vez de quitamiedos, junto a la Santa Cova: { side, a, b }. */
-export const PRETIL = MT ? { side: -1, a: project(-196, 145, {}).s, b: project(-318, 142, {}).s } : null;
+/** Pretil bajo en vez de quitamiedos (DEF.pretil): { side, a, b }. */
+export const PRETIL = DEF.pretil ? { side: DEF.pretil.side, a: project(...DEF.pretil.a, {}).s, b: project(...DEF.pretil.b, {}).s } : null;
 const pretil = (s, side) => PRETIL && side === PRETIL.side && s > PRETIL.a && s < PRETIL.b;
 /** Pianos: amplitud 0..1 en los bordes de las curvas sin acera. */
 const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N1), dr = new Float32Array(N1), dtc = new Float32Array(N1);
@@ -64,7 +65,7 @@ const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N
   }
   if (MT) for (const [side, out] of [[-1, dl], [1, dr]]) { // todo lado abierto lleva barrera: se cierran los huecos de menos de 34 m, menos las bocas de los atajos
     let gap = 0; for (let i = 0; i < N1 * 2; i++) { const j = i % N1; if (out[j]) { if (gap && gap < 34) for (let k = 1; k <= gap; k++) { const q = (j - k + N1) % N1; if (plain(q)) out[q] = 1; } gap = 0; } else gap++; }
-    for (let i = 0; i < N1; i++) if (enBoca(i, side) || pretil(i, side)) out[i] = 0; spread(out, 0, 14);
+    for (let i = 0; i < N1; i++) if (enBoca(i, side) || pretil(i, side) || MT.murAt?.(i, side) > 1.2) out[i] = 0; spread(out, 0, 14); // un muro de nieve alto ya protege
   } else for (const [side, out] of [[-1, dl], [1, dr]]) {
     const r = new Float32Array(N1);
     for (let i = 0; i < N1; i++) {
@@ -75,7 +76,7 @@ const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N
   }
   // cuneta de hormigon en el lado del monte
   const r = new Float32Array(N1);
-  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i)) continue; const p = sample(i); for (const s of [-1, 1]) { if (MT && (enBoca(i, s, 5) || i > N1 - 26 || i < 12)) continue; const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
+  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i) || DEF.neu) continue; /* con nieve, la cuneta esta llena */ const p = sample(i); for (const s of [-1, 1]) { if (MT && (enBoca(i, s, 5) || i > N1 - 26 || i < 12)) continue; const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
   const m = r.map(Math.abs); spread(m, 0, 6); fade(m, dtc, 5); let last = 1; for (let i = 0; i < N1; i++) { if (r[i]) last = r[i]; dtc[i] *= last; }
 }
 /** Une huecos cortos y quita tramos sueltos. */
@@ -87,9 +88,10 @@ function fade(a, out, f) { const n = a.length; let d = 0; for (let i = 0; i < n;
 const at = (a, s) => { const f = wrapS(s), i = Math.floor(f) % N1; return lerp(a[i], a[(i + 1) % N1], f - Math.floor(f)); };
 export const pianoAt = (s) => at(kf, s);
 export const ditchAt = (s) => at(dtc, s);
-/** Tramos continuos de quitamiedos: [{ side, a, b }]. */
+/** Tramos continuos de quitamiedos: [{ side, a, b, fusta }]. fusta: barandilla de troncos en vez de chapa (LLOC.fusta). */
 export const rails = [];
-for (const [side, r] of [[-1, dl], [1, dr]]) for (let i = 0, s = -1; i <= N1; i++) { if (i < N1 && r[i]) { if (s < 0) s = i; } else if (s >= 0) { rails.push({ side, a: s, b: i - 1 }); s = -1; } }
+const fus = (i) => !!MT?.fusta?.(i);
+for (const [side, r] of [[-1, dl], [1, dr]]) for (let i = 0, s = -1; i <= N1; i++) { if (i < N1 && r[i] && (s < 0 || fus(i) === fus(s))) { if (s < 0) s = i; } else if (s >= 0) { rails.push({ side, a: s, b: i - 1, ...(fus(s) && { fusta: true }) }); s = i < N1 && r[i] ? i : -1; } }
 export const RAIL_LAT = 1.45;
 /** Los extremos se abren hacia fuera: nadie se clava de frente en la punta. Junto al puente o al tunel empalman con su muro. */
 export function railFlare({ a, b, fa, fb }, s) {
@@ -100,11 +102,14 @@ export function railFlare({ a, b, fa, fb }, s) {
 
 if (MT) for (const r of rails) for (const [k, q, d] of [['a', 'fa', -1], ['b', 'fb', 1]]) { // cada punta acaba metida en algo: [cuanto se abre, en cuantos metros]
   const e = r[k], hay = (o, l) => { const p = sample(wrapS(e + d * o), 0, {}), c = sample(wrapS(e + d * o), r.side * (p.hw + l), {}); return T.heightAt(c.x, c.z) - p.y; };
-  if (Math.abs(e - Z.puente[k === 'a' ? 1 : 0]) < 9) r[q] = [0.19, 6]; else if (Math.min(Math.abs(e - PRETIL.a), Math.abs(e - PRETIL.b)) < 4) r[q] = [0.08, 4];
-  else if (d > 0 && Math.abs(e - PORTAL_A) < 20) { r.b = PORTAL_A - 15; r[q] = [2.1, 11]; } else if (d < 0 && Math.abs(e - PORTAL_B) < 20) { r.a = PORTAL_B + 15; r[q] = [2.1, 11]; } // detras del muro guia de la boca
+  if (MT.fusta && rails.some((o) => o !== r && o.side === r.side && Math.abs(wrapS((d < 0 ? o.b : o.a) - e + LENGTH / 2) - LENGTH / 2) < 2.5)) r[q] = [0, 1]; // cambia de chapa a troncos: seguidas
+  else if (MT.galeria && d < 0 && Math.abs(e - PORTAL_B) < 20) { r.a = MT.galeria[1] - 0.5; r[q] = [0.6, 9]; }
+  else if (Math.abs(e - Z.puente[k === 'a' ? 1 : 0]) < 9) r[q] = [0.19, 6]; else if (PRETIL && Math.min(Math.abs(e - PRETIL.a), Math.abs(e - PRETIL.b)) < 4) r[q] = [0.08, 4];
+  else if (d > 0 && Math.abs(e - PORTAL_A) < 20) { r.b = PORTAL_A - 15; r[q] = MT.railBoca ?? [2.1, 11]; } else if (d < 0 && Math.abs(e - PORTAL_B) < 20) { r.a = PORTAL_B + 15; r[q] = [2.1, 11]; } // detras del muro guia de la boca
   else if (hay(12, 5) > 0.7 && !enBoca(wrapS(e + d * 4), r.side)) { r[k] = Math.max(1, Math.min(LENGTH - 1, e + d * 20)); r[q] = [3.4, 15]; } // sale de la roca del desmonte unos metros antes de que se acabe
-  else r[q] = [1.5, 10];
+  else r[q] = MT.puntaBoca && d < 0 ? MT.puntaBoca : [1.5, 10]; // el arranque, de cara al trafico, se abre mas
 }
+if (MT?.puntaBoca) for (const r of rails) { const o = rails.find((o) => o !== r && o.side === r.side && o.a > r.b && o.a - r.b < 12); if (o) { r.b = o.a + 1; r.fb = [0, 1]; o.fa = [0, 1]; } } // dos quitamiedos casi seguidos: uno solo
 
 // ---------------------------------------------------------------- terreno visible (y de colision)
 /** Rejilla del relieve horneado (bake.mjs): n x n alturas cada 2 * half / n metros desde (-half, -half). */
@@ -136,7 +141,7 @@ export function groundAt(x, z, out = {}) {
   out.far = 0; if (p.dist > 90) return MT && T.detailAt(x, z) ? MT.subsol(x, z, sierra(x, z, p), p) : sierra(x, z, p);
   const { s, lat, hw, y } = p, al = Math.abs(lat);
   if (inRange(s, Z.tunel, 30)) {
-    const di = tunnelDepth(s), over = 1.15 * Math.max(0, al - 11.5), top = y + VAULT.roof + 0.5 + over + (MT ? 2.6 : 1.0) * Math.max(0, di);
+    const di = tunnelDepth(s), over = 1.15 * Math.max(0, al - 11.5), top = y + VAULT.roof + 0.5 + over + (MT ? (MT.llom ? 0.3 * clamp(di, 0, 2.4) + 2.6 * Math.max(0, di - 2.4) : 2.6 * Math.max(0, di)) : Math.max(0, di)); // llom: rellano sobre la portada, para que el canto de la malla quede escondido tras la albardilla
     if (di > 0.4) { out.lid = 1; const n = T.naturalHeight(x, z); return Math.max(Math.min(n, top + smoothstep(18, 40, al) * 60), y + VAULT.roof - (MT ? 2.4 : 0.55) * Math.max(0, al - (MT ? 13 : 11))); }
     const h = sink(T.heightAt(x, z), s, al, lat, hw, y); return di > -14 ? Math.min(h, top + smoothstep(18, 40, al) * 60) : h;
   }

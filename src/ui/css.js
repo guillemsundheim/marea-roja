@@ -34,7 +34,7 @@ export const CSS = `
 #ui .cartela{position:absolute;right:3.2rem;bottom:2.6rem;width:78rem;text-wrap:balance;text-align:center;font-size:2.5rem;line-height:1.16;color:var(--crema);transform:scaleX(.72);transform-origin:100% 100%;padding:1.5rem 2.6rem 1.3rem;isolation:isolate}
 #ui .cartela::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--tinta);opacity:.86;clip-path:polygon(1.4% 6%,48% 0,99% 5%,100% 52%,98.4% 96%,55% 100%,.8% 94%,0 45%)}
 #ui .cartela i{font-style:normal;font-size:.76em;color:var(--sol);margin:0 .3em 0 .6em}
-#ui .pie{position:absolute;left:12.5rem;bottom:2.4rem;font-size:1.35rem;color:#f7c9ad}
+#ui .pie{position:absolute;left:9.5rem;bottom:2.4rem;font-size:1.35rem;color:#f7c9ad}
 
 /* ---------- papel ---------- */
 #ui .papel{position:absolute;color:var(--tinta)}

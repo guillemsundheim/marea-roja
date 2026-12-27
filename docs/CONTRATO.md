@@ -119,6 +119,11 @@ Se alimenta sobre todo de eventos y del estado de `ctx.vehicles.list` (humo, are
 ### audio → `ctx.audio`
 `setVolume({master, music, sfx})`, `mute(bool)`. Todo sintetizado con WebAudio. Arranca con el primer gesto.
 
+### net → `ctx.net` (solo dentro de una sala; jugando solo es `null`) y `ctx.porta`
+`ctx.porta` está siempre: `disponible`, `codi`, `crea()`, `entra(codi)`, `surt()`, `enlace`. Al entrar se descarga `src/net/index.js` y su objeto se cuela en el bucle detrás de `game`; cada novedad emite `sala`.
+Cada aparato manda en su coche; el del otro es un `Vehicle` normal con `remot = true` que `src/net/remot.js` lleva a donde dice su dueño, y no pierde vida por lo que pase aquí. Zombis, bidones y trastos son de cada uno. El jugador se reconoce por aparato (`localStorage`): abrir el enlace en otra pestaña releva a la primera, así que para probar con un solo ordenador hace falta una ventana privada. La sala (`sala/sala.js`) da la hora, la salida y el orden de llegada. Con `ctx.net` no hay cuenta atrás de tiempo, cámara lenta, marcas ni desbloqueos, y la pausa no para la carrera.
+Al cambiar un mensaje o la foto del coche (`src/net/estat.js`) hay que subir `VERSIO` en `sala/versio.js` y publicar la sala y la web. Cada mensaje cuenta para el cupo diario gratuito de Cloudflare: en reposo no se manda nada más que el latido.
+
 ## Eventos (`ctx.events.emit(tipo, datos)`)
 Emite vehicles: `impact {car, otherCar?, kind: 'car'|'wall'|'rail'|'static'|'prop'|'ground'|'zombie'|'tren', point, normal, impulse (kN·s aprox = Δv·masa/1000), relSpeed, prop?}` · `car:part {car, part, object, position, velocity}` · `car:glass {car, position}` · `car:wrecked {car, by}` · `car:repaired {car}` · `car:recovered {car}` · `car:splash {car, position, speed}` · `car:land {car, airTime, speed}` · `car:gear {car, gear}` · `car:fell {car, by, agua}` (cae al vacío o, con `agua`, por un agujero del hielo) · `tren:prensa {car, by, por, position}` (aplastado contra el tren)
 Emite zombies: `zombie:killed {car, position, velocity, kind, points}` · `zombie:hit`

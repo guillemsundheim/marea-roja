@@ -75,7 +75,7 @@ export class Vehicle {
   }
 
   /** Rival tocado: humea, pierde fuerza y encaja el doble. */
-  get weak() { return !this.isPlayer && this.hp < WEAK && !this.wrecked; }
+  get weak() { return !this.isPlayer && !this.remot && this.hp < WEAK && !this.wrecked; }
   get speedAbs() { return Math.hypot(this.velocity.x, this.velocity.z); }
 
   /** Copia el estado del cuerpo tras el paso de fisica. */
@@ -332,6 +332,7 @@ export class Vehicle {
     this.readState();
     const sp = this.velocity.length();
     if (!Number.isFinite(this.pos.x + sp) || this.pos.y < -25) { this.recover(); return; }
+    if (this.remot) return; // de vuelcos y caidas ya se encarga su dueño, en su aparato
     if (sp > 95) { const k = 95 / sp; this.body.setLinvel({ x: this.velocity.x * k, y: this.velocity.y * k, z: this.velocity.z * k }, true); }
     const wl = this.angular.length(); if (wl > 9) { const k = 9 / wl; this.body.setAngvel({ x: this.angular.x * k, y: this.angular.y * k, z: this.angular.z * k }, true); }
     if (this.wrecked) return;
@@ -401,6 +402,7 @@ export class Vehicle {
 
   // ------------------------------------------------------------------ ordenes
   setPose(x, y, z, heading) {
+    this.salts = (this.salts ?? 0) + 1; // por la red: que el otro lo recoloque en vez de arrastrarlo hasta aqui
     const b = this.body, s = Math.sin(heading / 2), c = Math.cos(heading / 2), o = { x: 0, y: 0, z: 0 };
     b.setTranslation({ x, y, z }, true); b.setRotation({ x: 0, y: s, z: 0, w: c }, true); b.setLinvel(o, true); b.setAngvel(o, true);
     this.steerIn = this.betaF = 0; this.drownT = this.flipT = this.stun = this.tumble = this.airTime = this.airPeakV = 0; if (this.gear !== 1) this.gear = 1;

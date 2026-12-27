@@ -34,6 +34,7 @@ export async function createUi(ctx) {
   }
   let cameFrom;
   function render(to, from) {
+    if (to === 'menu' && ctx.porta?.codi) to = 'sala'; // dentro de una sala, el menu es ella
     cameFrom = from; nav.clear(); nav.start = 0; screen?.remove(); screen = null; name = to; stamp = performance.now(); if (!to) return;
     screen = screens[to](from); layer.append(screen); nav.focus(nav.start ?? 0, true);
   }
@@ -50,7 +51,8 @@ export async function createUi(ctx) {
   const again = () => { if (!screen || name === 'resultados') return; const row = nav.i; render(name, cameFrom); screen.classList.remove('entra'); nav.focus(row, true); }; // la misma pantalla sin volver a entrar
   const signs = () => { turn.querySelector('b').textContent = tr('tactil.gira'); turn.querySelector('span').textContent = tr('tactil.giraSub'); }; signs();
   events.on('lang', () => { signs(); again(); }); events.on('ui:tactil', () => { hud.refit(); if (name === 'controles') again(); });
-  layer.addEventListener('click', (e) => { if (!e.target.closest('a')) fullscreen(); }, true); // el navegador solo la concede desde un toque
+  events.on('sala', () => { if (name === 'menu' || name === 'sala') { if (name === 'sala') again(); else if (ctx.porta.codi || ctx.porta.fallo) render('sala'); } else if (name === 'garaje' && screen.mando !== (!ctx.net || ctx.net.amo)) { const i = nav.i, fin = nav.rows.length - i; render(name, cameFrom); screen.classList.remove('entra'); nav.focus(i < 2 ? i : fin <= 2 ? nav.rows.length - fin : nav.start, true); } }); // al entrar en la sala se sabe quien manda: salen o se van las vueltas y la dificultad
+  layer.addEventListener('click', (e) => { if (!e.target.closest('a,.envia')) fullscreen(); }, true); // el navegador solo la concede desde un toque
 
   const fresh = () => performance.now() - stamp < 60; // el mismo toque que abre una pantalla no la maneja
   events.on('key', (c) => { if (!screen || busy() || fresh()) return; if (KEYS[c]) nav.dir(KEYS[c]); else if (c === 'Space') nav.pick(); });
@@ -80,7 +82,7 @@ export async function createUi(ctx) {
     update() {
       const dt = ctx.time.realDt || 0; if (!G()) return; if (upright && !G().ending) G().pause?.(true); sync(); // de pie no se puede conducir, tampoco si se giro mientras cargaba
       if ((G().save?.settings.hud ?? 1) !== hudScale) resize();
-      if (G().loading !== covered) { covered = G().loading; if (covered) { const tips = [...tr('cortina.consejos'), ...tr(ctx.input.tactil ? 'cortina.tactil' : 'cortina.teclado')]; curtain.querySelector('b').textContent = tr('cortina.titulo'); curtain.querySelector('span').textContent = tips[(Math.random() * tips.length) | 0]; } curtain.className = covered ? 'cortina tapa' : 'cortina sale'; if (!covered) setTimeout(() => { if (!covered) curtain.className = 'cortina'; }, 700); }
+      if (G().loading !== covered) { covered = G().loading; if (covered) { const tips = [...tr('cortina.consejos').filter((_, i) => !ctx.net || i < 2 || i > 4), /* en una sala no hay tiempo que ganar, ni coches que desbloquear, ni meta que recuperar */ ...tr(ctx.input.tactil ? 'cortina.tactil' : 'cortina.teclado')]; curtain.querySelector('b').textContent = tr('cortina.titulo'); curtain.querySelector('span').textContent = tips[(Math.random() * tips.length) | 0]; } curtain.className = covered ? 'cortina tapa' : 'cortina sale'; if (!covered) setTimeout(() => { if (!covered) curtain.className = 'cortina'; }, 700); }
       stick(dt); touch.update(dt); if (!ctx.paused) hud.update(dt); screen?.tick?.(dt);
     },
   };

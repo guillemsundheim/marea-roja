@@ -16,7 +16,7 @@ export default {
     recuperando: 'La tarjeta gráfica se ha reiniciado. Recuperando la imagen…',
   },
   menu: {
-    elegir: 'Elegir coche', mapa: 'Elegir mapa', rapida: 'Carrera rápida', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
+    elegir: 'Elegir coche', mapa: 'Elegir mapa', rapida: 'Carrera rápida', amigo: 'Reta a un amigo', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
     seguro: '¿Seguro? Pulsa otra vez',
     reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>y</i>Rita Revolts <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -196,6 +196,7 @@ export default {
     tiempo: { title: 'Se acabó el tiempo', lines: ['Atropellar a alguien de vez en cuando ayuda, que lo sepas.', 'Ha subido la marea y te ha pillado con el motor caliente.', 'El reloj también era un zombi: no se paraba nunca.'] },
     desguace: { title: 'Siniestro total', lines: ['Tu coche ya es un arrecife artificial.', 'Los peces te lo agradecen. Tu seguro, no.', 'Sin créditos no hay chapista. Es la ley de la costa.'] },
     puesto: { title: 'Tarde y con arena', lines: ['Alguien llegó antes. Haberlo destrozado.', 'Has terminado, que ya es más que la mayoría de los bañistas.', 'Te han quitado el sitio en primera línea de playa.'] },
+    solo: { title: 'Sin testigos', lines: ['Se ha cortado la conexión con la sala. Nadie sabe quién llegó antes: di que tú.', 'Has terminado sin conexión. La carrera no cuenta, pero las abolladuras sí.'] },
   },
   frases: { // guasa: se saca una al azar de la baraja que toque
     kill: ['Toalla libre', 'Sin hacer la digestión', 'Este ya no se baña', 'Operación bikini terminada', 'El factor 50 no bastaba', 'Uno menos en la cola del chiringuito', 'Fin de la siesta', 'Bien de sal', 'Vuelta y vuelta', 'Se le ha hecho tarde', 'Recuerdo de la costa', 'Souvenir de parabrisas', 'Le has quitado la arena', 'Check-out anticipado'],
@@ -239,6 +240,17 @@ export default {
     air1: ['Buen bache', 'Tren de aterrizaje fuera'], air2: ['Vuelo chárter', 'Con vistas al mar'], air3: ['Gaviota honorífica', 'Torre de control, conteste'],
     drift1: ['Derrape de feria', 'Goma para todos'], drift2: ['Patinaje artístico', 'Un 9,8 del jurado'],
     position: ['Aparta, que quemo', 'Por la izquierda y sin intermitente', 'Adelantamiento de libro prohibido'],
+  },
+  sala: { // jugar con un amigo por internet
+    titulo: 'Mano a mano', bajada: 'Crea una sala y manda el enlace. Quien lo abra corre contra ti, esté donde esté.', crear: 'Crear sala', enviar: 'Enviar enlace', copiado: 'Enlace copiado',
+    copialo: 'Cópialo de abajo', invita: '¿Te atreves? Te espero en la parrilla.', salir: 'Salir de la sala', reintentar: 'Volver a entrar', tu: 'Tú', amigo: 'Tu amigo', falta: 'Aún no ha llegado',
+    esta: 'En la sala', listo: 'A punto para correr', corre: 'Corriendo', cortado: 'Sin conexión', manda: 'Manda el enlace a tu amigo. Cuando lo abra, aparecerá aquí.',
+    dos: 'Tu amigo ya está aquí. Elegid coche y a correr.', solo: 'Tu amigo aún no ha llegado', espero: 'Esperando a que tu amigo también esté a punto', toca: 'Tu amigo ya está a punto. Te toca a ti',
+    sigue: 'Tu amigo aún está corriendo', seFue: 'Tu amigo ha salido de la sala', carga: 'Esperando a que cargue {nombre}', fuera: '{nombre} se ha ido', acaba: '{nombre} ha llegado',
+    perdido: 'Sin señal de {nombre}', conecta: 'Entrando en la sala', corte: 'Se ha cortado la conexión. Volviendo a entrar.', llena: 'En esta sala ya hay dos. Puedes crear otra.',
+    version: 'El juego se ha actualizado. Vuelve a entrar.', relevo: 'Has abierto la sala en otra pestaña.', fallo: 'Ahora no se puede entrar en la sala. Comprueba la conexión o prueba más tarde.',
+    pausa: 'Aquí la carrera no se para.', sola: 'Se ha perdido la conexión: esta la acabas por tu cuenta',
+    nocarga: 'No se han podido cargar los coches. Comprueba la conexión y probad otra vez.',
   },
   mapas: { // textos: lo que cambia al jugar en ese mapa, con las mismas claves de arriba; { 1: ... } sobre una lista cambia solo esa frase
     titulo: '¿Mar, roca o nieve?', bajada: 'Zombis hay en todas partes. Tú solo eliges la temperatura.',

@@ -15,7 +15,7 @@ export default {
     recuperando: 'A tarxeta gráfica reiniciouse. Recuperando a imaxe…',
   },
   menu: {
-    elegir: 'Elixir coche', mapa: 'Elixir mapa', rapida: 'Carreira rápida', ajustes: 'Axustes', controles: 'Controis', donar: 'Cómprame unha birra', volver: 'Volver',
+    elegir: 'Elixir coche', mapa: 'Elixir mapa', rapida: 'Carreira rápida', amigo: 'Reta un amigo', ajustes: 'Axustes', controles: 'Controis', donar: 'Cómprame unha birra', volver: 'Volver',
     seguro: 'Seguro? Preme outra vez',
     reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>e</i>Rita Revolts <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>e o</i>Padre Marejada <i>centos de</i>bañistas <i>sen seguro</i>',
   },
@@ -195,6 +195,7 @@ export default {
     tiempo: { title: 'Acabouse o tempo', lines: ['Atropelar a alguén de cando en vez axuda, para que o saibas.', 'Subiu a marea e colleute co motor quente.', 'O reloxo tamén era un zombi: non paraba nunca.'] },
     desguace: { title: 'Sinistro total', lines: ['O teu coche xa é un arrecife artificial.', 'Os peixes agradécencho. O teu seguro, non.', 'Sen créditos non hai chapista. É a lei da costa.'] },
     puesto: { title: 'Tarde e con area', lines: ['Alguén chegou antes. Esnaquizáralo.', 'Remataches, que xa é máis do que poden dicir os bañistas.', 'Quitáronche o sitio en primeira liña de praia.'] },
+    solo: { title: 'Sen testemuñas', lines: ['Cortouse a conexión coa sala. Ninguén sabe quen chegou antes: di que fuches ti.', 'Remataches sen conexión. A carreira non conta, pero as amoladuras si.'] },
   },
   frases: {
     kill: ['Toalla libre', 'Sen facer a dixestión', 'Este xa non se baña', 'Operación bikini rematada', 'O factor 50 non abondou', 'Un menos na cola do chiringuito', 'Fin da sesta', 'Ben de sal', 'Volta e volta', 'Fíxoselle tarde', 'Recordo da costa', 'Mosquito de parabrisas', 'Sacudícheslle a area', 'Marchou sen pagar', 'Malo será que se erga'],
@@ -238,6 +239,16 @@ export default {
     air1: ['Boa fochanca', 'Tren de aterraxe fóra'], air2: ['Voo chárter', 'Con vistas ao mar'], air3: ['Gaivota honorífica', 'Torre de control, conteste'],
     drift1: ['Derrapaxe de feira', 'Goma para todos'], drift2: ['Patinaxe artística', 'Un 9,8 do xurado'],
     position: ['Arreda, que queimo', 'Pola esquerda e sen intermitente', 'Adiantamento de libro prohibido'],
+  },
+  sala: {
+    titulo: 'Man a man', bajada: 'Crea unha sala e manda a ligazón. Quen a abra corre contra ti, estea onde estea.', crear: 'Crear sala', enviar: 'Enviar ligazón', copiado: 'Ligazón copiada',
+    copialo: 'Cópiaa de abaixo', invita: 'Atréveste? Espérote na grella.', salir: 'Saír da sala', reintentar: 'Volver entrar', tu: 'Ti', amigo: 'O teu amigo', falta: 'Aínda non chegou', esta: 'Na sala',
+    listo: 'A punto para correr', corre: 'Correndo', cortado: 'Sen conexión', manda: 'Mándalle a ligazón ao teu amigo. Cando a abra, aparecerá aquí.', dos: 'O teu amigo xa está aquí. Elixide coche e a correr.',
+    solo: 'O teu amigo aínda non chegou', espero: 'Agardando a que o teu amigo tamén estea a punto', toca: 'O teu amigo xa está a punto. Tócache a ti', sigue: 'O teu amigo aínda está correndo',
+    seFue: 'O teu amigo saíu da sala', carga: 'Agardando a que cargue {nombre}', fuera: '{nombre} marchou', acaba: '{nombre} chegou', perdido: 'Sen sinal de {nombre}', conecta: 'Entrando na sala',
+    corte: 'Cortouse a conexión. Volvendo entrar.', llena: 'Nesta sala xa hai dous. Podes crear outra.', version: 'O xogo actualizouse. Volve entrar.', relevo: 'Abriches a sala noutra lapela.',
+    fallo: 'Agora non se pode entrar na sala. Comproba a conexión ou proba máis tarde.', pausa: 'Aquí a carreira non para.', sola: 'Perdeuse a conexión: esta remátala pola túa conta',
+    nocarga: 'Non se puideron cargar os coches. Comproba a conexión e probade outra vez.',
   },
   mapas: {
     titulo: 'Mar, rocha ou neve?', bajada: 'Zombis hainos en todas partes. Ti só escolles a temperatura.',

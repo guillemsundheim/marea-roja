@@ -15,7 +15,7 @@ export default {
     recuperando: 'The graphics card has restarted. Recovering the picture…',
   },
   menu: {
-    elegir: 'Choose car', mapa: 'Choose map', rapida: 'Quick race', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
+    elegir: 'Choose car', mapa: 'Choose map', rapida: 'Quick race', amigo: 'Race a friend', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
     seguro: 'Sure? Press again',
     reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna, Tía Chelo, Avi Quimet <i>and</i>Rita Revolts <i>guest starring</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -195,6 +195,7 @@ export default {
     tiempo: { title: 'Out of time', lines: ['Running someone over now and then does help. Just a thought.', 'The tide came in and found you with the engine running.', 'The clock was a zombie too. It just kept going.'] },
     desguace: { title: 'Write-off', lines: ['Your car is now an artificial reef.', 'The fish are very grateful. Your insurers are not.', 'No credits, no bodywork. That is the law of the coast.'] },
     puesto: { title: 'Late and sandy', lines: ['Somebody got there first. You could have wrecked them.', 'You finished, which is more than most of the bathers can say.', 'Someone has already put a towel on your podium.'] },
+    solo: { title: 'No witnesses', lines: ['The room lost contact, so nobody knows who finished first. Say it was you.', 'You finished with no connection. The race doesn\'t count. The dents do.'] },
   },
   frases: { // guasa: se saca una al azar de la baraja que toque
     kill: ['Sunbed now available', 'Should have waited an hour after lunch', 'No more swimming for this one', 'Beach body, sold as seen', 'Factor 50 was not enough', 'One fewer in the chip queue', 'Nap extended indefinitely', 'Lightly salted', 'Turn over for an even tan', 'Wish you weren\'t here', 'A little something from the seaside', 'Windscreen souvenir', 'That got the sand off', 'Early checkout'],
@@ -238,6 +239,16 @@ export default {
     air1: ['Nice bump', 'Landing gear down'], air2: ['Charter flight', 'Sea view included'], air3: ['Honorary seagull', 'Control tower, come in'],
     drift1: ['Dodgem champion', 'Tyres sold separately'], drift2: ['Figure skating', '9.8 from the judges'],
     position: ['Hot plates, coming through', 'Mirror, signal, never mind', 'They don\'t teach that one'],
+  },
+  sala: {
+    titulo: 'Head to head', bajada: 'Make a room and send the link. Whoever opens it races you, wherever they are.', crear: 'Make a room', enviar: 'Send link', copiado: 'Link copied', copialo: 'Copy it below',
+    invita: 'Think you can beat me? I\'m on the grid.', salir: 'Leave room', reintentar: 'Try again', tu: 'You', amigo: 'Your friend', falta: 'Not here yet', esta: 'In the room', listo: 'Ready to race',
+    corre: 'Racing', cortado: 'No connection', manda: 'Send your friend the link. They\'ll show up here when they open it.', dos: 'Your friend is here. Pick your cars and race.',
+    solo: 'Your friend isn\'t here yet', espero: 'Waiting for your friend to be ready too', toca: 'Your friend is ready. Your turn', sigue: 'Your friend is still racing', seFue: 'Your friend has left the room',
+    carga: 'Waiting for {nombre} to load', fuera: '{nombre} has left', acaba: '{nombre} has finished', perdido: 'No signal from {nombre}', conecta: 'Joining the room',
+    corte: 'Connection lost. Getting back in.', llena: 'This room already has two players. You can make another.', version: 'The game has been updated. Try again.',
+    relevo: 'You opened the room in another tab.', fallo: 'The room can\'t be reached right now. Check your connection or try later.', pausa: 'This race doesn\'t stop.', sola: 'Connection lost: you\'re finishing this one alone',
+    nocarga: 'The cars didn\'t load. Check your connection and try again.',
   },
   mapas: {
     titulo: 'Sea, rock or snow?', bajada: 'Zombies wherever you go. All you get to pick is the weather.',

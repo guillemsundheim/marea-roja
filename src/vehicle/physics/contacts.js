@@ -26,6 +26,7 @@ export class Contacts {
       if (A?.kind !== 'car' || (B?.kind === 'car' && B.car === A.car)) continue;
       const other = B?.kind === 'car' ? B.car : null, kind = other ? 'car' : B?.kind ?? 'static';
       if (!B && !ctx.physics.getCollider(hb)) continue; // el objeto ya no existe (barril que ha estallado en este mismo paso)
+      if (other) ctx.net?.toca(A.car, other);
       if (other && other.index < A.car.index) { [A, B] = [B, A]; [ha, hb] = [hb, ha]; }
       const key = A.car.index + ':' + (B?.kind === 'car' ? 'c' + B.car.index : SOLID.has(kind) ? kind : kind === 'ground' || kind === 'road' ? 'g' : hb);
       let p = pairs.get(key);
@@ -104,10 +105,10 @@ export class Contacts {
     const push = (car, mass, dir, share, by) => {
       // empujon de regalo: mas cuanto mas de lado te cogen; un poco hacia arriba para que haya vuelcos
       const side = Math.abs(car.left.dot(n)), k = J * share * (0.18 + 0.42 * side), up = J * share * (0.1 + 0.16 * side);
-      const dv = k / mass, cap = Math.min(1, 9 / Math.max(dv, 0.01)) * (car.isPlayer ? 0.75 : 1);
+      const dv = k / mass, me = car.isPlayer || car.remot, cap = Math.min(1, 9 / Math.max(dv, 0.01)) * (me ? 0.75 : 1);
       this.vb.copy(car.com).lerp(p.point, 0.45); this.vb.y = car.com.y - 0.12;
       car.body.applyImpulseAtPoint({ x: dir * n.x * k * cap, y: up * cap, z: dir * n.z * k * cap }, this.vb, true);
-      car.stun = Math.max(car.stun, clamp((J / mass) * share * 0.16, 0, 1) * (car.isPlayer ? 0.6 : 1)); if (up * cap / mass > 1.6) car.tumble = Math.max(car.tumble, 0.7); void by;
+      car.stun = Math.max(car.stun, clamp((J / mass) * share * 0.16, 0, 1) * (me ? 0.6 : 1)); if (up * cap / mass > 1.6) car.tumble = Math.max(car.tumble, 0.7); void by;
     };
     if (aggrA < 0.6) push(a, ma, 1, 1 - aggrA, b); if (aggrA > 0.4) push(b, mb, -1, aggrA, a);
   }

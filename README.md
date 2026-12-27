@@ -51,15 +51,22 @@ En el móvil se cargan solos unos gráficos más ligeros (unos 20 MB en vez de 3
 
 En el iPhone y el iPad, para verlo a pantalla completa: Compartir y «Añadir a pantalla de inicio».
 
+## Con un amigo
+
+Menú > Reta a un amigo crea una sala y da un enlace. Quien lo abra corre contra ti, cada uno en su aparato. El mapa, las vueltas y la dificultad los elige quien ha creado la sala. No hay cuentas ni nombres, y la sala no guarda nada.
+
 ## Desarrollo
 
 - `npm run dev`: servidor de desarrollo en http://localhost:8321
 - `npm run build`: versión publicable en `dist/`, con los modelos comprimidos sin pérdida
 - `node tools/i18n_check.mjs`: comprueba que las traducciones están completas
+- `node tools/sala.mjs`: sirve `dist/` con las salas incluidas, para probar el juego de dos en casa sin publicar nada
 - [docs/CONTRATO.md](docs/CONTRATO.md): cómo se reparten y se hablan los módulos
 - `tools/blender/`: scripts de Blender que generan modelos y texturas
 
 Cada cambio en `main` se publica solo en GitHub Pages ([web.yml](.github/workflows/web.yml)). En una copia propia hay que activarlo una vez: Settings > Pages > Source: GitHub Actions.
+
+Las salas van aparte, en un Worker de Cloudflare: `npx wrangler deploy` desde `sala/`. Su dirección se escribe en [src/net/servidor.js](src/net/servidor.js), y los sitios que pueden usarla, en [sala/worker.js](sala/worker.js). Sin dirección, el juego se publica sin esa opción.
 
 ## Bibliotecas de terceros
 

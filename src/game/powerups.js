@@ -14,6 +14,7 @@ export function createPowerups(ctx, game) {
   const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), wave = { t: -1, x: 0, y: 0, z: 0 };
   let grav = null, bagIdx = 0, scaleNow = 1, camBack = null;
   const bag = []; for (const t of TYPES) for (let i = 0; i < t.w; i++) bag.push(t.id);
+  const saca = () => { const id = bag[bagIdx++ % bag.length]; return ctx.net && id === 'tiempo' ? 'creditos' : id; }; // en una sala no hay tiempo que ganar
 
   // ---------------------------------------------------------------- reparto
   /** Normal de la calzada (cuesta y peralte), para tumbar el halo sobre ella. */
@@ -23,7 +24,7 @@ export function createPowerups(ctx, game) {
     for (let i = bag.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
     const free = (x, z) => !ctx.props?.obstacles?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + 1.8) ** 2) && !items.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 400);
     const N = RULES.pickupCount, sm = {}, ramp = (x, z) => ctx.props?.ramps?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 49);
-    for (const [x, z] of JOC.bidones) if (items.length < N && free(x, z)) { const y = Math.max(ctx.terrain?.surfaceHeight?.(x, z) ?? T.heightAt(x, z), T.LLOC?.llac?.(x, z) < 0 ? T.LLOC.LLAC_Y : -99), n = T.normalAt(x, z); items.push({ x, y, z, nx: n.x, nz: n.z, type: bag[bagIdx++ % bag.length], taken: 0, seed: r() * 6.28, pop: 1 }); } // premio de los atajos; en el lago, sobre el hielo
+    for (const [x, z] of JOC.bidones) if (items.length < N && free(x, z)) { const y = Math.max(ctx.terrain?.surfaceHeight?.(x, z) ?? T.heightAt(x, z), T.LLOC?.llac?.(x, z) < 0 ? T.LLOC.LLAC_Y : -99), n = T.normalAt(x, z); items.push({ x, y, z, nx: n.x, nz: n.z, type: saca(), taken: 0, seed: r() * 6.28, pop: 1 }); } // premio de los atajos; en el lago, sobre el hielo
     const M = N - items.length; for (let i = 0; i < M; i++) for (let tries = 0; tries < 24; tries++) {
       const s = T.START_S + 60 + ((i + (r() - 0.5) * 0.7) * (T.LENGTH - 90)) / M, zone = T.zoneAt(s), c = T.sample(s, 0, sm), hw = c.hw, roll = r();
       let lat;
@@ -33,7 +34,7 @@ export function createPowerups(ctx, game) {
       if (!onRoad && (y < 0.35 || n.y < 0.86)) continue;
       if (ctx.props?.passos?.some((q) => Math.abs(T.wrapS(s - q.s + T.LENGTH / 2) - T.LENGTH / 2) < q.half + 12)) continue; // nada que recoger en la via del tren
       if ((!free(p.x, p.z) || ramp(p.x, p.z)) && tries < 22) continue;
-      items.push({ x: p.x, y, z: p.z, nx: n.x, nz: n.z, type: bag[bagIdx++ % bag.length], taken: 0, seed: r() * 6.28, pop: 1 }); break;
+      items.push({ x: p.x, y, z: p.z, nx: n.x, nz: n.z, type: saca(), taken: 0, seed: r() * 6.28, pop: 1 }); break;
     }
     drums.assign(items);
   }
@@ -65,7 +66,7 @@ export function createPowerups(ctx, game) {
     if (on && !icy) { icy = {}; for (const m of ['update', 'fixedUpdate']) if (typeof z[m] === 'function') { const f = z[m]; icy[m] = f; z[m] = (dt) => f.call(z, dt * 0.04); } }
     else if (!on && icy) { Object.assign(z, icy); icy = null; }
   }
-  function shockwave(v) {
+  function shockwave(v, ajena) {
     const p = v.position; Object.assign(wave, { t: 0, x: p.x, y: p.y, z: p.z });
     ctx.zombies?.killInRadius?.(p.x, p.z, 17, v);
     for (const r of ctx.vehicles.list) {
@@ -73,7 +74,7 @@ export function createPowerups(ctx, game) {
       const k = 1 - d / 38, m = r.def?.mass ?? 1500; _v.y = 0; _v.normalize().multiplyScalar(m * 23 * k); _v.y = m * 9 * k;
       r.body.applyImpulse?.({ x: _v.x, y: _v.y, z: _v.z }, true); const s = m * 1.4 * k;
       r.body.applyTorqueImpulse?.({ x: (Math.random() - 0.5) * s, y: (Math.random() - 0.5) * s, z: (Math.random() - 0.5) * s }, true);
-      r.applyDamage?.(0.22 * k, r.position, _v.normalize(), v); game.style.markHit(r);
+      r.applyDamage?.(0.22 * k, r.position, _v.normalize(), v); if (!ajena) game.style.markHit(r);
     }
     ctx.fx?.emit?.('dust', p, { size: 6, count: 40 }); ctx.camRig?.shake?.(1); events.emit('shockwave', { position: p, car: v });
   }
@@ -94,7 +95,7 @@ export function createPowerups(ctx, game) {
   function end(id) { active.delete(id); STOP[id]?.(); game.effects = [...active.values()]; events.emit('powerup:end', { type: id }); }
 
   return {
-    items, active, give, fuse, onRivalHit, drums,
+    items, active, give, fuse, onRivalHit, drums, ona: (v) => shockwave(v, true),
     reset() { for (const id of [...active.keys()]) end(id); fuses.length = 0; wave.t = -1; scaleNow = 1; bagIdx = 0; place(); game.effects = []; },
     clearEffects() { for (const id of [...active.keys()]) end(id); fuses.length = 0; },
     /** Mandos alterados (lo llama el filtro de entrada de game). */
@@ -126,7 +127,7 @@ export function createPowerups(ctx, game) {
           }
         }
       }
-      for (const it of items) if (it.taken > 0 && (it.taken -= dt) <= 0) { it.taken = 0; it.pop = 0; it.type = bag[bagIdx++ % bag.length]; drums.assign(items); }
+      for (const it of items) if (it.taken > 0 && (it.taken -= dt) <= 0) { it.taken = 0; it.pop = 0; it.type = saca(); drums.assign(items); }
       for (let i = fuses.length - 1; i >= 0; i--) {
         const f = fuses[i]; if ((f.t -= dt) > 0) continue; fuses.splice(i, 1);
         events.emit('explosion', { position: new THREE.Vector3(f.x, f.y + 0.5, f.z), power: 0.45, car: v }); ctx.zombies?.killInRadius?.(f.x, f.z, 4.2, v);

@@ -1,0 +1,10 @@
+// La sala en Cloudflare, plan gratuito. Se publica aparte de la web: npx wrangler deploy (desde esta carpeta)
+{
+  "name": "marea-roja-sala",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": false }, // no se guarda registro de quien juega
+  "durable_objects": { "bindings": [{ "name": "SALA", "class_name": "Sala" }] },
+  "exports": { "Sala": { "type": "durable-object", "storage": "sqlite" } }
+}

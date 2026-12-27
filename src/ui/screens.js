@@ -25,11 +25,33 @@ export function createScreens(ctx, nav, open, view) {
 
   function menu() {
     mapa = MAPA;
-    const p = page('menu', `${tide(690, 800, `<g class="bicho"><g transform="${view.compact ? 'translate(690 420) rotate(9) scale(1.02)' : 'translate(530 468) rotate(7) scale(1.02)'}">${sharkSvg()}</g></g>`)}${logoSvg()}<div class="menu-ops"></div>
+    const p = page(ctx.porta?.disponible ? 'menu junto' : 'menu', `${tide(690, 800, `<g class="bicho"><g transform="${view.compact ? 'translate(690 420) rotate(9) scale(1.02)' : 'translate(530 468) rotate(7) scale(1.02)'}">${sharkSvg()}</g></g>`)}${logoSvg()}<div class="menu-ops"></div>
 ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), otro: lugar(MAPA) })}</p>` : ''}<div class="cartela m">${t('menu.reparto')}</div>`);
     const ops = p.querySelector('.menu-ops');
-    ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.mapa'), () => open('mapas')), nav.button(t('menu.rapida'), () => G().startRace({})), nav.button(t('menu.ajustes'), () => open('ajustes')), nav.button(t('menu.controles'), () => open('controles')), nav.link(t('menu.donar'), DONATE, 'dona'));
+    ops.append(nav.button(t('menu.elegir'), () => open('garaje')), nav.button(t('menu.mapa'), () => open('mapas')), nav.button(t('menu.rapida'), () => G().startRace({})), ...(ctx.porta?.disponible ? [nav.button(t('menu.amigo'), () => open('sala'))] : []), nav.button(t('menu.ajustes'), () => open('ajustes'), 'medio'), nav.button(t('menu.controles'), () => open('controles'), 'medio'), nav.link(t('menu.donar'), DONATE, 'dona'));
     return p;
+  }
+
+  /** Jugar con un amigo: crear la sala, mandarle el enlace y ver si ya ha llegado. Se vuelve a pintar con cada novedad (evento 'sala'). */
+  function sala() {
+    const po = ctx.porta, net = ctx.net, mal = net?.fallo ?? (po.fallo && 'fallo'), dins = !!net?.estat && !mal, crea = () => po.crea(), fuera = () => { po.surt(); open('menu'); };
+    const p = page('amigo', `${tide(700, 860)}<div class="hoja"><h1 class="m gastado">${t('sala.titulo')}</h1><p class="bajada">${t('sala.' + (mal || (!po.codi ? 'bajada' : !dins ? 'conecta' : net.tallat ? 'corte' : net.trencada ? 'nocarga' : !net.altre ? (po.meva ? 'manda' : 'solo') : net.estat.corren.includes(net.altre.lloc) ? 'sigue' : 'dos')))}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
+    if (!po.codi) { pila.append(nav.button(t('sala.crear'), crea), nav.button(t('menu.volver'), () => { po.fallo = false; open('menu'); })); nav.back = () => open('menu'); return p; }
+    // salir pide una segunda pulsacion: al crear la sala, este boton aparece justo donde se acaba de pulsar
+    nav.back = mal ? fuera : () => { nav.focus(nav.rows.length - 1); nav.pick(); };
+    if (mal) pila.append(nav.button(t(mal === 'llena' ? 'sala.crear' : 'sala.reintentar'), () => (mal === 'llena' ? crea() : mal === 'version' ? location.reload() : po.entra(po.codi))));
+    if (dins) {
+      const como = (g) => (!g ? 'falta' : !g.viu ? 'cortado' : g.llest ? 'listo' : net.estat.corren.includes(g.lloc) ? 'corre' : 'esta'), yo = { ...net.estat.gent.find((g) => g.lloc === net.jo), viu: !net.tallat }, enlace = po.enlace;
+      pila.before(el(`<div class="quien">${[['tu', yo], ['amigo', net.altre]].map(([k, g]) => `<div class="${como(g)}"><i></i><b class="m">${t('sala.' + k)}</b><span>${t('sala.' + como(g))}</span></div>`).join('')}</div>`));
+      const b = nav.button(t('sala.enviar'), async () => {
+        const dice = (k) => { const s = b.querySelector('span'); s.textContent = t(k); setTimeout(() => { s.textContent = t('sala.enviar'); }, 2500); };
+        if (MOVIL && navigator.share) try { await navigator.share({ title: 'MAREA ROJA', text: t('sala.invita'), url: enlace }); return; } catch (e) { if (e.name === 'AbortError') return; }
+        try { await navigator.clipboard.writeText(enlace); dice('sala.copiado'); } catch { dice('sala.copialo'); getSelection()?.selectAllChildren(p.querySelector('.enlace')); } // con el mando, o sin https, el navegador no deja: se copia a mano
+      }, 'envia');
+      pila.append(b, nav.button(t('mapas.garaje'), () => open('garaje'))); if (net.amo && !net.estat.corren.includes(net.altre?.lloc)) pila.append(nav.button(t('menu.mapa'), () => open('mapas'), 'sec'));
+      pila.after(el(`<p class="enlace">${enlace.replace(/^https?:\/\//, '')}</p>`));
+    }
+    pila.append(mal ? nav.button(t('sala.salir'), fuera, 'sec') : nav.sure(t('sala.salir'), fuera, 'sec')); return p;
   }
 
   function mapas() {
@@ -76,11 +98,12 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
     paintRow = { el: holder, side() {} }; nav.add(paintRow);
     // el foco se marca en la fila de dentro
     new MutationObserver(() => holder.firstChild?.classList.toggle('on', holder.classList.contains('on'))).observe(holder, { attributes: true, childList: true });
-    taller.append(
+    const mando = p.mando = !ctx.net || ctx.net.amo; // en una sala, las vueltas y la dificultad son las de quien la creo
+    if (mando) taller.append(
       nav.choice(t('garaje.dificultad'), Object.values(g.DIFFICULTIES).map((d) => ({ id: d.id, html: t(`dificultad.${d.id}.nombre`) })), () => S().garage.difficulty, (v) => g.setOption('difficulty', v), (v) => t(`dificultad.${v}.nota`)),
       nav.choice(t('garaje.vueltas'), g.LAP_OPTIONS.map((l) => ({ id: l, html: String(l) })), () => S().garage.laps, (v) => g.setOption('laps', v)));
     const ya = el('<div class="ya"></div>'), go = nav.button(t('garaje.correr'), () => { if (free()) g.startRace({ carId: id }); }); taller.append(ya); ya.append(go, nav.button(t('menu.volver'), () => open('menu'), 'sec'));
-    nav.back = () => open('menu'); pick(id); nav.start = 4; return p;
+    nav.back = () => open('menu'); pick(id); nav.start = nav.rows.length - 2; return p;
   }
 
   function ajustes(from) {
@@ -111,8 +134,8 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
   }
 
   function pausa() {
-    const g = G(), p = page('', `<div class="velo"></div>${tide(620, 800)}<div class="hoja"><h1 class="m gordo gastado">${t('pausa.titulo')}</h1><p class="bajada">${t('pausa.bajada')}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
-    pila.append(nav.button(t('pausa.seguir'), () => g.pause(false)), nav.sure(t('pausa.reiniciar'), () => g.restart()), nav.button(t('menu.ajustes'), () => open('ajustes', 'pausa')), nav.button(t('menu.controles'), () => open('controles', 'pausa')), nav.sure(t('pausa.abandonar'), () => g.toMenu()));
+    const g = G(), p = page('', `<div class="velo"></div>${tide(620, 800)}<div class="hoja"><h1 class="m gordo gastado">${t('pausa.titulo')}</h1><p class="bajada">${t(ctx.net ? 'sala.pausa' : 'pausa.bajada')}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
+    pila.append(nav.button(t('pausa.seguir'), () => g.pause(false)), ...(ctx.net ? [] : [nav.sure(t('pausa.reiniciar'), () => g.restart())]), nav.button(t('menu.ajustes'), () => open('ajustes', 'pausa')), nav.button(t('menu.controles'), () => open('controles', 'pausa')), nav.sure(t('pausa.abandonar'), () => g.toMenu()));
     nav.back = () => g.pause(false); return p;
   }
 
@@ -139,5 +162,5 @@ ${lines.map((l) => `<div class="linea m ${l[2] < 0 ? 'menos' : ''}"><span>${t('c
     };
     return p;
   }
-  return { menu, mapas, garaje, ajustes, controles, pausa, resultados };
+  return { menu, sala, mapas, garaje, ajustes, controles, pausa, resultados };
 }

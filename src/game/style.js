@@ -103,7 +103,7 @@ export function createStyle(ctx, game) {
   });
 
   events.on('car:wrecked', ({ car, by }) => {
-    if (!car || game.state !== 'race') return;
+    if (!car || (game.state !== 'race' && !game.corriendo)) return;
     if (car.isPlayer) { game.onPlayerWrecked(by); return; }
     const mine = by?.isPlayer || now - (hitAt.get(car) ?? -99) < 6;
     game.stats.rivalsDown++;

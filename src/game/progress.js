@@ -37,6 +37,8 @@ export function createProgress(ctx) {
       r.wrongWay = r.wrong > 1.1;
     },
     pass(v, skipped, onPass) { const r = v.race, i = r.next; r.passed++; r.since = 0; r.skipped = false; r.next = (i + 1) % NC; onPass?.(v, i, skipped); },
+    /** Pone al dia a quien se ha dejado de seguir un rato: ya ha pasado por `n` controles. */
+    alDia(v, n) { const r = v.race; if (r?.next === undefined || r.finished) return; r.passed = n; r.next = n % NC; r.lap = Math.ceil(n / NC); r.since = 0; r.skipped = false; },
     /** Distancia que queda hasta el siguiente control siguiendo la pista. */
     toNext(v) { return T.wrapS(CP[v.race.next] - v.race.s); },
     sort(list, out) {

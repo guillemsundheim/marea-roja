@@ -63,7 +63,7 @@ export class DamageModel {
   lose(amount, by) {
     const { car, lp } = this, d = car.damage; if (car.wrecked) return;
     if (by && by !== car) { car.lastHitBy = by; car.lastHitT = this.ctx.time.t; }
-    if (amount <= 0) return; if (car.weak && by?.isPlayer) amount *= 2; // remate
+    if (amount <= 0 || car.remot) return; if (car.weak && by?.isPlayer) amount *= 2; // remate
     const nz = lp.z / (car.def.length / 2), nx = lp.x / (car.def.width / 2), add = (k, v) => { d[k] = clamp(d[k] + v, 0, 1); }, z = amount * 2.1;
     if (nz > 0.35) add('front', z); else if (nz < -0.35) add('rear', z);
     if (Math.abs(nx) > 0.55 && Math.abs(nz) < 0.92) add(nx > 0 ? 'left' : 'right', z);

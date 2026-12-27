@@ -15,7 +15,7 @@ export default {
     recuperando: 'Txartel grafikoa berrabiarazi egin da. Irudia berreskuratzen…',
   },
   menu: {
-    elegir: 'Aukeratu autoa', mapa: 'Aukeratu mapa', rapida: 'Abiatu zuzenean', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
+    elegir: 'Aukeratu autoa', mapa: 'Aukeratu mapa', rapida: 'Abiatu zuzenean', amigo: 'Lagun baten aurka', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
     seguro: 'Ziur? Sakatu berriro',
     reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna, Tía Chelo, Avi Quimet <i>eta</i>Rita Revolts <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -195,6 +195,7 @@ export default {
     tiempo: { title: 'Denbora agortu da', lines: ['Jakin dezazun: noizean behin norbait harrapatzeak laguntzen du.', 'Marea igo da, eta motorra bero duzula harrapatu zaitu.', 'Erlojua ere zonbia zen: ez zen inoiz gelditzen.'] },
     desguace: { title: 'Dena txatarra', lines: ['Zure autoa uharri artifiziala da jada.', 'Arrainek eskertzen dizute. Zure aseguruak, ez.', 'Krediturik gabe ez dago txapistarik. Kostaldeko legea da.'] },
     puesto: { title: 'Berandu eta hondarrez', lines: ['Norbait zu baino lehen iritsi da. Txikitu izan bazenu!', 'Amaitu duzu, behintzat. Bainulari gehienek ezin dute gauza bera esan.', 'Hondartzako lehen lerroan lekua kendu dizute.'] },
+    solo: { title: 'Lekukorik gabe', lines: ['Gelarekiko konexioa eten da. Inork ez daki nor iritsi den lehenengo: esan zu izan zarela.', 'Konexiorik gabe amaitu duzu. Lasterketak ez du balio, baina kolpeek bai.'] },
   },
   frases: { // guasa: se saca una al azar de la baraja que toque
     kill: ['Toalla bat libre', 'Digestioa egin gabe', 'Honek ez du gehiago bainurik hartuko', 'Bikini-operazioa, amaituta', '50eko krema ez zen nahikoa', 'Bat gutxiago txiringitoko ilaran', 'Agur, siesta', 'Gatzez, ezin hobeto', 'Bi aldeetatik ondo egina', 'Berandu egin zaio', 'Kostaldeko oroigarria', 'Haizetakoan itsatsita', 'Hondarra kendu diozu', 'Hotela lehenago utzi du', 'Akabo oporrak', 'Goian bego, toallan bego'],
@@ -238,6 +239,17 @@ export default {
     air1: ['Hau da hau koska', 'Lurreratze-trena kanpoan'], air2: ['Charter hegaldia', 'Itsasorako bistekin'], air3: ['Ohorezko kaioa', 'Kontrol-dorrea, erantzun'],
     drift1: ['Feriako irristada', 'Goma denontzat'], drift2: ['Patinaje artistikoa', 'Epaimahaiak 9,8 eman dizu'],
     position: ['Kendu hortik, sutan noa eta', 'Ezkerretik eta keinukaririk gabe', 'Autoeskolan debekatutako aurreratzea'],
+  },
+  sala: {
+    titulo: 'Buruz buru', bajada: 'Sortu gela bat eta bidali esteka. Irekitzen duena zure aurka lehiatuko da, dagoen lekuan dagoela.', crear: 'Sortu gela', enviar: 'Bidali esteka', copiado: 'Esteka kopiatuta',
+    copialo: 'Kopiatu behetik', invita: 'Ausartzen zara? Irteera-lerroan zain naukazu.', salir: 'Irten gelatik', reintentar: 'Saiatu berriro', tu: 'Zu', amigo: 'Zure laguna', falta: 'Oraindik ez da iritsi',
+    esta: 'Gelan', listo: 'Lehiatzeko prest', corre: 'Lasterketan', cortado: 'Konexiorik gabe', manda: 'Bidali esteka lagunari. Irekitzen duenean, hemen agertuko da.',
+    dos: 'Zure laguna hemen da. Aukeratu autoak, eta lehiara.', solo: 'Zure laguna oraindik ez da iritsi', espero: 'Zure laguna ere prest egoteko zain', toca: 'Zure laguna prest dago. Zure txanda da',
+    sigue: 'Zure laguna oraindik lasterketan dago', seFue: 'Zure laguna gelatik irten da', carga: '{nombre} kargatzeko zain', fuera: '{nombre} joan da', acaba: '{nombre} iritsi da',
+    perdido: '{nombre}: seinalerik ez', conecta: 'Gelan sartzen', corte: 'Konexioa eten da. Berriro sartzen.', llena: 'Gela honetan bi daude dagoeneko. Beste bat sor dezakezu.',
+    version: 'Jokoa eguneratu da. Saiatu berriro.', relevo: 'Gela beste fitxa batean ireki duzu.', fallo: 'Orain ezin da gelan sartu. Begiratu konexioa edo saiatu geroago.',
+    pausa: 'Hemen lasterketa ez da gelditzen.', sola: 'Konexioa galdu da: hau zure kontura amaituko duzu',
+    nocarga: 'Ezin izan dira autoak kargatu. Begiratu konexioa eta saiatu berriro.',
   },
   mapas: {
     titulo: 'Hotza ala beroa?', bajada: 'Zonbiak denetan daude. Zuk tenperatura baino ez duzu aukeratzen.',

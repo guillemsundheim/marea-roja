@@ -15,7 +15,7 @@ export default {
     recuperando: 'La targeta gràfica s\'ha reiniciat. Recuperant la imatge…',
   },
   menu: {
-    elegir: 'Tria un cotxe', mapa: 'Tria un mapa', rapida: 'Cursa ràpida', ajustes: 'Opcions', controles: 'Controls', donar: "Compra'm una birra", volver: 'Torna',
+    elegir: 'Tria un cotxe', mapa: 'Tria un mapa', rapida: 'Cursa ràpida', amigo: 'Repta un amic', ajustes: 'Opcions', controles: 'Controls', donar: "Compra'm una birra", volver: 'Torna',
     seguro: 'Segur? Prem un altre cop',
     reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna, Tía Chelo, Avi Quimet <i>i</i>Rita Revolts <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>i el</i>Padre Marejada <i>centenars de</i>banyistes <i>sense assegurança</i>',
   },
@@ -195,6 +195,7 @@ export default {
     tiempo: { title: 'S\'ha acabat el temps', lines: ['Atropellar algú de tant en tant ajuda, perquè ho sàpigues.', 'Ha pujat la marea i t\'ha enxampat amb el motor calent.', 'El rellotge també era un zombi: no s\'aturava mai.'] },
     desguace: { title: 'Sinistre total', lines: ['El teu cotxe ja és un escull artificial.', 'Els peixos t\'ho agraeixen. L\'asseguradora, no tant.', 'Sense crèdits no hi ha planxista. És la llei de la costa.'] },
     puesto: { title: 'Tard i amb sorra', lines: ['Algú ha arribat abans. Haver-lo destrossat.', 'Has acabat, que ja és més del que poden dir la majoria dels banyistes.', 'T\'han pres el lloc a primera línia de mar.'] },
+    solo: { title: 'Sense testimonis', lines: ['S\'ha tallat la connexió amb la sala. Ningú no sap qui ha arribat primer: digues que tu.', 'Has acabat sense connexió. La cursa no compta, però les bonyegades sí.'] },
   },
   frases: {
     kill: ['Tovallola lliure', 'Ni digestió ni punyetes', 'Aquest ja no es banya', 'Operació biquini: enllestida', 'Amb factor 50 no n\'hi havia prou', 'Un menys a la cua de la guingueta', 'S\'ha acabat la migdiada', 'Al punt de sal', 'Fet per totes dues bandes', 'Ha begut oli', 'Souvenir de parabrisa', 'Li has espolsat la sorra', 'Ha deixat l\'habitació abans d\'hora', 'Al cel sia'],
@@ -238,6 +239,17 @@ export default {
     air1: ['Bon sot', 'Tren d\'aterratge fora'], air2: ['Vol xàrter', 'Amb vistes al mar'], air3: ['Gavina honorífica', 'Torre de control, contesti'],
     drift1: ['Derrapatge de fira', 'Goma per a tothom'], drift2: ['Patinatge artístic', 'Un 9,8 del jurat'],
     position: ['Aparta\'t, que cremo', 'Per l\'esquerra i sense intermitent', 'Passi-ho bé!'],
+  },
+  sala: {
+    titulo: 'Cara a cara', bajada: 'Crea una sala i envia l\'enllaç. Qui l\'obri corre contra tu, sigui on sigui.', crear: 'Crea una sala', enviar: 'Envia l\'enllaç', copiado: 'Enllaç copiat',
+    copialo: 'Copia\'l de sota', invita: 'T\'hi atreveixes? T\'espero a la graella.', salir: 'Surt de la sala', reintentar: 'Torna a entrar', tu: 'Tu', amigo: 'El teu amic', falta: 'Encara no ha arribat',
+    esta: 'A la sala', listo: 'A punt per córrer', corre: 'Corrent', cortado: 'Sense connexió', manda: 'Envia l\'enllaç al teu amic. Quan l\'obri, sortirà aquí.',
+    dos: 'El teu amic ja és aquí. Trieu cotxe i a córrer.', solo: 'El teu amic encara no ha arribat', espero: 'Esperant que el teu amic també estigui a punt', toca: 'El teu amic ja està a punt. Et toca a tu',
+    sigue: 'El teu amic encara corre', seFue: 'El teu amic ha sortit de la sala', carga: 'Esperant que carregui {nombre}', fuera: '{nombre} ha marxat', acaba: '{nombre} ha arribat',
+    perdido: '{nombre}: sense senyal', conecta: 'Entrant a la sala', corte: 'S\'ha tallat la connexió. Tornant a entrar.', llena: 'En aquesta sala ja n\'hi ha dos. En pots crear una altra.',
+    version: 'El joc s\'ha actualitzat. Torna a entrar.', relevo: 'Has obert la sala en una altra pestanya.', fallo: 'Ara no es pot entrar a la sala. Comprova la connexió o prova-ho més tard.',
+    pausa: 'Aquí la cursa no es para.', sola: 'S\'ha perdut la connexió: aquesta l\'acabes pel teu compte',
+    nocarga: 'No s\'han pogut carregar els cotxes. Comprova la connexió i torneu-ho a provar.',
   },
   mapas: {
     titulo: 'Mar, roca o neu?', bajada: 'De zombis n\'hi ha a tot arreu. Tu només tries la temperatura.',

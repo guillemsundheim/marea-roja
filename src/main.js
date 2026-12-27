@@ -10,6 +10,7 @@ import { need } from './core/need.js';
 import { MOVIL } from './core/device.js';
 import { t } from './core/i18n.js';
 import { MAPA, MAPAS, arrancado } from './core/mapa.js';
+import { createPorta } from './net/porta.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -45,6 +46,8 @@ const ctx = {
 };
 window.__game = ctx;
 ctx.input = createInput(ctx);
+const mods = []; // los modulos vivos, en el orden en que se llaman
+ctx.porta = createPorta(ctx, mods);
 
 const status = (text, f) => { ctx.loading = { text, f }; ctx.events.emit('loading', ctx.loading); globalThis.__setLoading?.(text, f); };
 
@@ -53,7 +56,7 @@ async function boot() {
   if (MAPA !== MAPAS[0]) document.querySelector('#loading h1')?.insertAdjacentHTML('afterend', `<h2>${t(`mapas.${MAPA}.nombre`)}</h2>`);
   status(t('carga.inicio'), 0);
   // El codigo y los ficheros grandes se piden ya, mientras la CPU prepara la fisica
-  const active = MODULES.filter(([n]) => (!only || only.includes(n)) && (n !== 'ocean' || track.MAR) && (n !== 'nubes' || track.DEF.nubes)); // el mar de agua, el de nubes o ninguno
+  const active = MODULES.filter(([n]) => (!only || only.includes(n)) && (n !== 'ocean' || track.MAR) && (n !== 'nubes' || track.DEF.nubes) && (n !== 'audio' || globalThis.isSecureContext !== false)); // sin https el navegador no da el motor de sonido; el mar de agua, el de nubes o ninguno
   let broken = null; // sin terreno o sin coches no hay juego: mejor decirlo
   const loading = Promise.all(active.map(([n, load]) => need(load).catch((e) => { console.error(`[modulo ${n}] no carga:`, e); if (n !== 'audio') broken ??= e; return null; })));
   if (!only) preload(ctx);
@@ -91,11 +94,11 @@ async function boot() {
   }
   status(t('carga.gpu'), 0.97);
   try { await ctx.render.precompile?.(); } catch (e) { console.error('[render.precompile]', e); }
-  const mods = MODULES.map(([n]) => ctx[n]).filter(Boolean);
+  mods.push(...MODULES.map(([n]) => ctx[n]).filter(Boolean));
   const run = (method, arg) => { for (const m of mods) if (m[method]) { try { m[method](arg); } catch (e) { fail(m, method, e); } } };
   const failed = new Set();
   const warn = (k, e) => { if (!failed.has(k)) { failed.add(k); console.error(`[${k}]`, e); } };
-  const fail = (m, method, e) => warn(MODULES.find(([n]) => ctx[n] === m)?.[0] + '.' + method, e);
+  const fail = (m, method, e) => warn((MODULES.find(([n]) => ctx[n] === m)?.[0] ?? 'net') + '.' + method, e);
   // Fallos sin vuelta atras: se para la simulacion y se ofrece recargar. El bucle sigue (sonido e imagen en pausa).
   let dead = false, badRenders = 0;
   const die = (k, e, text) => { warn(k, e); dead = ctx.paused = true; showCrash(ctx, t('fallo.titulo'), text); };
@@ -117,8 +120,9 @@ async function boot() {
     const dt = ctx.paused || dead ? 0 : real * ctx.time.scale;
     ctx.time.dt = dt; ctx.time.realDt = real; ctx.time.t += dt; ctx.time.frame++;
     try { ctx.input.update(); } catch (e) { warn('input.update', e); }
-    acc += dt; let n = 0;
+    acc += dt; ctx.time.now = now; let n = 0;
     while (acc >= STEP && n < 12) {
+      ctx.time.acc = acc;
       run('fixedUpdate', STEP);
       // si step() revienta, el mundo de Rapier queda bloqueado a medias y ya no admite ninguna llamada
       try { ctx.physics.step(ctx.eventQueue); } catch (e) { die('physics.step', e, t('fallo.fisica')); break; }
@@ -148,6 +152,7 @@ async function boot() {
   // render intenta primero recuperar la imagen y corta el evento; aqui solo llega si no puede (o si no esta render)
   ctx.renderer?.domElement.addEventListener('webglcontextlost', (e) => die('webgl', e.statusMessage || 'contexto perdido', t('fallo.gpu')));
   if (globalThis.__version?.going()) return;
+  if (params.has('sala')) await ctx.porta.entra(params.get('sala')); // el enlace de un amigo
   status(t('carga.fin'), 1);
   requestAnimationFrame(frame);
 }

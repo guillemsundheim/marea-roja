@@ -71,7 +71,7 @@ export function createHud(ctx, root) {
     update(dt) {
       if (!on) return; t += dt; const G = ctx.game, me = ctx.vehicles?.player; if (!G) return;
       // reloj
-      const T = G.timeLeft ?? 0, low = T < 10; put(clockT, low ? dec(T, 1) : `${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}`); clock.classList.toggle('poco', T < 15 && G.state !== 'countdown');
+      const T = ctx.net ? G.elapsed : G.timeLeft ?? 0, low = !ctx.net && T < 10; put(clockT, low ? dec(T, 1) : `${Math.floor(T / 60)}:${String(Math.floor(T % 60)).padStart(2, '0')}`); clock.classList.toggle('poco', !ctx.net && T < 15 && G.state !== 'countdown');
       if ((flush -= dt) <= 0 && (Math.abs(addT) >= 0.5 || addC)) {
         flush = 0.32;
         if (Math.abs(addT) >= 0.5) { fly(clock, `${addT > 0 ? '+' : ''}${dec(addT, addT < 10 && addT % 1 ? 1 : 0)}`, addT < 0, 'left:100%;top:1.2rem;margin-left:.6rem'); addT = 0; }

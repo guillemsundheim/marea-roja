@@ -7,8 +7,8 @@ import { MAPAS, KM } from '../src/core/mapa.js';
 import es from '../src/i18n/es.js';
 
 const langs = process.argv.length > 2 ? process.argv.slice(2) : ['en', 'ca', 'eu', 'gl'];
-const BODY = /^(mapas\.(bajada|nota|\w+\.lema)$|rotulo|fallo|carga|pausa\.bajada|cortina\.(consejos|teclado|tactil)|tactil\.(?!desliza|gas|freno|derrape|toca|gira$)|ajustes\.(bajada|credito)|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
-const MAX = [[/^mapas\.(titulo|garaje|ir)$/, 20], [/^mapas\.largo$/, 26], [/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(movil|baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
+const BODY = /^(sala\.(?!titulo|crear|enviar|copiado|copialo|salir|reintentar|tu$|amigo|fuera|acaba)|mapas\.(bajada|nota|\w+\.lema)$|rotulo|fallo|carga|pausa\.bajada|cortina\.(consejos|teclado|tactil)|tactil\.(?!desliza|gas|freno|derrape|toca|gira$)|ajustes\.(bajada|credito)|controles\.(?!titulo|teclado|mando)|dificultad\.\w+\.nota|coche\.\w+\.(lema|historia)|final\.\w+\.lines|cuenta\.(mesa|vuelta1|vueltasN|banistas|rivales|mejorCombo|ninguna|porHacer))/; // textos que no van con la fuente propia
+const MAX = [[/^sala\.(crear|enviar|copiado|copialo|salir|reintentar)$/, 18], [/^sala\.(tu|amigo)$/, 12], [/^mapas\.(titulo|garaje|ir)$/, 20], [/^mapas\.largo$/, 26], [/^garaje\.(velocidad|empuje|agarre|blindaje|peso|pintura|dificultad|vueltas)$/, 11], [/^ajustes\.(idioma|calidad|volumen|musica|efectos|giro|marcador)$/, 17], [/^ajustes\.(movil|baja|media|alta|ultra)$/, 9], [/^dificultad\.\w+\.nombre$/, 9],
   [/^controles\.(?!titulo|bajada)/, 23], [/^tecla\./, 11], [/^tactil\.(gas|freno|derrape|toca)$/, 9], [/^tactil\.(girar|acelera|frena|nitro|derrapa|repara|camara|mapa)$/, 32], [/^menu\.(?!seguro|reparto)/, 17], [/^bidon\.\w+\.nombre$/, 24], [/^frases\./, 42], [/^coche\.\w+\.nombre$/, 17], [/^aviso\.\w+Sub$/, 50], [/^cuenta\.(pagado|moroso)$/, 10], [/^hud\.ya$/, 12]];
 const known = new Set(CHARS.flatMap((c) => [c, c.toLocaleLowerCase('es')]).concat(' '));
 const holes = (s) => (s.match(/\{\w+\}|<[^>]+>/g) ?? []).sort().join(' ');
@@ -71,7 +71,7 @@ for (const [tipo, k] of [['socorrista', 'camiseta'], ['heladero', 'helados']]) f
 
 // claves escritas tal cual en el código que no existan en es.js
 const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js') && !/i18n/.test(f)); let used = 0;
-for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr|tx)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|tactil|pausa|cuenta|hud|aviso|golpe|bidon|final|frases|mapas)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
+for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr|tx)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|tactil|pausa|cuenta|hud|aviso|golpe|bidon|final|frases|sala|mapas)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
 { // barajas de guasa: las que pide phrases.js segun el tipo de zombi y las que se piden por su nombre
   const D = [...readFileSync('src/game/phrases.js', 'utf8').matchAll(/return '(\w+)'/g), ...files.flatMap((f) => [...readFileSync('src/' + f, 'utf8').matchAll(/\bphrase\('(\w+)'\)/g)])].map((m) => m[1]);
   for (const k of new Set(D)) { used++; if (!Array.isArray(es.frases[k])) err('es', 'frases.' + k, 'se pide en el codigo y no existe'); }

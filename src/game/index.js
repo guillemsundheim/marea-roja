@@ -28,9 +28,9 @@ export async function createGame(ctx) {
     // ------------------------------------------------------------ marcador
     has: (id) => powerups.active.has(id),
     addCredits(n, reason) { n = Math.round(n); if (!n) return; this.credits = Math.max(0, this.credits + n); if (n < 0) this.stats.spent -= n; events.emit('credits', { amount: n, total: this.credits, reason }); },
-    addTime(n, reason) { if (this.ending || this.state !== 'race') return; this.timeLeft = Math.min(RULES.maxTime, Math.max(0, this.timeLeft + n)); events.emit('time', { amount: n, reason }); },
+    addTime(n, reason) { if (this.ending || this.state !== 'race' || ctx.net) return; this.timeLeft = Math.min(RULES.maxTime, Math.max(0, this.timeLeft + n)); events.emit('time', { amount: n, reason }); },
     /** Cámara lenta: baja a `to` y vuelve sola tras `secs` segundos reales. */
-    slowmo(to, secs) { if (!slow || to <= slow.to) slow = { to, t: Math.max(secs, slow?.t ?? 0) }; },
+    slowmo(to, secs) { if (ctx.net) return; if (!slow || to <= slow.to) slow = { to, t: Math.max(secs, slow?.t ?? 0) }; },
     repairCost() { const v = ctx.vehicles?.player; return v ? Math.max(0, Math.ceil(((1 - (v.hp ?? 1)) * RULES.repairFull * this.diff.repair * this.repairRate) / 10) * 10) : 0; },
     /** El chapista sube la tarifa según lo que ya haya arreglado (da igual a trozos que de una vez). */
     raiseRate(damage) { this.repairRate *= RULES.repairRise ** Math.max(0, damage); },
@@ -38,15 +38,15 @@ export async function createGame(ctx) {
 
     // ------------------------------------------------------------ garaje
     isUnlocked: (id) => carDef(id)?.playable || save.unlocked.includes(id),
-    unlock(id) { save.totals.wrecks++; if (!this.isUnlocked(id)) { save.unlocked.push(id); this.stats.unlocked = [...(this.stats.unlocked ?? []), id]; } writeSave(save); },
-    selectCar(id) { if (!this.isUnlocked(id)) return false; save.garage.car = id; showroom.show(id); writeSave(save); return true; },
-    setPaint(i) { save.garage.paint[save.garage.car] = i; showroom.paint(); writeSave(save); },
+    unlock(id) { if (ctx.net) return; save.totals.wrecks++; if (!this.isUnlocked(id)) { save.unlocked.push(id); this.stats.unlocked = [...(this.stats.unlocked ?? []), id]; } writeSave(save); },
+    selectCar(id) { if (!this.isUnlocked(id)) return false; save.garage.car = id; showroom.show(id); writeSave(save); ctx.net?.canvia(); return true; },
+    setPaint(i) { save.garage.paint[save.garage.car] = i; showroom.paint(); writeSave(save); ctx.net?.canvia(); },
     paintOf(id) { const list = paints(carDef(id)); return list[save.garage.paint[id] ?? 0] ?? list[0]; },
-    setOption(k, v) { save.garage[k] = v; writeSave(save); },
+    setOption(k, v) { save.garage[k] = v; writeSave(save); if (k !== 'map') ctx.net?.canvia(); },
     /** Marcas de cada mapa. Las de Sitges van sueltas en save.records, como cuando era el unico. */
     recordsOf: (id) => (id === MAPAS[0] ? save.records : (save.records[id] ??= {})),
     /** El mapa se decide al cargar la pagina: se guarda, sube la marea, se recarga y se vuelve derecho al garaje. */
-    elegirMapa(id) { this.setOption('map', id); if (id === MAPA) return this.toGarage(); raceId++; this.loading = true; setTimeout(recargar, 620, id); },
+    elegirMapa(id) { this.setOption('map', id); if (id === MAPA) return this.toGarage(); ctx.net?.mapa(id); raceId++; this.loading = true; setTimeout(recargar, 620, id); },
     setSetting(k, v) { save.settings[k] = v; writeSave(save); applySettings(k); if (k === 'lang') relabel(v); },
 
     // ------------------------------------------------------------ estados
@@ -62,6 +62,7 @@ export async function createGame(ctx) {
       const id = ++raceId, g = save.garage;
       const cfg = { carId: o.carId ?? g.car, difficulty: o.difficulty ?? g.difficulty, laps: o.laps ?? g.laps, rivals: o.rivals };
       if (!carDef(cfg.carId)) cfg.carId = 'tiburon';
+      if (ctx.net && !o.xarxa) { raceId--; this.lastRace = cfg; ctx.net.llest({ ...cfg, pintura: this.paintOf(cfg.carId).slice(0, 2) }); return; } // en una sala se corre cuando estan todos
       cfg.rivals ??= this.pickRivals(cfg.carId);
       this.loading = true; clearRace();
       if (!o.instant) await new Promise((r) => setTimeout(r, 620)); // la marea tapa la pantalla antes de cambiar de escena
@@ -70,18 +71,20 @@ export async function createGame(ctx) {
       showroom.hide();
       ctx.vehicles?.clear?.(); ctx.zombies?.reset?.();
       const rivals = cfg.rivals.map(carDef), slot = this.diff.slot, spawns = [];
-      for (let i = 0, k = 0; i <= rivals.length; i++) {
+      for (const j of o.xarxa ?? []) { const p = ctx.track.gridSlot(j.lloc); spawns.push(ctx.vehicles.spawn(j.cotxe, { isPlayer: j.jo, ai: false, x: p.x, z: p.z, heading: p.heading, name: j.jo ? t('aviso.tu') : j.nom }).then((v) => { if (v) { v.lloc = j.lloc; if (!j.jo) { v.remot = v.manual = true; v.model.setPaint?.(...j.pintura); } } })); }
+      if (!o.xarxa) for (let i = 0, k = 0; i <= rivals.length; i++) {
         const p = ctx.track.gridSlot(i), mine = i === slot, d = mine ? carDef(cfg.carId) : rivals[k++];
         spawns.push(ctx.vehicles?.spawn?.(d.id, { isPlayer: mine, x: p.x, z: p.z, heading: p.heading, name: mine ? t('aviso.tu') : d.driver }));
       }
       try { await Promise.all(spawns); } catch (e) {
         console.error('[game] no se pueden colocar los coches', e);
+        if (o.xarxa) { if (id === raceId) ctx.net?.falla(); return; }
         // sin cobertura para bajar rivales nuevos: se repite la ultima parrilla, que ya esta en memoria
         if (id === raceId && lastGrid && !o.again) return this.startRace({ ...cfg, rivals: lastGrid.filter((d) => d !== cfg.carId).slice(0, RULES.rivals), skipCount: o.skipCount, instant: true, again: true });
         if (id === raceId) { ctx.paused = true; showCrash(ctx, t('fallo.titulo'), t('fallo.red')); } return;
       }
       if (id !== raceId) return;
-      lastGrid = [cfg.carId, ...cfg.rivals];
+      if (!o.xarxa) lastGrid = [cfg.carId, ...cfg.rivals];
       const [c1, c2] = this.paintOf(cfg.carId); this.player?.model?.setPaint?.(c1, c2);
       for (const v of ctx.vehicles?.list ?? []) {
         progress.init(v); v.freeze?.(true);
@@ -98,21 +101,28 @@ export async function createGame(ctx) {
       if (ctx.camRig) { ctx.camRig.target = this.player; ctx.camRig.setMode?.('chase'); ctx.camRig.cut?.(); }
     },
     restart() { const o = { ...this.lastRace }; if (this.state === 'results') delete o.rivals; return this.startRace(o); }, // reiniciar repite rivales; otra carrera los cambia
-    pause(on = !ctx.paused) {
-      if (on && !['race', 'countdown'].includes(this.state)) return;
+    /** quiero: lo ha pedido el jugador. En una sala nadie puede parar la carrera de los demas: solo se abre el menu, y nunca solo. */
+    pause(on = !ctx.paused, quiero = false) {
+      if (on && (!['race', 'countdown'].includes(this.state) || (ctx.net && !quiero))) return;
       if (!on && this.state !== 'paused') return;
-      ctx.paused = on; if (on) { this.beforePause = this.state; setState('paused'); } else setState(this.beforePause ?? 'race');
+      ctx.paused = on && !ctx.net; if (on) { this.beforePause = this.state; setState('paused'); } else setState(this.beforePause ?? 'race');
     },
 
     // ------------------------------------------------------------ avería total
     onPlayerWrecked() {
       if (this.ending || this.revive) return;
+      if (ctx.net) { this.revive = { t: 5, cost: 0 }; events.emit('announce', { text: t('hud.destrozado'), style: 'bad', revive: true }); return; }
       const cost = Math.round((RULES.reviveCost * this.diff.repair * this.repairRate) / 100) * 100;
       this.slowmo(0.25, 1.6);
       if (this.credits >= cost) { this.revive = { t: RULES.reviveWindow, cost }; events.emit('announce', { text: t('hud.destrozado'), style: 'bad', revive: true }); } // el HUD lo canta con su propio cartel
       else finish('derrota', 'desguace');
     },
   };
+  /** La sala ha dicho en que puesto se ha llegado; solo: no se ha podido saber. */
+  game.arribaXarxa = (primero, solo) => { if (!solo) game.position = primero ? 1 : 2; finish(primero ? 'vueltas' : 'derrota', primero ? 'vueltas' : solo ? 'solo' : 'puesto'); };
+  game.alDia = (v, n) => progress.alDia(v, n);
+  /** En una sala, con el menu de pausa abierto la carrera sigue. */
+  Object.defineProperty(game, 'corriendo', { get: () => game.state === 'race' || (!!ctx.net && game.state === 'paused' && game.beforePause === 'race') });
   const style = createStyle(ctx, game), powerups = createPowerups(ctx, game), showroom = createShowroom(ctx, game);
   game.style = style; game.powerups = powerups; game.combo = style.combo; game.showroom = showroom;
 
@@ -140,21 +150,23 @@ export async function createGame(ctx) {
   // ---------------------------------------------------------------- final de carrera
   function finish(result, reason) {
     if (game.ending || game.state === 'results') return;
+    if (ctx.net && game.player?.race?.finishTime) game.elapsed = game.player.race.finishTime; // la sala tarda un momento en contestar
     style.bank(); game.ending = true; endT = 3.2; game.revive = null; game.slowmo(0.3, 1.8);
     const st = game.stats, end = t('final.' + (result === 'derrota' ? reason : result)), win = result !== 'derrota', r = game.player?.race;
     if (win) { save.totals.wins++; const prize = Math.round((5000 * game.diff.pay * Math.max(1, game.laps * 0.6)) / 100) * 100; st.prize = prize; game.credits += prize; }
     save.totals.kills += st.kills;
-    const book = game.recordsOf(MAPA), key = `${game.diff.id}-${game.laps}`, rec = book[key] ?? {}, news = {};
+    const book = ctx.net ? {} : game.recordsOf(MAPA), key = `${game.diff.id}-${game.laps}`, rec = book[key] ?? {}, news = {};
     if (result === 'vueltas' && (!rec.time || game.elapsed < rec.time)) { rec.time = game.elapsed; news.time = true; }
     if (r?.bestLap && (!book.lap || r.bestLap < book.lap)) { book.lap = r.bestLap; news.lap = true; }
     if (game.credits > (rec.credits ?? 0)) { rec.credits = game.credits; news.credits = true; }
+    if (ctx.net) for (const k in news) delete news[k]; // en una sala no hay marcas: ni se guardan ni se cantan
     book[key] = rec; writeSave(save);
     game.result = {
       result, reason, win, title: end.title, phrase: end.lines[(Math.random() * end.lines.length) | 0], position: game.position, elapsed: game.elapsed, bestLap: r?.bestLap ?? 0, stats: st,
-      record: rec, lapRecord: book.lap ?? 0, news, difficulty: t(`dificultad.${game.diff.id}.nombre`), laps: game.laps, lapsDone: Math.max(0, (r?.lap ?? 1) - 1), credits: game.credits, combo: style.combo.best,
+      record: rec, lapRecord: (ctx.net ? game.recordsOf(MAPA) : book).lap ?? 0, news, difficulty: t(`dificultad.${game.diff.id}.nombre`), laps: game.laps, lapsDone: Math.max(0, (r?.lap ?? 1) - 1), credits: game.credits, combo: style.combo.best,
       zombies: { killed: game.zombiesKilled, total: ctx.zombies?.total ?? 0 }, rivals: { down: st.rivalsDown, total: game.rivalsTotal, mine: game.wrecks }, unlocked: st.unlocked ?? [],
     };
-    events.emit('announce', { text: end.title, sub: t(win ? 'aviso.ganado' : 'aviso.perdido'), style: win ? 'big' : 'bad', final: true });
+    events.emit('announce', { text: end.title, sub: reason === 'solo' ? '' : t(win ? 'aviso.ganado' : 'aviso.perdido'), style: win ? 'big' : 'bad', final: true });
     events.emit('race:end', { result, reason });
   }
 
@@ -182,6 +194,7 @@ export async function createGame(ctx) {
   }
   const onMiss = (v) => { if (v.isPlayer) events.emit('announce', { text: t('aviso.saltado'), sub: t(ctx.input.tactil ? 'aviso.saltadoToca' : 'aviso.saltadoSub'), style: 'bad' }); };
   function lapsDone(v) {
+    if (ctx.net) { if (v.isPlayer) ctx.net.meta(); return; } // el orden de llegada lo da la sala
     if (v.isPlayer) { progress.sort(ctx.vehicles.list, standings); game.position = v.race.position; const first = !ctx.vehicles.list.some((o) => o !== v && o.race?.finished && !o.wrecked); finish(first ? 'vueltas' : 'derrota', first ? 'vueltas' : 'puesto'); }
     else if (!game.ending) {
       const n = ctx.vehicles.list.filter((o) => o.race?.finished && !o.wrecked).length; // el primero avisa a lo grande; los demás, de pasada
@@ -190,7 +203,7 @@ export async function createGame(ctx) {
   }
 
   // ---------------------------------------------------------------- acciones
-  events.on('action:pause', () => { if (['race', 'countdown'].includes(game.state) && !game.ending) game.pause(true); });
+  events.on('action:pause', () => { if (['race', 'countdown'].includes(game.state) && !game.ending) game.pause(true, true); });
   events.on('action:repair', () => {
     if (game.state !== 'race' || game.ending) return; const v = game.player; if (!v) return;
     if (game.revive) { pay(); return; }
@@ -225,7 +238,7 @@ export async function createGame(ctx) {
   };
 
   function stepCountdown(dt) {
-    count.t -= dt; if (game.rawThrottle > 0.5) perfect += dt; else perfect = 0;
+    count.t = ctx.net ? ctx.net.compte(count.n) : count.t - dt; if (game.rawThrottle > 0.5) perfect += dt; else perfect = 0;
     if (count.t > 0) return;
     count.n--; count.t = 0.95; game.countdown = count.n; events.emit('race:countdown', { n: count.n });
     if (count.n > 0) return;
@@ -238,9 +251,10 @@ export async function createGame(ctx) {
   function stepRace(dt) {
     const v = game.player, list = ctx.vehicles?.list ?? [];
     if (game.revive && v && !v.wrecked) game.revive = null; // lo ha arreglado un bidón antes de pagar
-    if (game.revive) { if ((game.revive.t -= ctx.time.realDt) <= 0) finish('derrota', 'desguace'); }
+    if (ctx.net && !game.ending) game.elapsed = ctx.net.temps(); // tambien destrozado: el reloj de la sala no para
+    if (game.revive) { if ((game.revive.t -= ctx.time.realDt) <= 0) { if (ctx.net) pay(); else finish('derrota', 'desguace'); } }
     else if (!game.ending) {
-      game.elapsed += dt; game.timeLeft -= dt;
+      if (!ctx.net) { game.elapsed += dt; game.timeLeft -= dt; }
       const c = Math.ceil(game.timeLeft); if (c !== lowTick) { if (c <= 10 && c < lowTick && c > 0) events.emit('time:low', { left: c }); lowTick = c; }
       if (game.timeLeft <= 0) { game.timeLeft = 0; finish('derrota', 'tiempo'); }
     }
@@ -250,7 +264,7 @@ export async function createGame(ctx) {
       if (game.position !== posSeen) { if (game.position < posSeen && game.elapsed > 12 && game.elapsed - posT > 9) { posT = game.elapsed; events.emit('announce', { text: ordinal(game.position), sub: phrase('position'), style: 'info' }); } posSeen = game.position; }
     }
     if (v) { game.stats.topSpeed = Math.max(game.stats.topSpeed, Math.abs(v.speedKmh ?? 0)); game.wrongWay = !game.ending && !!v.race?.wrongWay && !v.wrecked; }
-    if (game.ending) return;
+    if (game.ending || ctx.net) return;
     const rivals = list.filter((o) => !o.isPlayer);
     if (rivals.length && rivals.every((o) => o.wrecked)) { finish('destruccion', 'destruccion'); return; }
     const z = ctx.zombies;
@@ -276,9 +290,9 @@ export async function createGame(ctx) {
       }
       if (ctx.paused) return;
       if (game.state === 'countdown' && count) stepCountdown(dt);
-      else if (game.state === 'race') { stepRace(dt); style.update(dt); }
+      else if (game.corriendo) { stepRace(dt); style.update(dt); }
       powerups.update(dt); showroom.update(real);
-      if (game.ending && game.state === 'race' && (endT -= real) <= 0) setState('results');
+      if (game.ending && game.corriendo && (endT -= real) <= 0) setState('results');
       if (ctx.render?.effects && game.state === 'race') { const v = game.player; if (v) ctx.render.effects.damage = Math.max(0, 0.75 - (v.hp ?? 1)) * 1.1; }
     },
   });

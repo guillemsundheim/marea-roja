@@ -7,7 +7,7 @@ export const DIFFICULTIES = {
   salvaje: { id: 'salvaje', time: T(50), checkpoint: T(6), kill: 0.7, crash: 0.6, credits: 2500, slot: 5, ai: 0.92, aggression: 0.9,  repair: 1.5, pay: 1.75 },
 };
 const ALIAS = { easy: 'facil', facil: 'facil', 'fácil': 'facil', normal: 'normal', hard: 'salvaje', wild: 'salvaje', salvaje: 'salvaje' };
-export const difficulty = (d) => DIFFICULTIES[ALIAS[d] ?? 'normal'];
+export const difficulty = (d) => DIFFICULTIES[ALIAS[d]] ?? DIFFICULTIES.normal;
 export const LAP_OPTIONS = [1, 2, 3, 5];
 
 export const RULES = {

@@ -62,11 +62,11 @@ export const CSS = `
 #ui .elige button.color{width:3.6rem;height:2.9rem;padding:0;opacity:1;clip-path:polygon(4% 10%,96% 0,100% 88%,0 100%);background:linear-gradient(112deg,var(--a) 0 63%,var(--b) 63%)}#ui .elige button.color.si{width:6.2rem;background:linear-gradient(112deg,var(--a) 0 63%,var(--b) 63%)!important}
 #ui .nota{grid-column:2;font:400 1.6rem/1.25 "Trebuchet MS","Segoe UI",sans-serif;opacity:.88;min-height:2rem;letter-spacing:0;margin-top:.2rem}
 #ui .garaje .ya{margin:2rem 0 .3rem 1.6rem;display:flex;justify-content:space-between;padding-right:2rem;align-items:center}#ui .garaje .ya .op{font-size:4.6rem}#ui .garaje .ya .op.sec{font-size:2.6rem}
-#ui .cartel-coches{position:absolute;left:53rem;right:3rem;top:3rem;display:flex;justify-content:flex-end;gap:1rem}
+#ui .cartel-coches{position:absolute;width:81.2rem;right:3rem;top:3rem;display:flex;flex-wrap:wrap;gap:1rem}
 #ui .cartel-coches button{all:unset;cursor:pointer;position:relative;width:15.4rem;height:8.6rem;display:grid;place-items:center;opacity:.9}
 #ui .cartel-coches button::before{content:"";position:absolute;inset:0;background:var(--tinta);opacity:.86;clip-path:polygon(3% 6%,96% 0,100% 94%,0 100%)}
 #ui .cartel-coches svg{position:relative;width:12.4rem;margin-top:-1.6rem;color:var(--c)}#ui .cartel-coches em{position:absolute;left:0;right:0;bottom:.7rem;text-align:center;font-style:normal;font-size:1.65rem}
-#ui .cartel-coches button.si{transform:translateY(.8rem) rotate(-1.5deg) scale(1.08);opacity:1}#ui .cartel-coches button.si::before{background:var(--crema);opacity:1}#ui .cartel-coches button.si em{color:var(--tinta)}
+#ui .cartel-coches button.si{transform:translateY(.8rem) rotate(-1.5deg) scale(1.08);opacity:1}#ui .cartel-coches button.si::before{background:var(--crema);opacity:1}#ui .cartel-coches button.si em{color:var(--tinta)}#ui .cartel-coches button.si svg{overflow:visible}#ui .cartel-coches button.si path{stroke:var(--tinta);stroke-width:6;paint-order:stroke;stroke-linejoin:round}
 #ui .cartel-coches.on button.si::before{background:var(--sol)}
 #ui .cartel-coches button.no svg{color:#5d7a7d}#ui .cartel-coches button.no:not(.si) em{color:#9fb3ad}
 

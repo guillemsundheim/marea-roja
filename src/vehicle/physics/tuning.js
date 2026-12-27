@@ -31,6 +31,14 @@ const TUNE = {
     hull: { deck: 0.5, cabF: 0.4, cabR: -0.48, cabTop: 0.93, cabW: 0.92, clear: 0.24 } },
   sepulturero: { comH: 0.48, freq: 1.7, roll: 0.4, gears: 4, rear: 1.0, slide: 0.78, brake: 1.32,
     hull: { deck: 0.62, cabF: 0.12, cabR: -0.46, cabTop: 0.97, cabW: 0.76, clear: 0.22 } },
+  sardina: { comH: 0.38, freq: 2.0, travel: [0.19, 0.18], roll: 0.36, gears: 4, rear: 1.0, slide: 0.84, offroad: 0.35, brake: 1.5,
+    hull: { deck: 0.6, cabF: 0.215, cabR: -0.28, cabTop: 0.98, cabW: 0.72, clear: 0.2 } },
+  tramontana: { comH: 0.38, freq: 2.15, travel: [0.21, 0.2], gears: 6, rear: 1.02, slide: 0.87, roll: 0.3, offroad: 0.6, brake: 1.55,
+    hull: { deck: 0.64, cabF: 0.21, cabR: -0.43, cabTop: 0.97, cabW: 0.74, clear: 0.24 } },
+  naufragio: { comH: 0.54, freq: 1.7, travel: [0.22, 0.2], roll: 0.38, gears: 4, rear: 1.05, offroad: 0.5, brake: 1.32,
+    hull: { eye: 0.42, eyeZ: 0.17, deck: 0.56, cabF: 0.055, cabR: -0.215, cabTop: 0.95, cabW: 0.58, clear: 0.32 } },
+  cepo: { comH: 0.58, freq: 1.75, roll: 0.34, gears: 5, rear: 1.07, offroad: 0.3, brake: 1.32, steerMax: 0.58,
+    hull: { deck: 0.6, cabF: 0.435, cabR: 0.13, cabTop: 0.95, cabW: 0.86, clear: 0.32 } },
 };
 
 /** Curva de potencia normalizada (r = rpm 0..1): sube, pico hacia 0.85 y cae al corte. */

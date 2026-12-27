@@ -4,7 +4,7 @@ Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadid
 
 ![Una carrera por el paseo marítimo](docs/captura.jpg)
 
-Dos mapas, seis coches, cinco rivales y centenares de zombis:
+Dos mapas, diez coches, cinco rivales y centenares de zombis:
 
 - **Sitges**: el paseo, la playa, el puente y la iglesia al borde del mar, al atardecer.
 - **Montserrat**: el monasterio, las agujas de piedra, las herraduras y la cornisa sobre el valle, a primera hora.

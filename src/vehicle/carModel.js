@@ -45,6 +45,11 @@ function template(id) {
 /** Tras cambiar de lengua: rehace los rotulos de los modelos ya cargados (la textura es comun a todas sus copias). */
 export async function repaintLiveries() { for (const T of await Promise.allSettled([...templates.values()])) T.value?.livery.repaint(); }
 
+/** Al empezar una carrera, suelta de la grafica la pintura de los coches que no corren (el lienzo se conserva: three la vuelve a subir si hace falta). */
+export async function releaseLiveries(keep) {
+  for (const [id, p] of templates) { if (keep.includes(id)) continue; const T = await p.catch(() => null); if (T) { T.uploaded = false; T.livery.texture.dispose(); } }
+}
+
 /** Geometria propia: posicion, normal y dano se clonan; el resto de atributos y el indice se comparten. */
 function ownGeometry(src) {
   const g = new THREE.BufferGeometry(); for (const k in src.attributes) g.setAttribute(k, src.attributes[k]);

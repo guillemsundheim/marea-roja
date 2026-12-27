@@ -17,7 +17,7 @@ export default {
   menu: {
     elegir: 'Aukeratu autoa', mapa: 'Aukeratu mapa', rapida: 'Abiatu zuzenean', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
     seguro: 'Ziur? Sakatu berriro',
-    reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna <i>eta</i>Tía Chelo <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
+    reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna, Tía Chelo, Avi Quimet <i>eta</i>Rita Revolts <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
   cortina: { titulo: 'Marea gora dator', consejos: [
     'Aurkari batek gehiago balio du uretan bide-bazterrean baino.',
@@ -85,6 +85,30 @@ export default {
       historia: 'Denboraldi ona izan duen herritar bakarra. Harrapatu, bedeinkatu, kobratu eta berriz ere lanera.',
       desguace: 'Bere hileta, zerbitzua barne',
     },
+    sardina: {
+      nombre: 'SARDINA',
+      lema: 'Hondartzarako auto txikia, hegazkin-motorra duena. Ñimiñoa, urduria eta latazkoa.',
+      historia: 'Hirurogei uda daramatza bide bera egiten, hozkailua sabai gainean duela. Lehen, klaxona jotzen zioten mantso zihoalako. Orain ez da inor geratzen klaxona jotzeko.',
+      desguace: 'Latara itzuli da',
+    },
+    tramontana: {
+      nombre: 'TRAMONTANA',
+      lema: 'Rallyetako auto trinkoa, lau gurpileko trakzioduna. Bihurguneei hozka egiten die, eta sua botatzen du balaztatzean.',
+      historia: 'Hirugarren bihurgunean galdu zuen kopilotua, eta ez zen haren bila itzuli: denbora onean zihoan. Ordutik, berak irakurtzen ditu oharrak ozen.',
+      desguace: 'Bihurgunerik gabe geratu da',
+    },
+    naufragio: {
+      nombre: 'NAUFRAGIOA',
+      lema: 'Arrantza-ontzi gurpilduna, ainguraduna eta itsasora itzultzeko presarik ez duena.',
+      historia: 'Hiru aldiz hondoratu zen uda berean. Hirugarrenean, gurpilak jarri zizkion. Orain lehorrean egiten du arrantza, han gehiago harrapatzen baitu.',
+      desguace: 'Laugarren aldiz hondoratuta',
+    },
+    cepo: {
+      nombre: 'ZEPOA',
+      lema: 'Udal garabi blindatua. Astuna da, bultza egiten du, eta beti kobratzen du lana.',
+      historia: 'Isunak jartzen jarraitzen du, nahiz eta ordaintzeko inor ez den geratzen. Haren marka: berrogeita bi auto arratsalde batean, haietako hiru martxan zihoazela.',
+      desguace: 'Garabiak eraman du',
+    },
   },
   rotulo: {
     cebo: 'BEITA RACING', salmuera: 'GATZUN 40W',
@@ -93,6 +117,10 @@ export default {
     lab: 'SAL LAB.',
     eternidad: 'BETIKO IZOZKIAK, BETIRAKO', helados: 'Izozkiak', autor: 'ODOL HOTZEAN EGINAK', sabores: 'BAINILA · BUREZURRA · GATZA · GIBELA', polo: 'POLOA 50', fiamos: 'ZORRIK EZ · HATZIK EZ DA ITZULTZEN', llorar: 'NEGARRA DEBEKATUTA', sonrie: 'IRRIBARRE', vainilla: 'BAINILAZKOA?', yaNo: 'AKABO', fresquito: 'FRESKO-FRESKOA!',
     pompas: 'HILETAK, HIL ALA BIZI',
+    aceite: 'MOTOR-OLIOTAN', falta: 'ASKO FALTA DA?',
+    notas: 'EZKERRA 3 · ZONBIA · ESKUINA 2', copiloto: 'KOPILOTU BILA',
+    pescado: 'ARRAIN FRESKOA (ATZOKOA)', agua: 'GIZONA URETAN',
+    municipal: 'UDAL GARABIA', retirado: 'GARABIAK DARAMA', pague: 'ORDAINDU',
   },
   ajustes: {
     titulo: 'Ezarpenak', bajada: 'Beren kabuz gordetzen dira, hondarra bainujantzian bezala.', idioma: 'Hizkuntza',
@@ -213,7 +241,7 @@ export default {
       nombre: 'Montserrat',
       lema: 'Monasterioa, harrizko orratzak eta bazterbiderik gabeko bihurguneak. Hemen ez da inor itotzen: amildu egiten da.',
       textos: {
-        menu: { reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna <i>eta</i>Tía Chelo <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho <i>eta</i>Padre Marejada <i>eta ehunka</i>mendizale <i>asegururik gabe</i>' },
+        menu: { reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna, Tía Chelo, Avi Quimet <i>eta</i>Rita Revolts <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>eta</i>Padre Marejada <i>eta ehunka</i>mendizale <i>asegururik gabe</i>' },
         carga: { inicio: 'Kantinplorak betetzen', terrain: 'Orratzei punta ateratzen', props: 'Arteak landatzen', zombies: 'Mendizaleak esnatzen' },
         ajustes: { bajada: 'Beren kabuz gordetzen dira, lokatza botetan bezala.' },
         cortina: { consejos: { 0: 'Aurkari batek gehiago balio du amildegian arekan baino.' } },

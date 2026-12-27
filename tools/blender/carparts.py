@@ -99,16 +99,17 @@ def limb(a, b, c, r0, r1, r2, mat):
     return tube(P, np.where(t < .5, lerp(r0, r1, t * 2), lerp(r1, r2, t * 2 - 1)), 9, mat)
 
 
-def figure(kind, hands=((.16, .42, .52), (-.16, .42, .52)), lean=0.):
-    """Piloto sentado. Origen: cadera. Mira a +Z. Alto de cabeza ~ .62 sobre la cadera."""
-    cl = dict(marea=('red', 'black', 'cream'), kahuna=('orange', 'tan', 'skin2'), chelo=('purple', 'white', 'skin'), sal=('white', 'teal', 'pale'), cucurucho=('white', 'pink', 'white'), padre=('black', 'black', 'pale'))[kind]
-    top_, leg, hand = cl; sleeves = 'skin2' if kind == 'kahuna' else top_
+def figure(kind, hands=((.16, .42, .52), (-.16, .42, .52)), lean=0., look=None, head=None):
+    """Piloto sentado. Origen: cadera. Mira a +Z. Alto de cabeza ~ .62 sobre la cadera.
+    Piloto a medida: look = (torso, piernas, manos, mangas, piel) y head(hy) -> [mallas] con lo suyo (pelo, sombrero, gafas...)."""
+    cl = look[:3] if look else dict(marea=('red', 'black', 'cream'), kahuna=('orange', 'tan', 'skin2'), chelo=('purple', 'white', 'skin'), sal=('white', 'teal', 'pale'), cucurucho=('white', 'pink', 'white'), padre=('black', 'black', 'pale'))[kind]
+    top_, leg, hand = cl; sleeves = look[3] if look else 'skin2' if kind == 'kahuna' else top_
     ms = [soft(.36, .30, .25, .7, 14, top_).T((0, .34, -.03)), soft(.33, .34, .24, .75, 14, top_).T((0, .14, 0)), limb((.15, .44, -.02), (.25, .24, .16), hands[0], .062, .048, .036, sleeves), limb((-.15, .44, -.02), (-.25, .24, .16), hands[1], .062, .048, .036, sleeves)]
     for s in (-1, 1): ms.append(limb((s * .10, .0, .02), (s * .13, .10, .42), (s * .10, -.22, .66), .085, .068, .05, leg)); ms.append(ball(.066, mat=top_, seg=10).T((s * .165, .43, -.02)))
     for h in hands: ms.append(soft(.075, .085, .09, .7, 8, 'black' if kind in ('marea', 'padre') else hand).T(h))
     H = []; hy = .62
-    H.append(tube([(0, .44, -.01), (0, .54, 0)], .052, 10, 'skin' if kind != 'marea' else 'black'))
-    skin = {'kahuna': 'skin2', 'chelo': 'skin', 'sal': 'pale', 'cucurucho': 'white', 'padre': 'pale', 'marea': 'skin'}[kind]
+    H.append(tube([(0, .44, -.01), (0, .54, 0)], .052, 10, look[4] if look else 'skin' if kind != 'marea' else 'black'))
+    skin = look[4] if look else {'kahuna': 'skin2', 'chelo': 'skin', 'sal': 'pale', 'cucurucho': 'white', 'padre': 'pale', 'marea': 'skin'}[kind]
     if kind != 'marea':
         H += [ball(.086, .115, .098, 16, skin).T((0, hy, .01)), ball(.018, .022, .026, 8, 'red' if kind == 'cucurucho' else skin).T((0, hy - .01, .108))]
         H.append(soft(.10, .05, .06, .8, 10, skin).T((0, hy - .085, .045)))
@@ -147,6 +148,7 @@ def figure(kind, hands=((.16, .42, .52), (-.16, .42, .52)), lean=0.):
         H += [lathe([(-.004, .235), (.006, .235), (.012, .11), (.085, .10), (.10, .06), (.102, 0)], 24, 'y', r=[0, .003, .02, .03, .03, 0], arc=2, mat='black').T((0, hy + .075, 0), (-.06, 0, 0)), lathe([(.012, .114), (.034, .109)], 20, 'y', mat='satin').T((0, hy + .075, 0), (-.06, 0, 0)), lathe([(-.02, .062), (.022, .060)], 14, 'y', mat='white').T((0, .488, .0)), soft(.13, .17, .07, .9, 12, 'gray').T((0, hy - .125, .062)), ball(.09, .10, .09, 12, 'gray').T((0, hy + .01, -.022))]
         for s in (-1, 1): H += [torus(.026, .004, 12, 5, 'z', 'gold').T((s * .038, hy + .018, .100)), lathe([(0, .025), (.003, 0)], 12, 'z', mat='gloss').T((s * .038, hy + .018, .099))]
         H += [rbox(.014, .10, .008, .002, 'gold').T((0, .27, .115)), rbox(.06, .014, .008, .002, 'gold').T((0, .29, .115))]
+    if head: H += head(hy)
     ms += H
     for s in (-1, 1): ms.append(sweep([(s * .09, .45, .02), (s * .085, .36, .105), (s * .05, .12, .13)], [(-.022, -.002), (.022, -.002), (.022, .002), (-.022, .002)], .001, up=(0, .3, 1), mat='yellow' if kind != 'padre' else 'gray'))  # arnes
     return join(ms)

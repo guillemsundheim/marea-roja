@@ -18,7 +18,7 @@ export default {
   menu: {
     elegir: 'Elegir coche', mapa: 'Elegir mapa', rapida: 'Carrera rápida', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
     seguro: '¿Seguro? Pulsa otra vez',
-    reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna <i>y</i>Tía Chelo <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
+    reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>y</i>Rita Revolts <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
   cortina: { titulo: 'Sube la marea', consejos: [
     'Un rival en el agua vale más que en la cuneta.',
@@ -86,6 +86,30 @@ export default {
       historia: 'El único del pueblo que ha hecho buena temporada. Atropella, bendice, cobra y vuelve a por más.',
       desguace: 'Entierro propio, servicio incluido',
     },
+    sardina: {
+      nombre: 'LA SARDINA',
+      lema: 'Utilitario de playa con motor de avioneta. Diminuto, nervioso y de hojalata.',
+      historia: 'Lleva sesenta veranos haciendo la misma ruta con la nevera en la baca. Antes le pitaban por ir despacio. Ya no queda nadie que le pite.',
+      desguace: 'De vuelta a la lata',
+    },
+    tramontana: {
+      nombre: 'TRAMONTANA',
+      lema: 'Compacto de rallies con tracción total. Muerde las curvas y escupe fuego al frenar.',
+      historia: 'Perdió al copiloto en la tercera curva y no volvió a por él: iba con buen tiempo. Desde entonces se canta las notas ella sola.',
+      desguace: 'Se quedó sin curvas',
+    },
+    naufragio: {
+      nombre: 'EL NAUFRAGIO',
+      lema: 'Barca de pesca con ruedas, ancla y muy poca prisa por volver al mar.',
+      historia: 'Se hundió tres veces el mismo verano. A la tercera le puso ruedas. Ahora pesca en tierra, que pican más.',
+      desguace: 'Hundido por cuarta vez',
+    },
+    cepo: {
+      nombre: 'EL CEPO',
+      lema: 'Grúa municipal blindada. Pesa, empuja y siempre cobra el enganche.',
+      historia: 'Sigue poniendo multas aunque no quede quien las pague. Su récord son cuarenta y dos coches retirados en una tarde, tres de ellos en marcha.',
+      desguace: 'Se lo llevó la grúa',
+    },
   },
   rotulo: { // pintado en las carrocerías: se encoge para caber donde va el original, así que mejor corto. Los nombres de pilotos no se traducen
     cebo: 'CEBO RACING', salmuera: 'SALMUERA 40W', // tiburón
@@ -94,6 +118,10 @@ export default {
     lab: 'LAB. SAL', // medusa
     eternidad: 'HELADOS PARA TODA LA ETERNIDAD', helados: 'Helados', autor: 'DE AUTOR MATERIAL', sabores: 'VAINILLA · CALAVERA · SAL · HÍGADO', polo: 'POLO 50', fiamos: 'NO FIAMOS · NO DEVOLVEMOS DEDOS', llorar: 'PROHIBIDO LLORAR', sonrie: 'SONRÍE', vainilla: '¿DE VAINILLA?', yaNo: 'YA NO', fresquito: '¡QUÉ FRESQUITO!', // heladero
     pompas: 'POMPAS Y CIRCUNSTANCIAS', // sepulturero
+    aceite: 'EN ACEITE DE MOTOR', falta: '¿FALTA MUCHO?', // sardina
+    notas: 'IZQUIERDA 3 · ZOMBI · DERECHA 2', copiloto: 'COPILOTO: SE BUSCA', // tramontana
+    pescado: 'PESCADO FRESCO (DE AYER)', agua: 'HOMBRE AL AGUA', // naufragio
+    municipal: 'GRÚA MUNICIPAL', retirado: 'SE LO LLEVA LA GRÚA', pague: 'PAGUE AQUÍ', // cepo
   },
   ajustes: {
     titulo: 'Ajustes', bajada: 'Se guardan solos, como la arena en el bañador.', idioma: 'Idioma',
@@ -214,7 +242,7 @@ export default {
       nombre: 'Montserrat',
       lema: 'Monasterio, agujas de piedra y curvas sin arcén. Aquí no se ahoga nadie: se despeña.',
       textos: {
-        menu: { reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna <i>y</i>Tía Chelo <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho <i>y el</i>Padre Marejada <i>cientos de</i>excursionistas <i>sin seguro</i>' },
+        menu: { reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>y</i>Rita Revolts <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>y el</i>Padre Marejada <i>cientos de</i>excursionistas <i>sin seguro</i>' },
         carga: { inicio: 'Llenando cantimploras', terrain: 'Sacando punta a las agujas', props: 'Plantando encinas', zombies: 'Despertando excursionistas' },
         ajustes: { bajada: 'Se guardan solos, como el barro en las botas.' },
         cortina: { consejos: { 0: 'Un rival en el barranco vale más que en la cuneta.' } },

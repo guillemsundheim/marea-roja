@@ -23,7 +23,7 @@ export const WORLD = [
   ...HORDA.flatMap(horda),
 ];
 /** Se bajan con el menu ya en marcha, para que el garaje y la salida no esperen. */
-export const CARS = each('models/car_', 'tiburon ola rompeolas medusa heladero sepulturero', '.glb');
+export const CARS = each('models/car_', 'tiburon ola rompeolas medusa heladero sepulturero sardina tramontana naufragio cepo', '.glb');
 
 export function preload(ctx) {
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';

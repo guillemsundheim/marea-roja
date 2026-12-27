@@ -15,7 +15,7 @@ export function createMinimap(ctx, cv) {
   const punta = new Path2D(), church = new Path2D(), F = T.PUNTA; if (F) { for (let z = 63; z > -4; z -= 3) for (let x = F.x0 + 1.5; x < F.x1; x += 3) if (T.terraceAt(x, z, T.project(x, z)) > 6.5) punta.rect(x - 1.6, z - 1.6, 3.2, 3.2); const { x, z } = F.church; church.rect(x, z - 8, 38, 16); church.rect(x + 20, z - 13, 9, 26); church.rect(x - 1, z - 13, 9, 26); }
   const fondo = T.LLOC ? carta(T) : null, MX = (B.minX + B.maxX) / 2, MZ = (B.minZ + B.maxZ) / 2; // centro del plano entero
   const start = T.sample(T.START_S), cps = T.CHECKPOINTS.map((s) => T.sample(s)), shape = Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + 0.08, r = 0.965 + Math.sin(i * 9.1) * 0.022; return [Math.cos(a) * r, Math.sin(a) * r]; });
-  const arrow = (x, y, a, s, col) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); g.closePath(); g.lineWidth = s * 0.5; g.strokeStyle = C.tinta; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); };
+  const arrow = (x, y, a, s, col, borde = C.tinta) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); g.closePath(); g.lineWidth = s * 0.5; g.strokeStyle = borde; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); };
   /** Lo que no se mueve: playa, mar y carretera. `m` = metros que ocupa un trazo de 1 unidad del marcador. */
   function land(q, m) {
     if (!fondo) {
@@ -66,7 +66,7 @@ export function createMinimap(ctx, cv) {
         if (v.wrecked) { g.strokeStyle = C.rojo; g.lineWidth = 3.5 * u; const s = 5 * u; g.beginPath(); g.moveTo(R + x - s, R + y - s); g.lineTo(R + x + s, R + y + s); g.moveTo(R + x + s, R + y - s); g.lineTo(R + x - s, R + y + s); g.stroke(); continue; }
         arrow(R + x, R + y, out ? Math.atan2(y, x) + Math.PI / 2 : head - Math.atan2(v.forward.x, v.forward.z), (out ? 6 : 9) * u, v.def?.color === '#15161a' ? '#8d8a86' : v.def?.color ?? C.rojo);
       }
-      const a = head - Math.atan2(f.x, f.z); arrow(px(me.position.x, me.position.z), py(me.position.x, me.position.z), a, 12 * u, C.sol);
+      const a = head - Math.atan2(f.x, f.z); arrow(px(me.position.x, me.position.z), py(me.position.x, me.position.z), a, 12 * u, C.sol, C.rojo); // borde rojo: tambien hay rivales amarillos
       clip(); g.strokeStyle = C.tinta; g.lineWidth = 7 * u; g.stroke();
       { const x = R - sin * R * 0.86, y = R + cos * R * 0.86; g.fillStyle = C.tinta; g.beginPath(); g.arc(x, y, 11 * u, 0, 7); g.fill(); g.fillStyle = C.crema; g.font = `${15 * u}px Marea, Impact`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', x, y + u); }
     },

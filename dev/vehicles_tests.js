@@ -2,7 +2,7 @@
 // En node (mucho mas rapido, con suelo de respaldo): node dev/vehicles_node.mjs accel lap ...
 import * as track from '/src/core/track.js';
 
-const H = 1 / 120, IDS = ['tiburon', 'ola', 'rompeolas', 'medusa', 'heladero', 'sepulturero'];
+const H = 1 / 120, IDS = ['tiburon', 'ola', 'rompeolas', 'medusa', 'heladero', 'sepulturero', 'sardina', 'tramontana', 'naufragio', 'cepo'];
 const r1 = (x, n = 1) => +x.toFixed(n);
 
 function tick(ctx, n = 1, each) {
@@ -115,9 +115,9 @@ export const tests = {
     ctx.vehicles.clear(); const x = 60, z = track.coastZ(x) - 22; const c = await ctx.vehicles.spawn('tiburon', { x, z, heading: 0, ai: false }); tick(ctx, 60); setV(c, 22); hold(c, { throttle: 1 }); let md = 0, t = -1, sp = 0; const o1 = ctx.events.on('car:splash', () => sp++), o2 = ctx.events.on('car:recovered', () => { if (t < 0) t = ctx.time.t - t0; }), t0 = ctx.time.t; tick(ctx, 1500, () => { md = Math.max(md, c.waterDepth); }); o1(); o2(); return { profundidadMax: r1(md, 2), recuperadoA: r1(t), salpicaduras: sp, lat: r1(c.trackPos.lat) };
   },
   /** 6 coches con IA; devuelve tiempos de vuelta y problemas. */
-  async race(ctx, { laps = 2, max = 260, difficulty = 0.6, aggression = null, player = false, lunar = false } = {}) {
+  async race(ctx, { laps = 2, max = 260, difficulty = 0.6, aggression = null, player = false, lunar = false, ids = IDS.slice(0, 6) } = {}) {
     const g0 = ctx.physics.gravity.y; if (lunar) ctx.physics.gravity = { x: 0, y: g0 * 0.33, z: 0 };
-    ctx.vehicles.clear(); const cars = []; for (let i = 0; i < 6; i++) { const g = track.gridSlot(i), c = await ctx.vehicles.spawn(IDS[(i + 1) % 6], { x: g.x, z: g.z, heading: g.heading }); c.ai.difficulty = difficulty; if (aggression != null) c.ai.aggression = aggression; cars.push(c); }
+    ctx.vehicles.clear(); const cars = []; for (let i = 0; i < 6; i++) { const g = track.gridSlot(i), c = await ctx.vehicles.spawn(ids[(i + 1) % ids.length], { x: g.x, z: g.z, heading: g.heading }); c.ai.difficulty = difficulty; if (aggression != null) c.ai.aggression = aggression; cars.push(c); }
     if (player) { const c = cars[3]; c.isPlayer = true; c.autopilot = true; c.ai = null; ctx.vehicles.player = c; } let alJug = 0, delJug = 0, jugJ = 0, atk = 0; const fase = { detras: 0, allado: 0, delante: 0 }, gapP = [0, 0, 0], me = player ? cars[3] : null;
     const st = cars.map(() => ({ laps: [], rec: 0, top: 0, last: 0, off: 0 })), dur = {}; let imp = 0, big = 0; const where = [];
     const o1 = ctx.events.on('car:recovered', (e) => { st[cars.indexOf(e.car)].rec++; where.push(`${e.car.id}@${Math.round(e.car.trackPos.s)}`); }), o2 = ctx.events.on('impact', (e) => { dur[e.kind] = (dur[e.kind] ?? 0) + 1; if (me && e.otherCar && (e.car === me || e.otherCar === me) && !e.scrape) { const o = e.car === me ? e.otherCar : e.car; if (o.ai?.mode === 'attack' && o.ai.target === me) alJug++; else delJug++; jugJ = Math.max(jugJ, e.impulse); } if (!e.scrape) { imp++; if (e.impulse / e.car.def.mass * 1000 > 6) big++; } });

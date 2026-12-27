@@ -12,6 +12,10 @@ const WHO = {
   medusa: { skill: 0.87, aggr: 0.2, nitro: 0.5, beach: 0.0, grudge: 0.4, block: 0.6 },
   heladero: { skill: 0.96, aggr: 0.75, nitro: 0.8, beach: 0.35, grudge: 0.7, block: 0.4 },
   sepulturero: { skill: 0.98, aggr: 0.8, nitro: 0.5, beach: 0.05, grudge: 1.0, block: 0.7 },
+  sardina: { skill: 0.99, aggr: 0.4, nitro: 0.8, beach: 0.45, grudge: 0.5, block: 0.15 },
+  tramontana: { skill: 1.0, aggr: 0.35, nitro: 0.7, beach: 0.3, grudge: 0.4, block: 0.3 },
+  naufragio: { skill: 0.97, aggr: 0.7, nitro: 0.5, beach: 0.5, grudge: 0.6, block: 0.5 },
+  cepo: { skill: 0.97, aggr: 0.9, nitro: 0.7, beach: 0.1, grudge: 0.8, block: 0.9 },
 };
 const half = track.LENGTH / 2;
 const MONT = JOC.caida < Infinity, FAR = MONT ? 16 : 34, SIDE = MONT ? 20 : 5; // en la montana fuera de la calzada hay bosque o vacio: el rival extraviado vuelve antes

@@ -20,6 +20,7 @@ export class Nav {
   }
   focus(k, quiet) { const n = this.rows.length; if (!n) return; this.i = ((k % n) + n) % n; this.rows.forEach((r, j) => { r.el.classList.toggle('on', j === this.i); if (j !== this.i) r.off?.(); }); if (!quiet) this.events.emit('ui:move'); }
   dir(d) {
+    if (d === 'up' && this.rows[this.i]?.up?.()) return this.events.emit('ui:move'); // fila de varios pisos: sube dentro de ella
     if (d === 'up' || d === 'down') return this.focus(this.i + (d === 'up' ? -1 : 1));
     const r = this.rows[this.i], s = d === 'left' ? -1 : 1; if (r?.side) { r.side(s); this.events.emit('ui:move'); }
   }

@@ -17,7 +17,7 @@ export default {
   menu: {
     elegir: 'Tria un cotxe', mapa: 'Tria un mapa', rapida: 'Cursa ràpida', ajustes: 'Opcions', controles: 'Controls', donar: "Compra'm una birra", volver: 'Torna',
     seguro: 'Segur? Prem un altre cop',
-    reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna <i>i</i>Tía Chelo <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho <i>i el</i>Padre Marejada <i>centenars de</i>banyistes <i>sense assegurança</i>',
+    reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna, Tía Chelo, Avi Quimet <i>i</i>Rita Revolts <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>i el</i>Padre Marejada <i>centenars de</i>banyistes <i>sense assegurança</i>',
   },
   cortina: { titulo: 'Puja la marea', consejos: [
     'Un rival a l\'aigua val més que a la cuneta.',
@@ -39,7 +39,7 @@ export default {
   ] },
   garaje: {
     velocidad: 'Velocitat', empuje: 'Empenta', agarre: 'Adherència', blindaje: 'Blindatge', peso: 'Pes',
-    piloto: 'Al volant, {piloto}', candado: 'Destrossa\'l i te\'l quedes', correr: 'A córrer!', ajeno: 'Encara és d\'un altre',
+    piloto: 'Al volant, {piloto}', candado: 'Destrossa\'l i te\'l quedes', correr: 'A córrer!', ajeno: 'Ja té amo',
     pintura: 'Pintura', dificultad: 'Dificultat', vueltas: 'Voltes',
   },
   pintura: { serie: 'De sèrie', sandia: 'Vermell síndria', turquesa: 'Turquesa de cala', sombrilla: 'Groc para-sol', crema: 'Crema solar', petroleo: 'Petroli', gamba: 'Gamba a la planxa' },
@@ -85,6 +85,30 @@ export default {
       historia: 'L\'únic del poble que ha fet l\'agost. Atropella, beneeix, cobra i tornem-hi, que no ha estat res.',
       desguace: 'Enterrament propi, servei inclòs',
     },
+    sardina: {
+      nombre: 'LA SARDINA',
+      lema: 'Utilitari de platja amb motor d\'avioneta. Diminut, nerviós i de llauna.',
+      historia: 'Fa seixanta estius que fa la mateixa ruta amb la nevera a la baca. Abans li pitaven perquè anava a poc a poc. Ja no queda ningú que li piti.',
+      desguace: 'Torna a la llauna',
+    },
+    tramontana: {
+      nombre: 'TRAMUNTANA',
+      lema: 'Compacte de ral·li amb tracció total. Mossega els revolts i escup foc quan frena.',
+      historia: 'Va perdre el copilot al tercer revolt i no va tornar a buscar-lo: anava amb bon temps. D\'aleshores ençà es canta les notes ella sola.',
+      desguace: 'S\'ha quedat sense revolts',
+    },
+    naufragio: {
+      nombre: 'EL NAUFRAGI',
+      lema: 'Barca de pesca amb rodes, àncora i molt poca pressa per tornar a mar.',
+      historia: 'Es va enfonsar tres vegades el mateix estiu. A la tercera hi va posar rodes. Ara pesca a terra, que piquen més.',
+      desguace: 'Enfonsat per quarta vegada',
+    },
+    cepo: {
+      nombre: 'EL CEP',
+      lema: 'Grua municipal blindada. Pesa, empeny i sempre cobra l\'enganxada.',
+      historia: 'Continua posant multes encara que no quedi ningú per pagar-les. El seu rècord són quaranta-dos cotxes retirats en una tarda, tres dels quals en marxa.',
+      desguace: 'Se l\'ha endut la grua',
+    },
   },
   rotulo: {
     cebo: 'ESQUER RACING', salmuera: 'SALMORRA 40W',
@@ -93,6 +117,10 @@ export default {
     lab: 'LAB. SAL',
     eternidad: 'GELATS PER A TOTA L\'ETERNITAT', helados: 'Gelats', autor: 'D\'AUTOR MATERIAL', sabores: 'VAINILLA · CALAVERA · SAL · FETGE', polo: 'POLO 50', fiamos: 'NO FIEM · NO TORNEM DITS', llorar: 'PROHIBIT PLORAR', sonrie: 'SOMRIU', vainilla: 'DE VAINILLA?', yaNo: 'JA NO', fresquito: 'QUE FRESQUET!',
     pompas: 'POMPES I CIRCUMSTÀNCIES',
+    aceite: 'EN OLI DE MOTOR', falta: 'FALTA GAIRE?',
+    notas: 'ESQUERRA 3 · ZOMBI · DRETA 2', copiloto: 'COPILOT: ES BUSCA',
+    pescado: 'PEIX FRESC (D\'AHIR)', agua: 'HOME A L\'AIGUA',
+    municipal: 'GRUA MUNICIPAL', retirado: 'SE L\'EMPORTA LA GRUA', pague: 'PAGUI AQUÍ',
   },
   ajustes: {
     titulo: 'Opcions', bajada: 'Es desen soles, com la sorra dins del banyador.', idioma: 'Idioma',
@@ -213,7 +241,7 @@ export default {
       nombre: 'Montserrat',
       lema: 'Monestir, agulles de pedra i revolts sense voral. Aquí no s\'ofega ningú: s\'estimba.',
       textos: {
-        menu: { reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna <i>i</i>Tía Chelo <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho <i>i el</i>Padre Marejada <i>centenars</i>d\'excursionistes <i>sense assegurança</i>' },
+        menu: { reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna, Tía Chelo, Avi Quimet <i>i</i>Rita Revolts <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>i el</i>Padre Marejada <i>centenars</i>d\'excursionistes <i>sense assegurança</i>' },
         carga: { inicio: 'Omplint cantimplores', terrain: 'Fent punta a les agulles', props: 'Plantant alzines', zombies: 'Despertant excursionistes' },
         ajustes: { bajada: 'Es desen soles, com el fang a les botes.' },
         cortina: { consejos: { 0: 'Un rival al barranc val més que a la cuneta.' } },

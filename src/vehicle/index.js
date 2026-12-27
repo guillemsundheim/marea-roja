@@ -76,6 +76,7 @@ export async function createVehicles(ctx) {
     },
   };
 
+  events.on('race:reset', () => { const ids = list.map((c) => c.def.id); import('./carModel.js').then((m) => m.releaseLiveries(ids)).catch(() => {}); });
   events.on('lang', () => import('./carModel.js').then((m) => m.repaintLiveries()).catch((e) => console.warn('[vehicles] rotulos sin repintar', e)));
 
   // --- explosiones: empujon radial con vuelo y daño

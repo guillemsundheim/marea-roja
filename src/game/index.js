@@ -18,7 +18,7 @@ export async function createGame(ctx) {
   await loadFont(); // los bidones llevan texto serigrafiado con ella
   const { events, params } = ctx, save = loadSave();
   const progress = createProgress(ctx), standings = [];
-  let count = null, slow = null, scale = 1, sortT = 0, endT = 0, posSeen = 0, posT = 0, lowTick = 99, booted = false, perfect = 0, raceId = 0, leftSaid = 0;
+  let count = null, slow = null, scale = 1, sortT = 0, endT = 0, posSeen = 0, posT = 0, lowTick = 99, booted = false, perfect = 0, raceId = 0, leftSaid = 0, lastGrid = null;
 
   const game = {
     state: 'menu', loading: false, ending: false, timeLeft: 0, elapsed: 0, lap: 0, laps: 3, position: 1, credits: 0, zombiesKilled: 0, wrecks: 0, result: null, repairRate: 1,
@@ -52,26 +52,36 @@ export async function createGame(ctx) {
     // ------------------------------------------------------------ estados
     toMenu() { raceId++; this.loading = false; clearRace(); ctx.vehicles?.clear?.(); setState('menu'); },
     toGarage() { if (this.state === 'garage' && !this.loading) return; raceId++; this.loading = false; clearRace(); ctx.vehicles?.clear?.(); setState('garage'); if (!this.isUnlocked(save.garage.car)) save.garage.car = 'tiburon'; showroom.show(save.garage.car); },
+    /** Rivales de una carrera nueva, en orden de parrilla: al azar, pero con hueco fijo para los coches que aun no son tuyos, que solo se ganan destrozandolos. */
+    pickRivals(carId) {
+      const all = CAR_DEFS.filter((d) => d.id !== carId).map((d) => d.id), shuffle = (l) => l.map((d) => [Math.random(), d]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+      const ask = (params.get('contra') ?? '').split(',').filter((d) => all.includes(d)), must = shuffle(all.filter((d) => !this.isUnlocked(d))).slice(0, RULES.lockedRivals); // ?contra=cepo,ola: para pruebas
+      return shuffle([...new Set([...ask, ...must, ...shuffle(all)])].slice(0, RULES.rivals));
+    },
     async startRace(o = {}) {
       const id = ++raceId, g = save.garage;
-      const cfg = { carId: o.carId ?? g.car, difficulty: o.difficulty ?? g.difficulty, laps: o.laps ?? g.laps };
+      const cfg = { carId: o.carId ?? g.car, difficulty: o.difficulty ?? g.difficulty, laps: o.laps ?? g.laps, rivals: o.rivals };
       if (!carDef(cfg.carId)) cfg.carId = 'tiburon';
+      cfg.rivals ??= this.pickRivals(cfg.carId);
       this.loading = true; clearRace();
       if (!o.instant) await new Promise((r) => setTimeout(r, 620)); // la marea tapa la pantalla antes de cambiar de escena
       if (id !== raceId) return;
       this.lastRace = cfg; this.diff = difficulty(cfg.difficulty); this.laps = Math.max(1, Math.min(20, cfg.laps | 0));
       showroom.hide();
       ctx.vehicles?.clear?.(); ctx.zombies?.reset?.();
-      const rivals = CAR_DEFS.filter((d) => d.id !== cfg.carId), slot = this.diff.slot, spawns = [];
-      rivals.sort((a, b) => (a.id < b.id ? -1 : 1));
-      for (let i = 0, k = 0; i < CAR_DEFS.length; i++) {
+      const rivals = cfg.rivals.map(carDef), slot = this.diff.slot, spawns = [];
+      for (let i = 0, k = 0; i <= rivals.length; i++) {
         const p = ctx.track.gridSlot(i), mine = i === slot, d = mine ? carDef(cfg.carId) : rivals[k++];
         spawns.push(ctx.vehicles?.spawn?.(d.id, { isPlayer: mine, x: p.x, z: p.z, heading: p.heading, name: mine ? t('aviso.tu') : d.driver }));
       }
       try { await Promise.all(spawns); } catch (e) {
-        console.error('[game] no se pueden colocar los coches', e); if (id === raceId) { ctx.paused = true; showCrash(ctx, t('fallo.titulo'), t('fallo.red')); } return;
+        console.error('[game] no se pueden colocar los coches', e);
+        // sin cobertura para bajar rivales nuevos: se repite la ultima parrilla, que ya esta en memoria
+        if (id === raceId && lastGrid && !o.again) return this.startRace({ ...cfg, rivals: lastGrid.filter((d) => d !== cfg.carId).slice(0, RULES.rivals), skipCount: o.skipCount, instant: true, again: true });
+        if (id === raceId) { ctx.paused = true; showCrash(ctx, t('fallo.titulo'), t('fallo.red')); } return;
       }
       if (id !== raceId) return;
+      lastGrid = [cfg.carId, ...cfg.rivals];
       const [c1, c2] = this.paintOf(cfg.carId); this.player?.model?.setPaint?.(c1, c2);
       for (const v of ctx.vehicles?.list ?? []) {
         progress.init(v); v.freeze?.(true);
@@ -87,7 +97,7 @@ export async function createGame(ctx) {
       setState('countdown');
       if (ctx.camRig) { ctx.camRig.target = this.player; ctx.camRig.setMode?.('chase'); ctx.camRig.cut?.(); }
     },
-    restart() { return this.startRace(this.lastRace ?? {}); },
+    restart() { const o = { ...this.lastRace }; if (this.state === 'results') delete o.rivals; return this.startRace(o); }, // reiniciar repite rivales; otra carrera los cambia
     pause(on = !ctx.paused) {
       if (on && !['race', 'countdown'].includes(this.state)) return;
       if (!on && this.state !== 'paused') return;

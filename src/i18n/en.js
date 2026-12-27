@@ -17,7 +17,7 @@ export default {
   menu: {
     elegir: 'Choose car', mapa: 'Choose map', rapida: 'Quick race', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
     seguro: 'Sure? Press again',
-    reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna <i>and</i>Tía Chelo <i>guest starring</i>Doctora Sal, Don Cucurucho <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
+    reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna, Tía Chelo, Avi Quimet <i>and</i>Rita Revolts <i>guest starring</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
   cortina: { titulo: 'The tide is rising', consejos: [
     'A rival in the water is worth more than one in the ditch.',
@@ -85,6 +85,30 @@ export default {
       historia: 'The only man in town having a good season. Runs them over, blesses them, sends the bill and comes back for more.',
       desguace: 'Own funeral, staff discount',
     },
+    sardina: {
+      nombre: 'THE SARDINE',
+      lema: 'Seaside runabout with an aeroplane engine. Tiny, twitchy and made of tin.',
+      historia: 'Sixty summers on the same road with a cool box on the roof. People used to honk at him for going slowly. There is nobody left to honk.',
+      desguace: 'Back in the tin',
+    },
+    tramontana: {
+      nombre: 'TRAMONTANA',
+      lema: 'Four-wheel-drive rally hatch. Bites into corners and spits fire under braking.',
+      historia: 'Lost her co-driver on the third bend and didn\'t go back: she was on a good time. She has read out her own pace notes ever since.',
+      desguace: 'Clean out of corners',
+    },
+    naufragio: {
+      nombre: 'THE SHIPWRECK',
+      lema: 'Fishing boat with wheels, an anchor and no hurry to get back to sea.',
+      historia: 'Sank three times in one summer. After the third, he fitted wheels. He fishes on land now: they bite more.',
+      desguace: 'Sunk for the fourth time',
+    },
+    cepo: {
+      nombre: 'THE CLAMP',
+      lema: 'Armoured council tow truck. Heavy, pushy and always charges for the call-out.',
+      historia: 'Still writes tickets, although nobody is left to pay them. Personal best: forty-two cars towed in one afternoon, three of them moving.',
+      desguace: 'Towed away at last',
+    },
   },
   rotulo: {
     cebo: 'BAIT RACING', salmuera: 'BRINE 40W',
@@ -93,6 +117,10 @@ export default {
     lab: 'SAL LABS',
     eternidad: 'ICE CREAM FOR ALL ETERNITY', helados: 'Ice Cream', autor: 'MADE IN COLD BLOOD', sabores: 'VANILLA · SKULL · SALT · LIVER', polo: 'LOLLY 50', fiamos: 'NO CREDIT · FINGERS NOT RETURNED', llorar: 'NO CRYING', sonrie: 'SMILE', vainilla: 'VANILLA?', yaNo: 'IT WAS', fresquito: 'NICE AND COLD!',
     pompas: 'POMP AND GRAVE CIRCUMSTANCE',
+    aceite: 'IN ENGINE OIL', falta: 'ARE WE THERE YET?',
+    notas: 'LEFT 3 · ZOMBIE · RIGHT 2', copiloto: 'CO-DRIVER WANTED',
+    pescado: 'FRESH FISH (YESTERDAY\'S)', agua: 'MAN OVERBOARD',
+    municipal: 'COUNCIL TOWING', retirado: 'YOU HAVE BEEN TOWED', pague: 'PAY HERE',
   },
   ajustes: {
     titulo: 'Settings', bajada: 'They save themselves, which is more than the bathers managed.', idioma: 'Language',
@@ -213,7 +241,7 @@ export default {
       nombre: 'Montserrat',
       lema: 'Monastery, stone needles and bends with no hard shoulder. Nobody drowns here. They drop.',
       textos: {
-        menu: { reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna <i>and</i>Tía Chelo <i>guest starring</i>Doctora Sal, Don Cucurucho <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>hikers <i>as themselves</i>' },
+        menu: { reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna, Tía Chelo, Avi Quimet <i>and</i>Rita Revolts <i>guest starring</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>hikers <i>as themselves</i>' },
         carga: { inicio: 'Filling water bottles', terrain: 'Putting a point on the peaks', props: 'Planting holm oaks', zombies: 'Waking the hikers' },
         ajustes: { bajada: 'They save themselves, which is more than the hikers managed.' },
         cortina: { consejos: { 0: 'A rival in the ravine is worth more than one in the ditch.' } },

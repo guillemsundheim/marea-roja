@@ -17,6 +17,13 @@ export function createShowroom(ctx, game) {
     }
     return best;
   };
+  // altura real del suelo bajo el coche: la calzada y las aceras son obra, por encima del terreno
+  const suelo = (g) => {
+    const R = ctx.RAPIER, W = ctx.physics; if (!R || !W) return g.y + 0.02;
+    const cast = () => W.castRay(new R.Ray({ x: g.x, y: g.y + 1.2, z: g.z }, { x: 0, y: -1, z: 0 }), 4, true, R.QueryFilterFlags.EXCLUDE_DYNAMIC);
+    let h = cast(); if (!h) { const dt = W.timestep; W.timestep = 1e-6; W.step(); W.timestep = dt; h = cast(); } // recien cargada la pagina, los rayos no ven nada hasta el primer paso
+    return h ? g.y + 1.2 - h.timeOfImpact : g.y + 0.02;
+  };
   let place = null;
   const target = { isShowroom: true, position: base, quaternion: quat, velocity: new THREE.Vector3(), forward: new THREE.Vector3(0, 0, 1), speed: 0, speedKmh: 0, airTime: 0, def: null, model: null, wheels: [], controls: {}, hp: 1, damage: {} };
 
@@ -28,8 +35,8 @@ export function createShowroom(ctx, game) {
     cache.set(id, job); job.catch(() => cache.delete(id)); return job;
   }
   const show = async (id) => {
-    want = id; place ??= spot();
-    if (place) { base.set(place.x, place.y + 0.02, place.z); quat.setFromAxisAngle(UP, place.heading - 3.54); target.forward.set(0, 0, 1).applyQuaternion(quat); }
+    want = id; if (!place && (place = spot())) place.y = suelo(place);
+    if (place) { base.set(place.x, place.y, place.z); quat.setFromAxisAngle(UP, place.heading - 3.54); target.forward.set(0, 0, 1).applyQuaternion(quat); }
     target.def = carDef(id); if (ctx.camRig) { ctx.camRig.target = target; if (!current) ctx.camRig.cut?.(); }
     try {
       const m = await load(id); if (want !== id) return;

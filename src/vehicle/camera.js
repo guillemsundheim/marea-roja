@@ -123,7 +123,8 @@ export function createCamera(ctx) {
     want.set(p.x + Math.sin(a) * d, p.y + hg + H * 0.15, p.z + Math.cos(a) * d); right.set(-Math.cos(a), 0, Math.sin(a));
     from.set(p.x, p.y + H + 0.3, p.z); if (!garage) { rise(car, dt, 7); const k = blocked(from, want); pull = k < pull ? k : pull + (k - pull) * damp(2, dt); if (fresh) pull = k; want.sub(from).multiplyScalar(pull).add(from); busy += ((lift > 0.5 || pull < 0.6 ? 1 : 0) - busy) * damp(3, dt); } // si algo tapa el coche, gira mas deprisa hasta dejarlo atras
     floor(want, 0.45); if (fresh) { pos.copy(want); fov = garage ? 40 : 48; } pos.lerp(want, damp(garage ? 5 : 8, dt)); if (!garage) outside(car, pos);
-    look.set(p.x, p.y + H * (garage ? 0.42 : 0.5), p.z); camera.position.copy(pos); camera.up.copy(up); camera.lookAt(look); fov += ((garage ? 40 : 48) - fov) * damp(3, dt); roll *= 1 - damp(5, dt);
+    // en el garaje, lo mas alto del coche (baca, mastil, cucurucho) queda por debajo de la parrilla de coches
+    look.set(p.x, p.y + (garage ? Math.max(H * 0.42, (car.def?.alto ?? H) - (0.16 + (JOC.garaje?.alza ?? 0)) * d) : H * 0.5), p.z); camera.position.copy(pos); camera.up.copy(up); camera.lookAt(look); fov += ((garage ? 40 : 48) - fov) * damp(3, dt); roll *= 1 - damp(5, dt);
     if (garage && JOC.garaje?.alza) camera.rotateX(JOC.garaje.alza); // el coche baja en el cuadro y detras cabe lo alto del mapa
     // deja sitio al panel de la interfaz: desplaza el encuadre sin deformarlo
     if (garage && api.shift) camera.translateX(-api.shift * d * 0.3);

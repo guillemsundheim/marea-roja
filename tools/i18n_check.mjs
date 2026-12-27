@@ -66,5 +66,6 @@ for (const [tipo, k] of [['socorrista', 'camiseta'], ['heladero', 'helados']]) f
 // claves escritas tal cual en el código que no existan en es.js
 const files = readdirSync('src', { recursive: true }).filter((f) => f.endsWith('.js') && !/i18n/.test(f)); let used = 0;
 for (const f of files) for (const m of readFileSync('src/' + f, 'utf8').matchAll(/(?:\b(?:t|tr)\(|data-t=|[?:] )['"]((?:carga|fallo|menu|cortina|garaje|pintura|ajustes|controles|tecla|tactil|pausa|cuenta|hud|aviso|golpe|bidon|final|frases|mapas)\.\w+)['"]/g)) { used++; if (m[1].split('.').reduce((o, k) => o?.[k], es) === undefined) err('es', m[1], `se usa en ${f} y no existe`); }
-for (const m of readFileSync('src/vehicle/carModel/livery.js', 'utf8').matchAll(/P\.sign\('\w+', '(\w+)'/g)) { used++; if (!es.rotulo[m[1]]) err('es', 'rotulo.' + m[1], 'se usa en livery.js y no existe'); }
+const pinturas = ['livery.js', ...readdirSync('src/vehicle/carModel/pinturas').map((f) => 'pinturas/' + f)].map((f) => readFileSync('src/vehicle/carModel/' + f, 'utf8')).join('\n');
+for (const m of pinturas.matchAll(/P\.sign\('\w+', '(\w+)'/g)) { used++; if (!es.rotulo[m[1]]) err('es', 'rotulo.' + m[1], 'se usa en la pintura de un coche y no existe'); }
 console.log(bad ? `${bad} errores` : `Correcto: ${langs.join(', ')} (${used} usos revisados)`); process.exit(bad ? 1 : 0);

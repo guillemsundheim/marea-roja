@@ -89,7 +89,7 @@ export function createAudio(ctx, opts = {}) {
   ev.on('announce', (e) => { if (e.final) return; const n = { crash: 'golpazo', big: 'grande', bad: 'castigo', kill: 'golpazo' }[e.style]; if (n && S.state !== 'countdown') ui(n, n === 'golpazo' ? .5 : .65, { cool: n === 'golpazo' ? 1.6 : .7 }); });
   ev.on('ui:move', () => ui('ui_foco', .8, { cool: .04 })); ev.on('ui:pick', () => ui('ui_ok', .85)); ev.on('ui:back', () => ui('ui_atras', .85)); ev.on('ui:count', () => ui('tiempo', .18, { cool: .05 })); ev.on('ui:stamp', () => ui('golpazo', .6, { cool: .3 }));
   ev.on('action:mute', () => api.mute(!S.muted));
-  const horn = (c, gain = .8) => { const id = c?.def?.id ?? 'tiburon', long = id === 'heladero' ? 5 : id === 'sepulturero' ? 2 : .8; return play('bocina_' + id, { pos: c?.position, gain, ref: me(c) ? 14 : 9, jitter: 0, cool: long }); };
+  const horn = (c, gain = .8) => { const id = c?.def?.id ?? 'tiburon', long = { heladero: 5, sepulturero: 2, naufragio: 2.2, cepo: 2.7 }[id] ?? .8; return play('bocina_' + id, { pos: c?.position, gain, ref: me(c) ? 14 : 9, jitter: 0, cool: long }); };
   ev.on('action:horn', () => { const p = ctx.vehicles?.player; if (p && !p.wrecked && (S.state === 'race' || S.state === 'countdown') && !ctx.paused) horn(p); });
 
   // ------------------------------------------------------------ ambiente

@@ -3,6 +3,10 @@
 import * as THREE from 'three';
 import { t as tr, original } from '../../core/i18n.js';
 import { MOVIL } from '../../core/device.js';
+import sardina from './pinturas/sardina.js';
+import tramontana from './pinturas/tramontana.js';
+import naufragio from './pinturas/naufragio.js';
+import cepo from './pinturas/cepo.js';
 
 const LEN = 5.9, SIZE = MOVIL ? 1024 : 2048, K = SIZE / LEN;
 /** Tintas: c2 = segundo color, dark = negro, light = blanco, x3/x4/x5 = colores extra de cada coche. */
@@ -36,6 +40,8 @@ export function makeLivery(def) {
     },
     name(ink, x, y, h, o) { P.fit(ink, `coche.${def.id}.nombre`, x, y, h, o); },
     sign(ink, key, x, y, h, o) { P.fit(ink, 'rotulo.' + key, x, y, h, o); },
+    /** Matricula trasera centrada a la altura y (m). */
+    plate(y, txt) { plate(P, y, txt); },
     circle(ink, x, y, r) { g.fillStyle = INK[ink]; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); },
     ring(ink, x, y, r, w) { g.strokeStyle = INK[ink]; g.lineWidth = w; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); },
     rect(ink, x, y, w, h, r = 0) { g.fillStyle = INK[ink]; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); },
@@ -49,6 +55,7 @@ export function makeLivery(def) {
 const plate = (P, y, txt) => P.back((g) => { P.rect('light', -0.17, -y - 0.055, 0.34, 0.11, 0.01); P.rect('x3', -0.17, -y - 0.055, 0.045, 0.11); P.text('dark', txt, 0.022, -y + 0.004, 0.085, { sx: 0.80 }); });
 
 const LIVERIES = {
+  sardina, tramontana, naufragio, cepo,
   tiburon(P) {
     P.side((g, X, s) => {
       // vientre crema, como un tiburon, con filo oscuro

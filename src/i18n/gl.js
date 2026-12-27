@@ -17,7 +17,7 @@ export default {
   menu: {
     elegir: 'Elixir coche', mapa: 'Elixir mapa', rapida: 'Carreira rápida', ajustes: 'Axustes', controles: 'Controis', donar: 'Cómprame unha birra', volver: 'Volver',
     seguro: 'Seguro? Preme outra vez',
-    reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna <i>e</i>Tía Chelo <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho <i>e o</i>Padre Marejada <i>centos de</i>bañistas <i>sen seguro</i>',
+    reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>e</i>Rita Revolts <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>e o</i>Padre Marejada <i>centos de</i>bañistas <i>sen seguro</i>',
   },
   cortina: { titulo: 'Sobe a marea', consejos: [
     'Un rival vale máis na auga ca na cuneta.',
@@ -85,6 +85,30 @@ export default {
       historia: 'O único da vila que fixo boa tempada. Atropela, bendí, cobra e volve por máis.',
       desguace: 'Enterro propio, servizo incluído',
     },
+    sardina: {
+      nombre: 'A SARDIÑA',
+      lema: 'Utilitario de praia con motor de avioneta. Diminuto, nervioso e de folla de lata.',
+      historia: 'Leva sesenta veráns facendo a mesma ruta coa neveira na baca. Antes pitábanlle por ir amodo. Xa non queda ninguén que lle pite.',
+      desguace: 'De volta á lata',
+    },
+    tramontana: {
+      nombre: 'TRAMONTANA',
+      lema: 'Compacto de rali con tracción total. Morde as curvas e cospe lume ao frear.',
+      historia: 'Perdeu o copiloto na terceira curva e non volveu por el: ía con bo tempo. Desde entón canta as notas ela soa.',
+      desguace: 'Quedou sen curvas',
+    },
+    naufragio: {
+      nombre: 'O NAUFRAXIO',
+      lema: 'Barco de pesca con rodas, áncora e moi pouca présa por volver ao mar.',
+      historia: 'Afundiu tres veces no mesmo verán. Á terceira púxolle rodas. Agora pesca en terra, que pican máis.',
+      desguace: 'Afundido por cuarta vez',
+    },
+    cepo: {
+      nombre: 'O CEPO',
+      lema: 'Guindastre municipal blindado. Pesa, empurra e sempre cobra o enganche.',
+      historia: 'Segue poñendo multas aínda que non quede quen as pague. A súa marca son corenta e dous coches retirados nunha tarde, tres deles en marcha.',
+      desguace: 'Levouno o guindastre',
+    },
   },
   rotulo: {
     cebo: 'CEBO RACING', salmuera: 'SALMOIRA 40W',
@@ -93,6 +117,10 @@ export default {
     lab: 'LAB. SAL',
     eternidad: 'XEADOS PARA TODA A ETERNIDADE', helados: 'Xeados', autor: 'DE AUTOR MATERIAL', sabores: 'VAINILLA · CAVEIRA · SAL · FÍGADO', polo: 'POLO 50', fiamos: 'NON FIAMOS · NON DEVOLVEMOS DEDOS', llorar: 'PROHIBIDO CHORAR', sonrie: 'SORRÍ', vainilla: 'DE VAINILLA?', yaNo: 'XA NON', fresquito: 'QUE FRESQUIÑO!',
     pompas: 'POMPAS E CIRCUNSTANCIAS',
+    aceite: 'EN ACEITE DE MOTOR', falta: 'FALTA MOITO?',
+    notas: 'ESQUERDA 3 · ZOMBI · DEREITA 2', copiloto: 'BÚSCASE COPILOTO',
+    pescado: 'PEIXE FRESCO (DE ONTE)', agua: 'HOME Á AUGA',
+    municipal: 'GUINDASTRE', retirado: 'LÉVAO O GUINDASTRE', pague: 'PAGUE AQUÍ',
   },
   ajustes: {
     titulo: 'Axustes', bajada: 'Gárdanse eles sós, coma a area no traxe de baño.', idioma: 'Idioma',
@@ -213,7 +241,7 @@ export default {
       nombre: 'Montserrat',
       lema: 'Mosteiro, agullas de pedra e curvas sen beiravía. Aquí non afoga ninguén: despénase.',
       textos: {
-        menu: { reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna <i>e</i>Tía Chelo <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho <i>e o</i>Padre Marejada <i>centos de</i>sendeiristas <i>sen seguro</i>' },
+        menu: { reparto: 'Marea <i>é</i>O Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>e</i>Rita Revolts <i>e a aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>e o</i>Padre Marejada <i>centos de</i>sendeiristas <i>sen seguro</i>' },
         carga: { inicio: 'Enchendo cantimploras', terrain: 'Sacándolles punta ás agullas', props: 'Plantando aciñeiras', zombies: 'Espertando sendeiristas' },
         ajustes: { bajada: 'Gárdanse eles sós, coma a lama nas botas.' },
         cortina: { consejos: { 0: 'Un rival no barranco vale máis ca na gabia.' } },

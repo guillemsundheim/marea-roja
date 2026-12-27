@@ -8,6 +8,10 @@ const ENGINE_CFG = {
   rompeolas: { idle: 560, red: 3300, fire: [0, .125, .25, .375, .5, .625, .75, .875], bank: [0, 1, 0, 1, 1, 0, 1, 0], len: [8.2, 8.9], refl: .55, pulse: 1.25, turb: .34, res: [[68, 1.2, 8], [190, 1.1, 4], [900, .8, 1]], lp: 3300, drive: 2.2, intake: [180, .30], valve: .05, knock: .34, turbo: [2600, 7200, .05], pop: 0, rough: .13, level: 1.05 },
   medusa: { idle: 950, red: 9200, fire: Array.from({ length: 12 }, (_, i) => i / 12), bank: Array.from({ length: 12 }, (_, i) => i & 1), len: [2.9, 3.1], refl: .66, pulse: .55, turb: .18, res: [[230, 1, 4], [820, 1.3, 6], [2700, 1, 5]], lp: 9000, drive: 2.5, intake: [900, .26], valve: .04, blower: null, pop: 12, rough: .045, level: .9 },
   heladero: { idle: 680, red: 4300, fire: [0, .25, .5, .75], bank: [0, 0, 0, 0], len: [7.0, 7.0], refl: .45, pulse: 1.3, turb: .55, res: [[105, 1.4, 7], [430, 1.8, 5], [1500, .8, 1]], lp: 3600, drive: 1.8, intake: [260, .42], valve: .17, blower: null, pop: 5, rough: .26, level: .95 },
+  sardina: { idle: 980, red: 7300, fire: [0, .25, .5, .75], bank: [0, 0, 1, 1], len: [2.3, 3.0], refl: .52, pulse: .78, turb: .36, res: [[185, 1.3, 7], [700, 1.4, 6], [2450, .9, 4]], lp: 7200, drive: 2.1, intake: [620, .26], valve: .15, blower: [3.1, .05], pop: 9, rough: .15, level: .95 },
+  tramontana: { idle: 980, red: 7800, fire: [0, .2, .4, .6, .8], bank: [0, 0, 0, 0, 0], len: [3.6, 3.6], refl: .6, pulse: .84, turb: .27, res: [[150, 1.1, 6], [610, 1.3, 6], [1900, 1, 4]], lp: 7600, drive: 2.4, intake: [560, .28], valve: .05, turbo: [3900, 9800, .06], pop: 16, rough: .08, level: .95 },
+  naufragio: { idle: 420, red: 2900, fire: [0, .3333, .6667], bank: [0, 0, 0], len: [9.0, 9.0], refl: .58, pulse: 1.35, turb: .36, res: [[58, 1.3, 9], [160, 1.2, 5], [820, .9, 2]], lp: 3000, drive: 2.1, intake: [170, .30], valve: .08, knock: .38, pop: 0, rough: .22, level: .9 },
+  cepo: { idle: 540, red: 3100, fire: [0, .1667, .3333, .5, .6667, .8333], bank: [0, 1, 0, 1, 0, 1], len: [7.6, 8.2], refl: .56, pulse: 1.2, turb: .32, res: [[76, 1.2, 8], [210, 1.1, 4], [980, .8, 2]], lp: 3500, drive: 2.2, intake: [200, .30], valve: .05, knock: .28, turbo: [2300, 6600, .07], pop: 0, rough: .11, level: 1.05 },
   sepulturero: { idle: 600, red: 5000, fire: [0, .118, .25, .383, .5, .618, .75, .883], bank: [0, 1, 1, 0, 1, 0, 0, 1], len: [8.6, 9.8], refl: .68, pulse: 1.15, turb: .26, res: [[62, 1.2, 9], [175, 1.2, 4], [760, .8, 2]], lp: 3900, drive: 2.5, intake: [210, .34], valve: .05, blower: null, pop: 8, rough: .22, level: 1 },
 };
 
@@ -26,7 +30,7 @@ class EBiquad {
 
 class EngineVoice {
   constructor(sr, id, seed = 1) {
-    const c = this.c = ENGINE_CFG[id] ?? ENGINE_CFG.tiburon; this.sr = sr; this.s = (seed * 2654435761 >>> 0) | 1;
+    const c = this.c = ENGINE_CFG[id] ?? ENGINE_CFG.tiburon; this.uno = !c.bank.includes(1); this.sr = sr; this.s = (seed * 2654435761 >>> 0) | 1;
     this.ph = this.rnd(); this.next = 0; while (this.next < c.fire.length && c.fire[this.next] <= this.ph) this.next++;
     this.cyl = c.fire.map((_, j) => 1 + (this.rnd() - .5) * c.rough * 2.4 + (j & 1 ? .05 : -.05)); // cada cilindro respira distinto
     this.rpm = c.idle; this.load = 0; this.spool = 0; this.cut = 0; this.damage = 0; this.heat = 0; this.flut = 0; this.lim = 0;
@@ -65,7 +69,7 @@ class EngineVoice {
         const h = y - this.dx[b] + .9965 * this.dc[b]; this.dx[b] = y; this.dc[b] = h; if (b) o1 = h; else o0 = h;
       }
       // cruce entre colectores: conserva el ronroneo desigual de cada bancada
-      let a = o0 * .78 + o1 * .34, b = o1 * .78 + o0 * .34;
+      let a = o0 * .78 + o1 * .34, b = o1 * .78 + o0 * .34; if (R && this.uno) a = b = o0 * .6; // un solo colector: centrado, con la misma potencia
       for (const f of this.res[0]) a = f.run(a); if (R) for (const f of this.res[1]) b = f.run(b);
       const g = c.drive * (.62 + .38 * load) * .42; a = this.lp[0].run(Math.tanh(a * g + .08) - .08); if (R) b = this.lp[1].run(Math.tanh(b * g + .08) - .08);
       this.ie *= 1 - dt * 260; const inn = this.nz * (.25 + this.ie) * load * (.35 + .65 * x); let m = (this.inF.run(inn) * 3.4 + this.inF2.run(inn) * 1.5) * c.intake[1] * 2.2;

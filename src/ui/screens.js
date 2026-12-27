@@ -54,7 +54,8 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
     let id = S().garage.car, paintRow = null; const free = () => g.isUnlocked(id);
     const btns = defs.map((d) => { const b = el(`<button type="button" tabindex="-1" class="${g.isUnlocked(d.id) ? '' : 'no'}" style="--c:${g.isUnlocked(d.id) ? d.color : ''}">${carSvg(d.id)}<em class="m">${t(`coche.${d.id}.nombre`)}</em></button>`); b.addEventListener('click', () => { pick(d.id); ctx.events.emit('ui:pick'); }); return b; });
     tabs.append(...btns);
-    nav.add({ el: tabs, side: (s) => pick(defs[(defs.findIndex((d) => d.id === id) + s + defs.length) % defs.length].id) });
+    // arriba, de la segunda fila a la primera; abajo sale siempre al taller, para no cambiar de coche sin querer
+    nav.add({ el: tabs, up() { const k = defs.findIndex((d) => d.id === id) - 5; return k >= 0 && (pick(defs[k].id), true); }, side: (s) => pick(defs[(defs.findIndex((d) => d.id === id) + s + defs.length) % defs.length].id) });
     function pick(k) {
       id = k; if (free()) g.selectCar(k); else g.showroom.show(k);
       const d = carDef(k), title = t(`coche.${k}.nombre`); btns.forEach((b, i) => b.classList.toggle('si', defs[i].id === k));

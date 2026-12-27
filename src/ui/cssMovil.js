@@ -46,12 +46,12 @@ export const CSS_MOVIL = `
 /* garaje: ficha y taller en una columna; el coche, a la derecha */
 #ui.compacto .garaje .ficha{left:1.6rem;top:1.2rem;width:42rem;padding:2rem 3rem 1.8rem 2.6rem}#ui.compacto .ficha h1,#ui.compacto .ficha h1.largo{font-size:4.6rem;margin-bottom:.4rem}
 #ui.compacto .ficha .lema,#ui.compacto .ficha .historia{display:none}#ui.compacto .ficha .piloto{font-size:2rem;margin-bottom:.4rem}#ui.compacto .dato{font-size:1.9rem;margin-top:.5rem}#ui.compacto .dientes i{height:1.7rem}
-#ui.compacto .candado{right:-6rem;top:1rem;font-size:2rem}
+#ui.compacto .candado{right:-6rem;top:1rem;font-size:2rem;pointer-events:none}#ui.compacto .garaje .ficha{z-index:1}
 #ui.compacto .taller{left:1.6rem;bottom:1.2rem;width:46rem;padding:1.5rem 1.4rem 1rem 3.2rem}#ui.compacto .taller .fila{grid-template-columns:10.6rem 1fr;font-size:2.1rem;min-height:5rem;margin:0}#ui.compacto .taller .nota{display:none}
 #ui.compacto .taller .elige button{padding:1.25rem 1rem 1.15rem;min-width:4.8rem;text-align:center}#ui.compacto .taller .elige button.color{width:4.3rem;min-width:0;height:4.2rem;padding:0}#ui.compacto .taller .elige button.color.si{width:6.4rem}
 #ui.compacto .garaje .ya{margin:.4rem 0 0 1rem}#ui.compacto .garaje .ya .op{font-size:4.2rem;padding:1.2rem 1rem 1rem 0}#ui.compacto .garaje .ya .op.sec{font-size:2.6rem;padding:1.7rem 1rem 1.6rem 1rem}
-#ui.compacto .cartel-coches{left:50rem;right:1.6rem;top:1.4rem;gap:.6rem;flex-wrap:wrap}#ui.compacto .cartel-coches button{width:12.2rem;height:7.2rem}#ui.compacto .cartel-coches svg{width:9.8rem;margin-top:-1.4rem}#ui.compacto .cartel-coches em{font-size:1.5rem;bottom:.6rem}
-@media (max-aspect-ratio:213/100){#ui.compacto .cartel-coches{left:auto;width:39rem}} /* si no caben los seis en fila, tres y tres */
+#ui.compacto .cartel-coches{width:63.6rem;right:1.6rem;top:1.4rem;gap:.6rem}#ui.compacto .cartel-coches button{width:12.2rem;height:7.2rem}#ui.compacto .cartel-coches svg{width:9.8rem;margin-top:-1.4rem}#ui.compacto .cartel-coches em{font-size:1.5rem;bottom:.6rem}
+@media (max-aspect-ratio:186/100){#ui.compacto .cartel-coches{width:52.6rem}#ui.compacto .cartel-coches button{width:10rem;height:6.6rem}#ui.compacto .cartel-coches svg{width:8.2rem;margin-top:-1.3rem}#ui.compacto .cartel-coches em{font-size:1.25rem}} /* siempre dos filas de cinco */
 /* la cuenta */
 #ui.compacto .fin .hoja{top:3rem;left:4rem;width:46rem}#ui.compacto .fin h1{font-size:6.4rem;margin-bottom:1rem;max-width:44rem}#ui.compacto .fin .bajada{font-size:1.9rem;max-width:38rem;margin-bottom:1rem}#ui.compacto .aviso-r{font-size:1.9rem}
 #ui.compacto .cuenta{right:3rem;top:.8rem;width:49rem;padding:2rem 3.4rem 3.4rem}#ui.compacto .cuenta h2{font-size:3.3rem}#ui.compacto .cuenta .dir{font-size:1.75rem;margin:.2rem 0 .5rem}

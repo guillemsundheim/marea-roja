@@ -248,7 +248,7 @@ export const GEL = NEU ? /* glsl */`
     c = mix(c, vec3(0.34, 0.44, 0.45), par); }
   float fi = texture(tWear, (p - rf * 0.06) / 5.0).r * smoothstep(30.0, 8.0, D); // fisuras finas (el mismo mapa que el asfalto)
   vec2 bq = (p - rf * 0.22) * 6.5, bi = floor(bq); float bh = h21(bi), bo = clar * smoothstep(0.40 * bh * bh, 0.16 * bh, length(fract(bq) - 0.5 - (vec2(h21(bi + 3.0), h21(bi + 8.0)) - 0.5) * 0.4)) * smoothstep(0.80, 0.97, bh) * smoothstep(0.52, 0.74, n2) * smoothstep(11.0, 4.0, D); // burbujas
-  c = mix(c, vec3(0.30, 0.38, 0.39), l1f * 0.22); c = mix(c, vec3(0.70, 0.77, 0.80), max(max(l1 * 0.62, l2 * 0.36), max(fi * mix(0.34, 0.20, clar), bo * 0.40))); r = mix(r, 0.45, max(l1, max(l2 * 0.6, fi * 0.4)));
+  c = mix(c, vec3(0.30, 0.38, 0.39), l1f * 0.22); c = mix(c, vec3(0.70, 0.77, 0.80), max(max(l1 * 0.62, l2 * 0.36), max(fi * mix(0.34, 0.20, clar), bo * 0.20 * n1))); r = mix(r, 0.45, max(l1, max(l2 * 0.6, fi * 0.4)));
   float ry = vn(vec2(dot(p, vec2(0.6, 0.8)) * 0.9, dot(p, vec2(-0.8, 0.6)) * 14.0)) * smoothstep(40.0, 10.0, D); r += ry * mix(0.10, 0.025, clar); c *= 1.0 + 0.07 * (ry - 0.5); // rayas de patines y viento
   // nieve barrida por el viento: lenguas alargadas, entera en la orilla y en las esquinas del lago
   float st = vn(vec2(dot(p, vec2(0.83, 0.55)) * 0.030, dot(p, vec2(-0.55, 0.83)) * 0.085) + 3.0) * 0.55 + n3 * 0.24 + n2 * 0.21 + 0.10 * (n1 - 0.5), sn = st + 0.30 * tx - 0.10 * clar + 0.12 * (n4 - 0.4) + 0.60 * smoothstep(9.0, 0.5, vg.x), t = smoothstep(0.560, 0.625, sn);

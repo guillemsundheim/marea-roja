@@ -62,7 +62,7 @@ ${MOVIL ? '' : `  if (max(gf.x, gf.y) < 0.012) { float ll = max(length(L.xy), 0.
   rM_ = 0.0; if (gF < 0.98) { float vell = mix(1.0, 0.30, smoothstep(6.0, 50.0, age)), rastre = gP * smoothstep(0.15, 0.75, n3 * 0.7 + rV(vec2(p.x * 46.0, p.y * 0.7)) * 0.5), vor = smoothstep(0.90, 1.04, s) * (1.0 - smoothstep(1.10, 1.38, s + (n2 - 0.5) * 0.35)) * (1.0 - dins);
     float ap = max(dins * (0.10 + 0.55 * rastre), vor * (0.10 + 0.50 * gP) * n2) * vell * dur; vec3 cp = mix(mix(vec3(0.70, 0.735, 0.775), vec3(0.55, 0.60, 0.655), rastre), vec3(0.86, 0.885, 0.92), vor); // al patinar, franja pulida; el reborde es nieve suelta
     // --- hielo: aranazos blancos y finos, solo si patina
-    float ra = smoothstep(0.62, 0.88, rV(vec2(p.x * 130.0, p.y * 0.55)) * 0.75 + rV(vec2(p.x * 37.0 + 5.0, p.y * 1.7)) * 0.4 - 0.10 + 0.12 * gP), ag = dins * a * (0.035 + ra * (0.10 + 0.75 * gP)) * mix(1.0, 0.45, smoothstep(10.0, 70.0, age));
+    float ra = smoothstep(0.62, 0.88, rV(vec2(p.x * 130.0, p.y * 0.55)) * 0.75 + rV(vec2(p.x * 37.0 + 5.0, p.y * 1.7)) * 0.4 - 0.10 + 0.12 * gP), ag = dins * a * (0.008 + ra * (0.10 + 0.75 * gP)) * mix(1.0, 0.45, smoothstep(10.0, 70.0, age));
     ap = mix(ap, ag, gel); cp = mix(cp, vec3(0.80, 0.86, 0.89), gel); float q = smoothstep(0.12, 0.55, gF); rM_ = max(dins, vor) * vell * dur * (1.0 - q);
     al = mix(ap, al, q); c = mix(cp, c, q); r = mix(mix(mix(0.44, 0.27, rastre), 0.72, max(vor, gel)), r, q); rK_ = mix(dins * vell * dur * (0.55 + 0.35 * rastre) + ag * gel, al, q); } else rK_ = al;
   float sso = dot(V, normalize(L.x * T + L.y * B + L.z * N)); // mirando hacia el sol o de espaldas

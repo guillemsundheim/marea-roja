@@ -7,6 +7,7 @@ import { Landmarks } from './props/landmarks.js';
 import { populate as sitges } from './props/mapas/sitges.js';
 import { populate as montserrat } from './props/mapas/montserrat.js';
 import { populate as nuria } from './props/mapas/nuria.js';
+import { omplirOmbra } from '../render/neu_llum.js';
 
 const MAPAS = { sitges, montserrat, nuria };
 
@@ -15,7 +16,7 @@ export async function createProps(ctx) {
   const field = new Field(assets), solids = new Solids(ctx), destruct = new Destructibles(ctx, field), landmarks = new Landmarks(ctx, field);
   field.sun.copy(ctx.sunDir);
   const world = MAPAS[ctx.track.MAPA](ctx, { field, solids, destruct, landmarks, assets });
-  field.build(); ctx.scene.add(field.root); ctx.render?.registerObject?.(field.root);
+  field.build(); if (ctx.track.DEF.neu) omplirOmbra(ctx, field); ctx.scene.add(field.root); ctx.render?.registerObject?.(field.root);
   landmarks.update(0);
 
   ctx.events.on('explosion', (e) => { if (e?.position) destruct.onExplosion(e); });
@@ -40,7 +41,7 @@ export async function createProps(ctx) {
   let cpu = 0;
   return {
     obstacles: solids.obstacles, buildings: world.buildings, ramps: world.ramps, field, destruct, assets, stats: field.stats,
-    timings: { carga: Math.round(t1 - t0), colocacion: Math.round(performance.now() - t1) },
+    timings: { carga: Math.round(t1 - t0), colocacion: Math.round(performance.now() - t1), ombra: omplirOmbra.compte },
     get cpuMs() { return cpu; },
     counts: () => Object.fromEntries([...field.kinds.values()].map((k) => [k.name, k.total])),
     hitProp: (prop, point, impulse, car) => destruct.hitProp(prop, point, impulse, car),

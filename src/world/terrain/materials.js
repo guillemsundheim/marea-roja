@@ -6,6 +6,7 @@ import { TILE } from './textures.js';
 import { DEF } from '../../core/track.js';
 import { MOVIL } from '../../core/device.js';
 import { NEU, neuGLSL } from '../../render/neu.js';
+import { OMBRA, uniformsLlum } from '../../render/neu_llum.js';
 import * as neu from '../../render/neu_terreny.js'; // suelo, calzada y hielo del mapa nevado: cadenas vacias en los demas
 
 /** Metros hasta la boca mas cercana, a lo largo del tunel (uTun: su caja en planta). */
@@ -124,8 +125,8 @@ function build(shared, name, { pars = '', vpars = '', vert = '', surface, side, 
     Object.assign(s.uniforms, shared); delete s.uniforms.sol;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT_PARS + vpars).replace('#include <begin_vertex>', VERT + vert);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', () => '#include <common>\n' + (NEU ? neuGLSL(shared.sol) : '') + COMMON + pars + '\nvoid surface_(){\n' + surface + '\n}\n')
-      .replace('#include <map_fragment>', 'M_ = 0.0; E_ = vec3(0.0); AO_ = 1.0; surface_(); diffuseColor.rgb = max(C_, vec3(0.004));')
+      .replace('#include <common>', () => '#include <common>\n' + (NEU ? neuGLSL(shared.sol) : '') + COMMON + pars + '\nvoid surface_(){\n' + surface + '\n}\n' + OMBRA)
+      .replace('#include <map_fragment>', 'M_ = 0.0; E_ = vec3(0.0); AO_ = 1.0; surface_(); ' + (NEU ? 'ombra_(); ' : '') + 'diffuseColor.rgb = max(C_, vec3(0.004));')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(R_, 0.05, 1.0);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = M_;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(mat3(viewMatrix) * N_);')
@@ -396,7 +397,7 @@ ${neu.OBRA}  // pie batido por el mar
 
 export function createMaterials(tex, { lamps, tunnelBox, crosswalks, decals, startS, length, decalTexture, sol }) {
   const V4 = (a) => new THREE.Vector4(...a);
-  const shared = { ...(NEU && { sol, tNeu: { value: neu.mapaNeu() } }),
+  const shared = { ...(NEU && { sol, tNeu: { value: neu.mapaNeu() }, ...uniformsLlum() }),
     ...tex.uniforms, uLamp: { value: lamps.map((l) => V4([...l, 0])) }, uTun: { value: V4(tunnelBox) }, uLampColor: { value: new THREE.Color(1.0, 0.50, 0.17).multiplyScalar(80) },
     uCross: { value: crosswalks.map((s) => V4([s, 0, 0, 0])) }, uStart: { value: startS }, uLen: { value: length }, tDecal: { value: decalTexture }, uDecal: { value: decals.map(V4) },
   };

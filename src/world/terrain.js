@@ -15,6 +15,7 @@ import { decalTexture, DECALS } from './terrain/decals.js';
 import { Mesher } from './terrain/mesher.js';
 import { createTurf } from './terrain/turf.js';
 import * as layout from './terrain/layout.js';
+import { cotxesOmbra } from '../render/neu_llum.js';
 
 /** Obra propia de cada mapa (DEF.obra): build(M) la dibuja, fisica(phys, R, GROUPS) pone sus choques; si las hay, cova() da el tunel sin revestir, malles(mats, mesh) pone mallas sueltas y update(dt) las mueve. */
 const OBRES = { montserrat: () => import('./terrain/obra_montserrat.js'), nuria: () => import('./terrain/obra_nuria.js') };
@@ -60,7 +61,7 @@ export async function createTerrain(ctx) {
 
   const api = {
     update(dt) { turf.update(dt); obra?.update?.(dt); },
-    lateUpdate() { turf.lateUpdate(); rocks.lateUpdate(); agulles?.lateUpdate(); },
+    lateUpdate() { turf.lateUpdate(); rocks.lateUpdate(); agulles?.lateUpdate(); if (T.DEF.neu) cotxesOmbra(ctx, mats.shared); },
     root, materials: mats, timings: t, stats: { ground: groundTris, obra: [...M.buckets.values()].reduce((a, b) => a + b.idx.length / 3, 0), rocks: rocks.count, turf: turf.count },
     getTexture: tex.getTexture,
     /** 0 = luz de dia .. ~1 = fondo del tunel. */

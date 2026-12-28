@@ -28,7 +28,7 @@ export const LOOK_MAPA = {
     haces: { base: 100, h: 40, k: 1.2 },
     fum: [[152, 403, -528], [272, 638, -1072], [1024, 430, -496], [880, 489, 560], [-624, 418, 96], [-912, 470, 688]], // crestas que humean nieve con el viento de arriba
     exposicion: 0.52, blancos: [0.980, 1, 1.045], altes: [0.996, 1, 1.004], expo: { clave: 0.70, gamma: 0.5, min: 0.6, max: 2.2 },
-    grada: { gamma: 1.55, guany: 1.17, genoll: 0.80, sostre: 1.05, ombra: [-0.010, -0.003, 0.016], cian: 0.55, calid: [1.035, 1.0, 0.945], sat: 1.27, local: 0.20 }, // render/post.js: GRADA
+    grada: { gamma: 1.55, guany: 1.17, genoll: 0.90, sostre: 1.05, ombra: [-0.010, -0.003, 0.016], cian: 0.55, calid: [1.035, 1.0, 0.945], sat: 1.27, local: 0.26 }, // render/post.js: GRADA
   },
 }[MAPA];
 /** Albedo del polvo de cada superficie donde no es el de la playa (fx/ground.js): conglomerado, gris rosado y ocre, sin arena. */

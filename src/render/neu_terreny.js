@@ -196,6 +196,8 @@ export const OBRA = NEU ? /* glsl */`
 /** Lago helado: malla plana propia (atributo aGel: m a la orilla, m al borde del agujero; + dentro del hielo). */
 export const GEL_PARS = NEU ? /* glsl */`
 varying vec2 vG; uniform float uGelT;
+// Pendiente del ruido vn: cuesta lo que una lectura y ahorra las cuatro de restar vecinos
+vec2 vnd_(vec2 p){ vec2 i = floor(p), f = fract(p), u = f*f*(3.0-2.0*f), d = 6.0*f*(1.0-f); float a = h21(i), b = h21(i+vec2(1,0)), c = h21(i+vec2(0,1)), e = a - b - c + h21(i+vec2(1,1)); return d * vec2(b - a + e * u.y, c - a + e * u.x); }
 // Voronoi: (distancia a la junta, azar de la junta, direccion hacia ella)
 vec4 plaques_(vec2 p){
   vec2 i = floor(p), f = fract(p), mr = vec2(0.0), mg = vec2(0.0), mh = vec2(0.0), n = vec2(1.0, 0.0); float md = 8.0;
@@ -217,32 +219,32 @@ export const GEL = NEU ? /* glsl */`
   float tx = texture(tLayA, vec3(p * 0.046, 1.0)).a - 0.5 + 0.6 * (texture(tLayA, vec3(p.yx * 0.13 + 0.4, 1.0)).a - 0.5); // contorno a trozos: el ruido de celdas salia a cuadros
   // dos hielos: ventanas de hielo negro (limpio, liso, se ve el fondo oscuro) y hielo blanco (nieve rehelada, mate: el reflejo sale borroso)
   float clar = smoothstep(0.37, 0.50, n4 * 0.46 + n3 * 0.34 + n2 * 0.20 + 0.16 * tx + 0.07 * smoothstep(10.0, 35.0, vg.x)), prop = smoothstep(${MOVIL ? '45.0, 20.0' : '110.0, 60.0'}, D);
-  float nuv = smoothstep(0.50, 0.86, vn((p - rf * 0.30) * 0.55 + 20.0) * 0.6 + vn((p - rf * 0.22) * 2.1 + 3.0) * 0.4); // velos blancos dentro del hielo negro
+  float nuv = smoothstep(0.50, 0.86, vn((p - rf * 0.30) * 0.55 + 20.0) * 0.6 + ${MOVIL ? 'n1 * 0.4' : 'vn((p - rf * 0.22) * 2.1 + 3.0) * 0.4'}); // velos blancos dentro del hielo negro
   vec3 c = mix(mix(vec3(0.115, 0.152, 0.155), vec3(0.225, 0.275, 0.280), sat(n2 * 0.55 + n1 * 0.45 + 0.9 * tx)), mix(vec3(0.008, 0.016, 0.017), vec3(0.020, 0.036, 0.036), n3) + vec3(0.060, 0.084, 0.084) * nuv, clar); float r = mix(0.20 + 0.12 * n1, 0.055 + 0.07 * nuv * n1, clar);
   // ondulacion: la larga dobla el reflejo, la corta lo deshace en vertical; de lejos no cabe en un pixel y pasa a rugosidad
-  vec2 o1 = vec2(vn(p * 0.42 + 1.0) - vn(p * 0.42 + vec2(1.6, 1.0)), vn(p * 0.42 + 5.0) - vn(p * 0.42 + vec2(5.0, 5.6))), o2 = vec2(vn(p * 2.3 + 1.0) - vn(p * 2.3 + 1.7), vn(p * 2.3 + 5.0) - vn(p * 2.3 + 5.9)); float lis = smoothstep(0.9, 0.15, px);
+  vec2 o1 = vnd_(p * 0.42 + 1.0) * 0.45, o2 = vnd_(p * 2.3 + 1.0) * 0.55; float lis = smoothstep(0.9, 0.15, px);
   vec3 g = vec3(o1.x, 0.0, o1.y) * 0.012 * smoothstep(3.0, 0.8, px) + vec3(o2.x, 0.0, o2.y) * mix(0.030, 0.011, clar) * lis; r = sqrt(r * r + mix(0.004, 0.0012, clar) * (1.0 - lis));
   // juntas de las placas y grietas: la raya blanca de arriba y, por debajo, el plano de fractura que baja (rf: por donde sigue la mirada)
-  vec2 w = vec2(vn(p * 0.9), vn(p * 0.9 + 40.0)) - 0.5, w2 = vec2(vn(p * 4.1 + 9.0), vn(p * 4.1 + 60.0)) - 0.5; vec4 a = plaques_(p * 0.075 + w * 0.055 + w2 * 0.007), b = vec4(1.0, 0.0, 0.0, 0.0); if (prop > 0.0) b = plaques_(p * 0.43 + w * 0.26 + w2 * 0.05 + 9.0);
+  vec2 w = vnd_(p * 0.9) * 0.36, w2 = vnd_(p * 4.1 + 9.0) * 0.36; vec4 a = plaques_(p * 0.075 + w * 0.055 + w2 * 0.007), b = vec4(1.0, 0.0, 0.0, 0.0); if (prop > 0.0) b = plaques_(p * 0.43 + w * 0.26 + w2 * 0.05 + 9.0);
   float l1 = smoothstep(0.0004 + 0.0018 * n1 * a.y + px * 0.045, 0.0, a.x) * (0.30 + 0.70 * n1) * smoothstep(0.34, 0.62, a.y * 0.4 + n2 * 0.6) / (1.0 + px * 2.5), l1f = smoothstep(0.030, 0.0, a.x) * smoothstep(0.35, 0.8, n2) * a.y, l2 = smoothstep(0.012 + px * 0.43, 0.0, b.x) * smoothstep(0.40, 0.70, b.y + 0.25 * n2) / (1.0 + px * 12.0);
   if (prop > 0.0) { // h: m de hondo a los que la mirada cruza la fractura
     float h1 = a.x / 0.075 / max(-dot(rf, a.zw), 0.02), h2 = b.x / 0.43 / max(-dot(rf, b.zw), 0.02), v1 = dot(p, vec2(-a.w, a.z)), v2 = dot(p, vec2(-b.w, b.z)), q1 = smoothstep(0.10 + 0.28 * a.y, 0.0, h1) * smoothstep(0.34, 0.62, a.y * 0.4 + n2 * 0.6), q2 = smoothstep(0.10 + 0.30 * n1, 0.0, h2) * smoothstep(0.40, 0.70, b.y + 0.25 * n2);
     q1 *= 0.35 + 0.65 * vn(vec2(v1 * 1.3 + h1 * 2.0, h1 * 9.0)); q2 *= 0.25 + 0.75 * vn(vec2(v2 * 3.1 + h2 * 5.0, h2 * 16.0 + 4.0)); float par = max(q1 * 0.65, q2 * 0.55) * prop * clar;
     c = mix(c, vec3(0.34, 0.44, 0.45), par); }
   float fi = texture(tWear, (p - rf * 0.06) / 5.0).r * smoothstep(30.0, 8.0, D); // fisuras finas (el mismo mapa que el asfalto)
-  vec2 bq = (p - rf * 0.22) * 6.5, bi = floor(bq); float bh = h21(bi), bo = clar * smoothstep(0.34 * bh, 0.20 * bh, length(fract(bq) - 0.5 - (vec2(h21(bi + 3.0), h21(bi + 8.0)) - 0.5) * 0.4)) * step(0.62, bh) * smoothstep(0.45, 0.70, n2) * smoothstep(16.0, 5.0, D); // burbujas
+  vec2 bq = (p - rf * 0.22) * 6.5, bi = floor(bq); float bh = h21(bi), bo = clar * smoothstep(0.40 * bh * bh, 0.16 * bh, length(fract(bq) - 0.5 - (vec2(h21(bi + 3.0), h21(bi + 8.0)) - 0.5) * 0.4)) * smoothstep(0.80, 0.97, bh) * smoothstep(0.52, 0.74, n2) * smoothstep(11.0, 4.0, D); // burbujas
   c = mix(c, vec3(0.30, 0.38, 0.39), l1f * 0.22); c = mix(c, vec3(0.70, 0.77, 0.80), max(max(l1 * 0.80, l2 * 0.50), max(fi * mix(0.34, 0.20, clar), bo * 0.40))); r = mix(r, 0.45, max(l1, max(l2 * 0.6, fi * 0.4)));
   float ry = vn(vec2(dot(p, vec2(0.6, 0.8)) * 0.9, dot(p, vec2(-0.8, 0.6)) * 14.0)) * smoothstep(40.0, 10.0, D); r += ry * mix(0.10, 0.025, clar); c *= 1.0 + 0.07 * (ry - 0.5); // rayas de patines y viento
   // nieve barrida por el viento: lenguas alargadas, entera en la orilla y en las esquinas del lago
   float st = vn(vec2(dot(p, vec2(0.83, 0.55)) * 0.030, dot(p, vec2(-0.55, 0.83)) * 0.085) + 3.0) * 0.55 + n3 * 0.24 + n2 * 0.21 + 0.10 * (n1 - 0.5), sn = st + 0.30 * tx - 0.10 * clar + 0.12 * (n4 - 0.4) + 0.60 * smoothstep(9.0, 0.5, vg.x), t = smoothstep(0.560, 0.625, sn);
   float fil = texture(tLayA, vec3(vec2(dot(p, vec2(0.83, 0.55)) * 0.045, dot(p, vec2(-0.55, 0.83)) * 0.21) + w * 0.03, 1.0)).a - 0.5, pols = 0.80 * smoothstep(0.500, 0.605, sn + 0.34 * fil) * (0.55 + 0.45 * n1); // polvo que corre en hilos a favor del viento
   riba *= smoothstep(0.40, 0.75, vG.y + 0.7 * tx); t = max(t, riba); // la nieve de la orilla tapa el canto recto de la cinta
-  Lay s = neu_(p, gx, gy, k, 0.0, D); s.c *= vec3(0.95, 0.965, 0.98); c = mix(c, s.c, pols); r = mix(r, 0.62, smoothstep(0.0, 0.55, pols)); c = mix(c, s.c, t);
-  { float hn = t * 0.035; s.g -= vec3(1.0, 0.0, 1.0) * clamp(grad_(dFdx(hn), dFdy(hn), gx, gy), -0.6, 0.6).xxy * smoothstep(60.0, 25.0, D); } g = mix(g, s.g, t); r = mix(r, s.r, t); AO_ = mix(1.0, s.ao, t); NV_ = t; // el canto de cada lengua tiene grueso
+  vec2 cn = clamp(grad_(dFdx(t), dFdy(t), gx, gy) * 0.035, -0.6, 0.6) * smoothstep(60.0, 25.0, D); NV_ = t; // el canto de cada lengua tiene grueso
+  if (t + pols > 0.004) { Lay s = neu_(p, gx, gy, k, 0.0, D); s.c *= vec3(0.95, 0.965, 0.98); s.g -= vec3(cn.x, 0.0, cn.y); c = mix(c, s.c, pols); r = mix(r, 0.62, smoothstep(0.0, 0.55, pols)); c = mix(c, s.c, t); g = mix(g, s.g, t); r = mix(r, s.r, t); AO_ = mix(1.0, s.ao, t); }
   // agujero: agua oscura con olas; alrededor, hielo mojado y un cordon blanco de trozos que avisa desde lejos
-  if (vg.y < 5.0) { float e = vg.y + 1.5 * tx + (n2 - 0.5) * 0.5, aig = smoothstep(0.03, -0.03, e), mull = smoothstep(3.4, 0.2, e) * (1.0 - riba), cord = smoothstep(0.0, 0.05, e) * smoothstep(1.35, 0.55, e + 0.9 * (n1 - 0.5)) * (1.0 - riba);
-    c = mix(c, vec3(0.050, 0.085, 0.085), mull * 0.80 * (1.0 - aig)); r = mix(r, 0.08, mull); g *= 1.0 - 0.7 * mull; NV_ *= 1.0 - mull; c = mix(c, vec3(0.62, 0.71, 0.74) * (0.75 + 0.5 * n1), cord * 0.85); r = mix(r, 0.40, cord);
+  if (vg.y < 5.0) { float e = vg.y + 1.5 * tx + (n2 - 0.5) * 0.5, aig = smoothstep(0.03, -0.03, e), mull = smoothstep(3.4, 0.2, e) * (1.0 - riba), cord = smoothstep(0.0, 0.05, e) * smoothstep(2.30, 1.10, e + 1.6 * (n1 - 0.5) + 1.2 * tx) * (1.0 - riba);
+    c = mix(c, vec3(0.050, 0.085, 0.085), mull * 0.80 * (1.0 - aig)); r = mix(r, 0.08, mull); g *= 1.0 - 0.7 * mull; NV_ *= 1.0 - mull; c = mix(c, vec3(0.72, 0.79, 0.82) * (0.80 + 0.35 * n1 + 0.35 * tx), cord * 0.92); r = mix(r, 0.58, cord);
     vec2 q = p * 1.6; float T = uGelT; vec2 dw = vec2(vn(q + vec2(T, 0.3 * T)) - vn(q + vec2(T + 0.35, 0.3 * T)) + 0.5 * (vn(q * 2.7 - T) - vn(q * 2.7 - T + 0.35)), vn(q + vec2(0.2 * T, T) + 50.0) - vn(q + vec2(0.2 * T, T + 0.35) + 50.0));
-    c = mix(c, mix(vec3(0.004, 0.012, 0.016), vec3(0.060, 0.150, 0.150), smoothstep(-0.9, 0.0, e)), aig); r = mix(r, 0.05, aig); g = mix(g, vec3(dw.x, 0.0, dw.y) * 0.13, aig); }
+    c = mix(c, mix(vec3(0.004, 0.012, 0.016), vec3(0.060, 0.150, 0.150), smoothstep(-0.9, 0.0, e)), aig); r = mix(r, 0.05 + 0.13 * smoothstep(0.15, 0.8, px), aig); g = mix(g, vec3(dw.x + 0.35 * (vn(q * 6.3 + T * 2.0) - 0.5), 0.0, dw.y + 0.35 * (vn(q * 6.3 - T * 2.0 + 30.0) - 0.5)) * mix(0.10, 0.21, smoothstep(0.03, 0.25, px)), aig); } // de lejos, mas picada: refleja cielo mas alto y se distingue del hielo
   N_ = normalize(N + g); C_ = c; R_ = r;
 ` : '';

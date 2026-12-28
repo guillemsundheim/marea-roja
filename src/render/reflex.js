@@ -29,7 +29,7 @@ uniform samplerCube tCub; uniform float uCub;
 const vec3 CUB_C = vec3(${ULL.map(f)});
 // Dos lecturas: la primera (borrosa, para que no tiemble) dice a que distancia esta lo que hay por alli y la segunda mira a ese punto desde el centro del lago.
 vec3 cub_(vec3 wp, vec3 R, float r){
-  vec3 d = wp + R * 150.0 - CUB_C, P = CUB_C + normalize(d) / max(textureLod(tCub, d, 2.0).a, 2.5e-4); float t = max(dot(P - wp, R), 6.0);
+  vec3 d = wp + R * 150.0 - CUB_C, P = CUB_C + normalize(d) / max(textureLod(tCub, d, ${MOVIL ? '4.0' : '5.0'}).a, 2.5e-4); float t = max(dot(P - wp, R), 6.0);
   return textureLod(tCub, wp + R * t - CUB_C, log2(max(1.0, ${f(CUB * 1.1)} * r * r))).rgb;
 }
 ${MOVIL ? /* glsl */`
@@ -71,18 +71,18 @@ const camera_ = () => { const c = new THREE.PerspectiveCamera(); c.matrixAutoUpd
 export class Reflex {
   /** ctx, renderer, sol en cascadas y domo del cielo. */
   constructor(ctx, renderer, sun, dome) {
-    this.ctx = ctx; this.r = renderer; this.sun = sun; this.dome = dome; this.cam = camera_(); this.k = 0; this.w = this.h = 0; this.pes = 0; this.nivell = -1; this.llista = []; this.on = false;
+    this.ctx = ctx; this.r = renderer; this.sun = sun; this.dome = dome; this.cam = camera_(); this.k = 0; this.w = this.h = 0; this.pes = 0; this.nivell = -1; this.llista = []; this.forcats = []; this.on = false;
     this.lliures = []; this.dubtes = []; this.vist = -99; this.n = 0; this.calls = 0; this.glow = new THREE.Vector3().copy(dome.material.uniforms.uSunC.value).multiplyScalar(0.012); // sin disco solar: el destello lo pone el brillo directo
   }
   /** Con el mundo hecho: reparte la escena, coloca la consulta de oclusion en la malla del lago y empieza a hornear el cubo. */
   prepara() {
     const { ctx } = this, S = ctx.scene, terra = S.getObjectByName('terrain'), gel = S.getObjectByName('gel.llac'); if (!gel || !terra) return;
-    this.terra = terra.children.filter((m) => !/^(gel|hierba|ombra)/.test(m.name));
-    // decorado: lo que mide menos de una cincuentava parte de su distancia al lago no se distingue en el reflejo
+    this.terra = terra.children.filter((m) => !/^(gel|hierba|ombra|calzada)/.test(m.name)); // la calzada mira arriba: desde debajo del hielo no se ve
+    // decorado: lo que mide menos de una treintava parte de su distancia al lago no se distingue en el reflejo
     const F = ctx.props?.field; this.decorat = []; this.arbres = [];
     if (F) {
       const pes = new Map(); for (const c of F.list) { const d = Math.max(0, T.LLOC.llac(c.center.x, c.center.z, 2000) - c.radius); for (const b of c.blocks) pes.set(b.kind, Math.min(pes.get(b.kind) ?? 1e9, d)); }
-      for (const k of F.kinds.values()) { const d = pes.get(k) ?? (k.dyn.length ? 60 : 1e9); if (k.radius < d / 50) continue; for (const l of k.lods) for (const m of l.meshes) this.decorat.push(m); }
+      for (const k of F.kinds.values()) { const d = pes.get(k) ?? (k.dyn.length ? 60 : 1e9); if (k.radius < d / 30) continue; for (const l of k.lods) for (const m of l.meshes) this.decorat.push(m); }
       const seus = new Set([...F.kinds.values()].flatMap((k) => k.lods.flatMap((l) => [...l.meshes, ...l.ombra]))); for (const m of F.root.children) if (!seus.has(m)) this.decorat.push(m); // cables
     }
     gel.renderOrder = 1e5; // detras de todos los opacos: ni se sombrea lo tapado ni la consulta cuenta lo que luego se tapa
@@ -107,14 +107,17 @@ export class Reflex {
       else if (quiet || !m.visible || n.startsWith('corte') || m.material?.transparent) continue;
       else if (n === 'zombis') o.push(m);
       else if (n === 'bidones') o.push(m.children[0]);
-      else { const e = m.matrixWorld.elements; if (Math.hypot(e[12] - CX, e[14] - CZ) < RAD + 90 && Math.hypot(e[12] - c[12], e[14] - c[14]) < 220) o.push(n.startsWith('car_') ? m.children[0] : m); } // coches (sin su haz de luz) y piezas sueltas
+      else { // coches (sin su haz de luz; a mas de 22 m, el modelo lejano) y piezas sueltas; a mas de 100 m serian cuatro pixeles
+        const e = m.matrixWorld.elements, d = Math.hypot(e[12] - c[12], e[14] - c[14]); if (Math.hypot(e[12] - CX, e[14] - CZ) > RAD + 90 || d > 100) continue;
+        const L = n.startsWith('car_') ? m.children[0] : m, lluny = d > 22 && L.isLOD && L.levels[1]?.object; if (lluny && !lluny.visible) { lluny.visible = true; this.forcats.push(lluny); } o.push(lluny || L);
+      }
     }
     return o;
   }
   dibuixa(cam, target, quiet, face) {
     const { r, ctx: { scene }, dome } = this, sm = r.shadowMap, fills = scene.children, sol = dome.material.uniforms.uSunC, c0 = sol.value, au = sm.autoUpdate, need = sm.needsUpdate, mw = scene.matrixWorldAutoUpdate;
     scene.children = this.tria(quiet, cam); sm.autoUpdate = sm.needsUpdate = scene.matrixWorldAutoUpdate = false; sol.value = this.glow; // las cascadas son las del fotograma anterior: no se repiten
-    try { r.setRenderTarget(target, face); r.clear(true, true, false); r.render(scene, cam); } finally { scene.children = fills; sm.autoUpdate = au; sm.needsUpdate = need; scene.matrixWorldAutoUpdate = mw; sol.value = c0; }
+    try { r.setRenderTarget(target, face); r.clear(true, true, false); r.render(scene, cam); } finally { for (const o of this.forcats) o.visible = false; this.forcats.length = 0; scene.children = fills; sm.autoUpdate = au; sm.needsUpdate = need; scene.matrixWorldAutoUpdate = mw; sol.value = c0; }
   }
 
   // ---------------------------------------------------------------- cubo
@@ -143,21 +146,23 @@ export class Reflex {
     for (let i = 0; i < n; i++) { _p.copy(P[i]).applyMatrix4(M); _q.copy(P[(i + 1) % n]).applyMatrix4(M); if (_p.w > W) mete(_p); if (_p.w > W !== _q.w > W) mete(_v.lerpVectors(_p, _q, (W - _p.w) / (_q.w - _p.w))); }
     if (!a) return null; x0 = Math.max(0, x0 - 0.01); y0 = Math.max(0, y0 - 0.01); x1 = Math.min(1, x1 + 0.01); y1 = Math.min(1, y1 + 0.035); /* arriba, aire para las lecturas borrosas del horizonte */ return x1 - x0 < 0.004 || y1 - y0 < 0.002 ? null : [x0, y0, x1, y1];
   }
-  /** Antes del pase principal. w, h: tamano con el que se dibuja la escena. */
+  /** Antes del pase principal. w, h: tamano con el que se dibuja la escena. Cierto si ya ha puesto al dia las matrices de la escena. */
   frame(cam, quality, w, h) {
     if (!this.on) return; const { r, ctx } = this, gl = r.getContext(), U = MIRALL; this.n++; this.calls = 0;
     if (this.nivell >= 0) { ctx.scene.updateMatrixWorld(); this.forn(); }
     if (!U.uMir) return;
     while (this.dubtes.length && gl.getQueryParameter(this.dubtes[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this.dubtes.shift(); if (gl.getQueryParameter(q, gl.QUERY_RESULT)) this.vist = this.n; this.lliures.push(q); }
     if (this.dubtes.length > 4) this.vist = this.n; // sin respuesta: se da por visto
-    const k = ESCALA[quality] ?? 0, e = cam.matrixWorld.elements, d = Math.hypot(e[12] - CX, e[14] - CZ) - RAD, toca = k > 0 && this.n - this.vist < 8 && e[13] > Y + 0.25 && d < LLUNY, R = toca ? this.mira(cam, Math.max(16, Math.round(w * k)), Math.max(16, Math.round(h * k))) : null;
+    const k = ESCALA[quality] ?? 0, e = cam.matrixWorld.elements, d = Math.hypot(e[12] - CX, e[14] - CZ) - RAD, toca = k > 0 && this.n - this.vist < 8 && e[13] > Y + 0.25 && d < LLUNY && !this.tunel(e), R = toca ? this.mira(cam, Math.max(16, Math.round(w * k)), Math.max(16, Math.round(h * k))) : null;
     if (!R) { this.pes = 0; U.uMir.value.x = 0; if (!k && this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.net.dispose(); this.rt = this.net = null; U.tMir.value = U.tMirZ.value = null; } return; }
     // de lejos deja paso al cubo, y al aparecer entra poco a poco
     this.pes = Math.min(1, this.pes + 0.12); U.uMir.value.set(this.pes * THREE.MathUtils.smoothstep(LLUNY - d, 0, 120), (this.cam.projectionMatrix.elements[5] * this.h) / 2, quality === 'media' ? 3 : quality === 'alta' ? 4 : 6, (this.n * 0.61803398875) % 1);
     ctx.scene.updateMatrixWorld(); this.cam.projectionMatrix.premultiply(R); this.cam.projectionMatrixInverse.premultiply(R).invert();
     const i0 = r.info.render.calls; this.dibuixa(this.cam, this.rt, false); this.calls = r.info.render.calls - i0;
-    this.neta ??= new FullPass(NETA, { tC: null }, { name: 'reflejo limpiar' }); this.neta.u.tC.value = this.rt.texture; r.setRenderTarget(this.net); this.neta.draw(r);
+    this.neta ??= new FullPass(NETA, { tC: null }, { name: 'reflejo limpiar' }); this.neta.u.tC.value = this.rt.texture; r.setRenderTarget(this.net); this.neta.draw(r); return true;
   }
+  /** Dentro del tunel el lago son cuatro pixeles al fondo de la boca: con el cubo basta. */
+  tunel(e) { const T = this.ctx.track, [a, b] = T.ZONES.tunel, p = T.project(e[12], e[14], (this.lloc ??= {})); return T.inRange(p.s, [a + 8, b]) && Math.abs(p.lat ?? 99) < p.hw + 4 && e[13] < (p.y ?? 0) + 8; }
   /** Coloca la camara espejada y prepara el destino. Devuelve la matriz que recorta al recuadro del lago, o nulo si no hay nada que dibujar. */
   mira(cam, w, h) {
     const c = this.cam, U = MIRALL, m = c.matrixWorld.copy(cam.matrixWorld), e = m.elements; e[1] *= -1; e[5] *= -1; e[9] *= -1; e[13] = 2 * Y - e[13]; e[0] *= -1; e[1] *= -1; e[2] *= -1; // espejo en y; ademas en x, para que siga siendo un giro y las caras no se vuelvan

@@ -175,9 +175,9 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     sun.shadow.radius = (frame * 0.61803398875) % 1; // fase del ruido de sombras (la leen los chunks)
     renderer.info.reset();
     post.begin(camera, frame); collectBoxes(); post.setBoxes(boxes);
-    reflex?.frame(camera, quality, post.w, post.h);
+    if (reflex?.frame(camera, quality, post.w, post.h)) scene.matrixWorldAutoUpdate = false; // ya las ha calculado el
     renderer.setRenderTarget(post.A); renderer.clear(true, true, false);
-    inFrame = true; renderer.render(scene, camera); inFrame = false;
+    inFrame = true; renderer.render(scene, camera); inFrame = false; scene.matrixWorldAutoUpdate = true;
     const info = renderer.info.render; api.stats.calls = info.calls; api.stats.triangles = info.triangles; if (reflex) api.stats.reflex = reflex.calls;
     post.finish(camera, ctx.time?.realDt ?? dt, effects);
     post.endCamera(camera);

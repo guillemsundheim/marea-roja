@@ -342,7 +342,7 @@ const G = LOOK.grada;
 const GRADA = G ? /* glsl */`  // --- gradacion de la nieve, en espacio AgX: contraste con hombro (el blanco no se corta), sombra azul limpia (ni petroleo ni cian) y lo calido, calido
   c = pow(max(c, vec3(0.0)), vec3(${f(G.gamma)})) * ${f(G.guany)}; c = min(c, ${f(G.genoll)}) + ${f(G.sostre - G.genoll)} * (1.0 - exp(-max(c - ${f(G.genoll)}, 0.0) / ${f(G.sostre - G.genoll)}));
   float l = lum(c), mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3), hi = smoothstep(0.45, 0.95, l), viu = smoothstep(0.30, 0.65, stn); // viu: los colores vivos no se tinen
-  c += (1.0-smoothstep(0.0, 0.50, l))*(1.0-viu)*${v3(G.ombra)}; c.g -= ${f(G.cian)} * max(0.0, c.g - 0.5*(c.r+c.b)) * step(c.r, c.b) * (1.0-viu); c *= mix(vec3(1.0), ${v3(LOOK.altes)}, hi);
+  c += smoothstep(0.02, 0.20, l)*(1.0-smoothstep(0.25, 0.60, l))*(1.0-viu)*${v3(G.ombra)}; c.g -= ${f(G.cian)} * max(0.0, c.g - 0.5*(c.r+c.b)) * step(c.r, c.b) * (1.0-viu); c *= mix(vec3(1.0), ${v3(LOOK.altes)}, hi);
   c *= mix(vec3(1.0), ${v3(G.calid)}, smoothstep(0.10, 0.34, (c.r - c.b) / max(c.r, 1e-3)));
   l = lum(c); c = max(vec3(0.0), mix(vec3(l), c, ${f(G.sat)} - 0.20*hi));
 ` : /* glsl */`  // --- gradacion en espacio AgX: contraste, sombras azul petroleo, luces ambar

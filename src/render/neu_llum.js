@@ -1,5 +1,5 @@
 // Luz de la nieve: lo que se sabe de antemano de cada punto del valle (cielo que tapan arboles, casas y muros, sombra lejana del sol y hojarasca al pie
-// de los troncos), horneado una vez en una textura en planta, y la oclusion analitica de los coches cuando no hay GTAO. Solo si el mapa declara DEF.neu.
+// de los troncos), horneado una vez en una textura en planta, y la oclusion analitica de los coches. Solo si el mapa declara DEF.neu.
 import * as THREE from 'three';
 import * as T from '../core/track.js';
 import { MOVIL } from '../core/device.js';
@@ -8,12 +8,12 @@ import { NEU } from './neu.js';
 const f = (x) => { const s = Number(x).toPrecision(6); return /[.e]/.test(s) ? s : s + '.0'; };
 const PAS = 1.5, X0 = -780, Z0 = -450, W = 1200, H = 1016, COTXES = 4; // m por texel; esquina; texeles (cubre todo el bosque)
 
-/** RGBA8 en planta. r: cielo visible   g: sol (sombra de arboles y casas para donde no llega el mapa de sombras)   b: agujas y corteza al pie del tronco   a: sol tras los muros de nieve */
+/** RGBA8 en planta. r: cielo visible   g: sol (sombra de arboles y casas para donde no llega el mapa de sombras)   b: agujas y corteza al pie del tronco   a: m hasta el canto de la sombra de los muros de nieve (0,5 = canto, +-4 m): asi sale nitido con texeles de metro y medio */
 export function mapaOmbra() {
   const t = new THREE.DataTexture(new Uint8Array(W * H * 4).fill(255), W, H, THREE.RGBAFormat); t.name = 'mapa-ombra'; for (let i = 2; i < t.image.data.length; i += 4) t.image.data[i] = 0;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.needsUpdate = true; return t;
 }
-export const uniformsLlum = () => ({ tOmbra: { value: mapaOmbra() }, uCotA: { value: Array.from({ length: COTXES }, () => new THREE.Vector4()) }, uCotB: { value: Array.from({ length: COTXES }, () => new THREE.Vector4()) }, uCotN: { value: 0 } });
+export const uniformsLlum = () => ({ tOmbra: { value: mapaOmbra() }, uCotA: { value: Array.from({ length: COTXES }, () => new THREE.Vector4()) }, uCotB: { value: Array.from({ length: COTXES }, () => new THREE.Vector4()) }, uCotN: { value: new THREE.Vector2() } });
 
 /** Copas: [x, z, altura, radio, base] en metros del modelo (tools/blender/props_nuria_bosc.py). */
 const COPES = { avet_a: [[0, 0, 10.4, 2.6, 0.8]], avet_b: [[0, 0, 9.4, 2.5, 0.35]], avet_c: [[0, 0, 3.1, 1.2, 0.05]],
@@ -25,11 +25,11 @@ const TMAX = 3.4, LUT = Float32Array.from({ length: 129 }, (_, i) => { const t =
 /** Rellena la textura con lo que ya esta puesto en el campo de instancias. Un arbol que cae deja su corro de hojarasca y su tocon: no se rehace. */
 export function omplirOmbra(ctx, field) {
   const t0 = performance.now(), tex = ctx.terrain?.materials?.shared?.tOmbra?.value; if (!tex) return null;
-  const V = new Float32Array(W * H).fill(1), G = new Float32Array(W * H).fill(1), B = new Float32Array(W * H), A = new Float32Array(W * H), sol = ctx.sunDir, sh = Math.hypot(sol.x, sol.z), ux = -sol.x / sh, uz = -sol.z / sh, puja = sol.y / sh, { smoothstep } = THREE.MathUtils, terra = ctx.terrain.groundHeight; let arbres = 0, cases = 0;
+  const V = new Float32Array(W * H).fill(1), G = new Float32Array(W * H).fill(1), D = tex.image.data, sol = ctx.sunDir, sh = Math.hypot(sol.x, sol.z), ux = -sol.x / sh, uz = -sol.z / sh, puja = sol.y / sh, { smoothstep } = THREE.MathUtils, terra = ctx.terrain.groundHeight; let arbres = 0, cases = 0;
   const copa = (x, z, h, R, base, gx, gz) => {
-    arbres++; const a = (x - X0) / PAS - 0.5, b = (z - Z0) / PAS - 0.5, r = (R * TMAX) / PAS, k = (PAS / R) * (128 / TMAX), kb = (PAS * PAS) / (0.62 * R * R);
+    arbres++; const a = (x - X0) / PAS - 0.5, b = (z - Z0) / PAS - 0.5, r = (R * TMAX) / PAS, k = (PAS / R) * (128 / TMAX), kb = (PAS * PAS) / (0.95 * R * R);
     for (let j = Math.max(0, Math.ceil(b - r)), j1 = Math.min(H - 1, Math.floor(b + r)); j <= j1; j++) for (let i = Math.max(0, Math.ceil(a - r)), i1 = Math.min(W - 1, Math.floor(a + r)); i <= i1; i++) {
-      const d2 = (i - a) * (i - a) + (j - b) * (j - b), q = Math.sqrt(d2) * k; if (q >= 128) continue; const o = j * W + i; V[o] *= 1 - LUT[q | 0]; const g = d2 * kb; if (g < 4) { const l = Math.exp(-g); if (l > B[o]) B[o] = l; } }
+      const d2 = (i - a) * (i - a) + (j - b) * (j - b), q = Math.sqrt(d2) * k; if (q >= 128) continue; const o = j * W + i; V[o] *= 1 - LUT[q | 0]; const g = d2 * kb; if (g < 4) { const l = 255 * Math.exp(-g); if (l > D[o * 4 + 2]) D[o * 4 + 2] = l; } }
     // sombra: donde el rayo hacia el sol cruza la copa. gu: lo que sube el suelo por metro alejandose del sol
     const gu = gx * ux + gz * uz, pu = Math.max(0.16, puja + gu), L = Math.min(46, h / pu), ex = (x + ux * L - X0) / PAS - 0.5, ez = (z + uz * L - Z0) / PAS - 0.5, m = R / PAS + 0.5, w = 0.55;
     for (let j = Math.max(0, Math.ceil(Math.min(b, ez) - m)), j1 = Math.min(H - 1, Math.floor(Math.max(b, ez) + m)); j <= j1; j++) for (let i = Math.max(0, Math.ceil(Math.min(a, ex) - m)), i1 = Math.min(W - 1, Math.floor(Math.max(a, ex) + m)); i <= i1; i++) {
@@ -52,37 +52,37 @@ export function omplirOmbra(ctx, field) {
       if (n !== 'avetar') { const g0 = terra(x, z); gx = (terra(x + ux * 5, z + uz * 5) - g0) / 5; gz = gx * uz; gx *= ux; } // solo hace falta la pendiente hacia donde cae la sombra
       for (const [px, pz, h, R, base] of C) copa(x + m[o] * px + m[o + 8] * pz, z + m[o + 2] * px + m[o + 10] * pz, h * sy, R * sc, base * sy, gx, gz); }
     else if (CASA.test(n)) for (let i = 0; i < b.n; i++) casa(b.kind, m, i); }
-  // muros de nieve: media semiesfera menos sobre la calzada (descontada la luz que devuelven) y, sin sombras de la obra (movil), su sombra
-  const S = T.S, L = T.LLOC ?? {}; if (L.mur) for (let i = 0; i < T.N; i++) for (const side of [-1, 1]) { const h = L.mur(i * T.DS, side); if (h < 0.4) continue; const hw = S.hw[i], peu = hw + 2.75, sl = (-S.tz[i] * sol.x + S.tx[i] * sol.z) * side; // seno del sol hacia ese lado
-    for (let l = -hw - 2; l <= peu + 0.4; l += 0.6) { const x = Math.floor((S.x[i] - S.tz[i] * l * side - X0) / PAS), z = Math.floor((S.z[i] + S.tx[i] * l * side - Z0) / PAS), d = Math.max(0, peu - l), o = z * W + x; if (x < 0 || z < 0 || x >= W || z >= H) continue;
-      const q = 0.34 * (1 - d / Math.hypot(d, h)); if (q > A[o] % 2) A[o] = q + (A[o] >= 2 ? 2 : 0); if (sl > 0.08 && (d / sl) * sol.y < h - 0.25 && A[o] < 2) A[o] += 2; } }
-  const D = tex.image.data; for (let o = 0; o < W * H; o++) { const s = A[o] >= 2, q = s ? A[o] - 2 : A[o]; D[o * 4] = 255 * Math.max(0.10, V[o] * (1 - q)); D[o * 4 + 1] = 255 * G[o]; D[o * 4 + 2] = 255 * B[o]; D[o * 4 + 3] = s ? 0 : 255; }
-  for (let i = 0; i < W; i++) for (const o of [i, (H - 1) * W + i]) { D[o * 4] = D[o * 4 + 1] = D[o * 4 + 3] = 255; D[o * 4 + 2] = 0; } for (let j = 0; j < H; j++) for (const o of [j * W, j * W + W - 1]) { D[o * 4] = D[o * 4 + 1] = D[o * 4 + 3] = 255; D[o * 4 + 2] = 0; } // el borde se repite hasta el infinito: neutro
+  for (let o = 0; o < W * H; o++) D[o * 4] = 255 * Math.max(0.10, V[o]); V.fill(0);
+  // muros de nieve: media semiesfera menos sobre la calzada (descontada la luz que devuelven) y su sombra, que en el movil no sale en el mapa de sombras
+  const S = T.S, L = T.LLOC ?? {}; if (L.mur) for (let i = 0; i < T.N; i++) for (const side of [-1, 1]) { const h = L.mur(i * T.DS, side); if (h < 0.4) continue; const hw = S.hw[i], peu = hw + 2.75, sl = Math.max(0, (-S.tz[i] * sol.x + S.tx[i] * sol.z) * side), llarg = ((h - 0.15) * sl) / sol.y; // sl: seno del sol hacia ese lado
+    for (let l = -hw - 2; l <= peu + 2.6; l += 0.6) { const x = Math.floor((S.x[i] - S.tz[i] * l * side - X0) / PAS), z = Math.floor((S.z[i] + S.tx[i] * l * side - Z0) / PAS), d = Math.max(0, peu - l), o = z * W + x; if (x < 0 || z < 0 || x >= W || z >= H) continue;
+      if (l < peu + 0.4) V[o] = Math.max(V[o], 0.34 * (1 - d / Math.hypot(d, h))); if (sl > 0.05) D[o * 4 + 3] = Math.min(D[o * 4 + 3], 255 * Math.min(1, 0.5 + (peu - l - llarg) / 8)); } }
+  for (let o = 0; o < W * H; o++) { D[o * 4] *= 1 - V[o]; D[o * 4 + 1] = 255 * G[o]; }
+  const net = (o) => { D[o] = D[o + 1] = D[o + 3] = 255; D[o + 2] = 0; }; for (let i = 0; i < W; i++) { net(i * 4); net(((H - 1) * W + i) * 4); } for (let j = 0; j < H; j++) { net(j * W * 4); net((j * W + W - 1) * 4); } // el borde se repite hasta el infinito: neutro
   tex.needsUpdate = true; return (omplirOmbra.compte = { arbres, cases, ms: Math.round(performance.now() - t0) });
 }
 
 const _v = new THREE.Vector3(), prop = [];
-/** Coches mas cercanos a la camara, como cajas: solo cuando la calidad no lleva GTAO. Se llama una vez por fotograma. */
+/** Coches mas cercanos a la camara, como cajas. Con GTAO (metro y medio, y a trozos bajo el coche) solo pone la mitad. Se llama una vez por fotograma. */
 export function cotxesOmbra(ctx, u) {
-  const q = ctx.render?.post?.q, list = ctx.vehicles?.list; u.uCotN.value = 0; if (!list || !q || q.aoSlices > 0) return; const c = ctx.camera.position; prop.length = 0;
+  const q = ctx.render?.post?.q, list = ctx.vehicles?.list; u.uCotN.value.set(0, q?.aoSlices > 0 ? 0.55 : 0.85); if (!list) return; const c = ctx.camera.position; prop.length = 0;
   for (const v of list) { const r = v.model?.root; if (!r || !r.visible) continue; const d = r.position.distanceToSquared(c); if (d < 3600) { v._dOmbra = d; prop.push(v); } }
-  prop.sort((a, b) => a._dOmbra - b._dOmbra); const n = Math.min(COTXES, prop.length); u.uCotN.value = n;
+  prop.sort((a, b) => a._dOmbra - b._dOmbra); const n = Math.min(COTXES, prop.length); u.uCotN.value.x = n;
   for (let i = 0; i < n; i++) { const r = prop[i].model.root, d = prop[i].def ?? {}; _v.set(0, 0, 1).applyQuaternion(r.quaternion); const l = Math.hypot(_v.x, _v.z) || 1; u.uCotA.value[i].set(r.position.x, r.position.z, _v.x / l, _v.z / l); u.uCotB.value[i].set((d.width ?? 2) / 2 - 0.08, (d.length ?? 4.6) / 2 - 0.12, r.position.y + 0.30, (d.height ?? 1.5) * 0.62); }
 }
 
 /** GLSL del terreno: ombra_() va justo detras de surface_(). Deja nvAmb (luz ambiente que queda), nvLluny (sol fuera de las cascadas) y nvProp (sol que quita lo que no esta en el mapa de sombras). */
 export const OMBRA = NEU ? /* glsl */`
-uniform sampler2D tOmbra; uniform vec4 uCotA[${COTXES}]; uniform vec4 uCotB[${COTXES}]; uniform float uCotN;
-vec3 nvAmb = vec3(1.0);
+uniform sampler2D tOmbra; uniform vec4 uCotA[${COTXES}]; uniform vec4 uCotB[${COTXES}]; uniform vec2 uCotN;
 void ombra_(){
   vec2 p = vWP.xz; vec4 m = texture(tOmbra, (p - vec2(${f(X0)}, ${f(Z0)})) / vec2(${f(W * PAS)}, ${f(H * PAS)})); float D = distance(vWP, cameraPosition), pla = smoothstep(0.15, 0.75, normalize(vWN).y), lt = m.b * pla * NV_;
   if (lt > 0.03) { // nieve mas fina y sucia al pie del tronco: agujas en dos direcciones y migas de corteza
     float n = max(vn(p * vec2(58.0, 9.0)), vn(p * vec2(8.0, 52.0) + 7.0)), b = vn(p * 21.0 + 3.0) * 0.6 + vn(p * 5.3) * 0.4, q = 0.46 * lt, a = max(smoothstep(1.02 - q, 1.10 - q, n), smoothstep(0.98 - 0.62 * lt, 1.06 - 0.62 * lt, b)); a = mix(a, 0.55 * lt * lt, smoothstep(9.0, 26.0, D));
     C_ *= mix(vec3(1.0), vec3(0.84, 0.82, 0.78), lt); C_ = mix(C_, vec3(0.075, 0.056, 0.034) * (0.6 + 0.9 * b), a * 0.85); NV_ *= 1.0 - a; R_ = mix(R_, 0.9, a); }
-  float v = mix(1.0, m.r, mix(0.55, 1.0, pla)); nvAmb = v * mix(vec3(1.0), vec3(0.86, 1.0, 1.14), (1.0 - v) * NV_); // lo que llega a la sombra ha rebotado en la nieve: mas azul
-  for (int i = 0; i < ${COTXES}; i++) { if (float(i) >= uCotN) break; vec2 d = p - uCotA[i].xy; if (dot(d, d) > 40.0) continue; // coche: dos planchas (bajos y techo) y el cielo que tapa cada una
+  float v = mix(1.0, m.r, mix(0.45, 1.0, pla)); nvAmb = v * mix(vec3(1.0), vec3(0.86, 1.0, 1.14), (1.0 - v) * NV_); // lo que llega a la sombra ha rebotado en la nieve: mas azul
+  for (int i = 0; i < ${COTXES}; i++) { if (float(i) >= uCotN.x) break; vec2 d = p - uCotA[i].xy; if (dot(d, d) > 40.0) continue; // coche: dos planchas (bajos y techo) y el cielo que tapa cada una
     vec4 c = uCotB[i]; float h = c.z - vWP.y; if (h < -0.6) continue; vec2 l = vec2(d.x * uCotA[i].w - d.y * uCotA[i].z, dot(d, uCotA[i].zw)); vec4 e = vec4(c.xy - l, c.xy + l); h = max(h, 0.08); vec4 a = e * inversesqrt(e * e + h * h), b = e * inversesqrt(e * e + (h + c.w) * (h + c.w));
-    nvAmb *= 1.0 - max(0.92 * 0.25 * (a.x + a.z) * (a.y + a.w), 0.70 * 0.25 * (b.x + b.z) * (b.y + b.w)) * smoothstep(-0.6, -0.1, c.z - vWP.y); }
-  nvLluny = m.g; nvProp = ${MOVIL ? 'mix(1.0, m.a, pla)' : 'mix(1.0, m.g, smoothstep(58.0, 95.0, D))'}; nvT = NV_;
+    nvAmb *= 1.0 - uCotN.y * 0.25 * max((a.x + a.z) * (a.y + a.w), 0.78 * (b.x + b.z) * (b.y + b.w)) * smoothstep(-0.6, -0.1, c.z - vWP.y); }
+  nvLluny = m.g; nvProp = ${MOVIL ? 'mix(1.0, smoothstep(0.455, 0.545, m.a), pla * (1.0 - nvAlt))' : 'mix(1.0, m.g, smoothstep(58.0, 95.0, D))'} * (1.0 - 0.30 * (1.0 - v) * pla); nvT = NV_; // las ramas bajas tamizan algo de sol que el mapa de sombras no ve
 }
 ` : '';

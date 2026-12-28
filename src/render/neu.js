@@ -20,7 +20,7 @@ float nvLluny = 1.0, nvProp = 1.0, nvAmple = -1.0, nvPrim = 9.0; vec3 nvOff = ve
 // el canto de cada sombra es calido por la luz y azul por dentro, y lo delgado (cantos, cornisas, ramas cargadas) se enciende a contraluz.
 vec3 nvDins(vec3 C0, vec3 alb, float nl, float vl, float s){
   const vec3 w = vec3(0.10, 0.19, 0.38); vec3 x = clamp(vec3(nl) + w, vec3(0.0), 2.0 * w), t = x * x / (4.0 * w) + max(vec3(nl) - w, vec3(0.0));
-  float e = s * (1.0 - s); vec3 s3 = vec3(s) + e * (1.0 - 2.0 * s) * vec3(-0.7, 0.20, 0.95) + e * vec3(0.0, 0.04, 0.09); if (nvAmple >= 0.0) s3 = mix(s3, vec3(nvAmple), vec3(0.0, 0.04, 0.08));
+  float e = s * (1.0 - s); vec3 s3 = vec3(s) + e * (1.0 - 2.0 * s) * vec3(-0.7, 0.05, 0.95) + e * vec3(0.0, 0.05, 0.09); if (nvAmple >= 0.0) s3 = mix(s3, vec3(nvAmple), vec3(0.0, 0.04, 0.08));
   if (nvPrim < 3.0) { float c = max(-vl, 0.0); c *= c; t += exp(-nvPrim * vec3(3.6, 2.5, 1.7)) * (0.26 * smoothstep(0.15, -0.45, nl) + 0.85 * c * c * (1.0 - 0.75 * smoothstep(0.0, 0.5, nl))); }
   return C0 * RECIPROCAL_PI * alb * (clamp(s3, 0.0, 1.0) * t - s * max(nl, 0.0));
 }

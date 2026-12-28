@@ -3,6 +3,10 @@
 // Iluminacion de 6 direcciones horneada en flipbooks (ver tools/blender/fx_flipbooks.py): el contraluz sale solo.
 import * as THREE from 'three';
 import { lightGLSL, softGLSL } from './shared.js';
+import { DEF } from '../core/track.js';
+import { MOVIL } from '../core/device.js';
+
+const NEU = !!DEF.neu; // solo los mapas nevados cambian el texto de los sombreadores
 
 const STRIDE = 24;
 export const KIND = { puff: 0, explosion: 1, flame: 2, liquid: 3 };
@@ -12,7 +16,7 @@ attribute vec4 aA, aB, aC, aD, aE, aF; // p0+nacimiento, v0+vida, tam0 tam1 giro
 uniform float uTime; uniform vec3 uWind;
 ${lightGLSL}
 ${s.vis}
-varying vec2 vUv; varying vec4 vCol; varying vec4 vFrame; varying vec3 vSun; varying vec3 vT, vS; varying vec4 vFlash; varying float vZ, vSize, vErode; flat varying int vKind; flat varying float vSeed; varying float vPhase; varying vec3 vUpL; varying vec2 vVis;
+varying vec2 vUv; varying vec4 vCol; varying vec4 vFrame; varying vec3 vSun; varying vec3 vT, vS; varying vec4 vFlash; varying float vZ, vSize, vErode; flat varying int vKind; flat varying float vSeed; varying float vPhase; varying vec3 vUpL; varying vec2 vVis;${NEU ? ' flat varying float vPols;' : ''}
 void main(){
   float t = uTime - aA.w, a = clamp(t / aB.w, 0.0, 1.0), k = max(aE.x, 0.05); vKind = int(aE.w + 0.5);
   float d = (1.0 - exp(-k * t)) / k; vec3 wind = uWind; wind.y += aE.y / k;
@@ -44,7 +48,7 @@ void main(){
   vSun = vec3(dot(uSunDir, R), dot(uSunDir, U), dot(uSunDir, toCam)); vUpL = vec3(R.y, U.y, toCam.y);
   vec3 sp = mix(c, wp, 0.3); sp.y = max(sp.y, c.y) + 0.1; vVis = vec2(fxSunVis(sp), fxSkyVis(c)) * aF.w; // muestreo por encima del centro: las esquinas pueden quedar bajo el suelo
   vPhase = pow(max(-vSun.z, 0.0), 6.0); // mirando hacia el sol a traves del humo
-  vS = applyAtmosphere(vec3(0.0), c); vT = applyAtmosphere(vec3(1.0), c) - vS;
+${NEU ? '  vPols = step(aD.r * 1.03, aD.b) * step(0.8, aD.r) * step(aF.z, 0.01); if (vPols > 0.5) vPhase = pow(max(0.5 - 0.5 * vSun.z, 0.0), 5.0); /* polvo de nieve: el halo hacia el sol es mas ancho que en el humo */\n' : ''}  vS = applyAtmosphere(vec3(0.0), c); vT = applyAtmosphere(vec3(1.0), c) - vS;
   vec3 fl = uFlash.xyz - c; float fd = dot(fl, fl); fl /= sqrt(fd + 1e-4);
   vFlash = vec4(dot(fl, R), dot(fl, U), dot(fl, toCam), uFlash.w / (1.0 + fd));
 }`;
@@ -54,7 +58,7 @@ precision highp float;
 uniform sampler2D tPuffA, tPuffB, tExpA, tExpB, tFlame, tLiquid;
 ${lightGLSL}
 ${softGLSL}
-varying vec2 vUv; varying vec4 vCol; varying vec4 vFrame; varying vec3 vSun; varying vec3 vT, vS; varying vec4 vFlash; varying float vZ, vSize, vErode; flat varying int vKind; flat varying float vSeed; varying float vPhase; varying vec3 vUpL; varying vec2 vVis;
+varying vec2 vUv; varying vec4 vCol; varying vec4 vFrame; varying vec3 vSun; varying vec3 vT, vS; varying vec4 vFlash; varying float vZ, vSize, vErode; flat varying int vKind; flat varying float vSeed; varying float vPhase; varying vec3 vUpL; varying vec2 vVis;${NEU ? ' flat varying float vPols;' : ''}
 vec2 gUv; // coordenada dentro de la celda (el humo la deforma)
 vec2 cell(float f, vec2 grid){ f = floor(f + 0.5); float r = floor((f + 0.5) / grid.x), c = f - r * grid.x; // redondeo: el varying interpolado puede quedarse en 5.9999
   return (vec2(c, grid.y - 1.0 - r) + gUv) / grid; }
@@ -76,13 +80,18 @@ void main(){
     vec2 dx = dFdx(gUv) / g, dy = dFdy(gUv) / g;
     if (vKind == 0) { A = mix(textureGrad(tPuffA, u0, dx, dy), textureGrad(tPuffA, u1, dx, dy), vFrame.z); B = mix(textureGrad(tPuffB, u0, dx, dy), textureGrad(tPuffB, u1, dx, dy), vFrame.z); }
     else { A = mix(textureGrad(tExpA, u0, dx, dy), textureGrad(tExpA, u1, dx, dy), vFrame.z); B = mix(textureGrad(tExpB, u0, dx, dy), textureGrad(tExpB, u1, dx, dy), vFrame.z); }
-    float m = max(0.0, A.a - vErode) / (1.0 - vErode); alpha = m * vCol.a * soft * shape;
+    float m = max(0.0, A.a - vErode) / (1.0 - vErode);${NEU ? `
+    if (vPols > 0.5) { // nieve en polvo: grumos con canto en vez de velo lechoso
+      ${MOVIL ? 'float gr = 0.62;' : 'vec2 g0 = gUv; gUv = 0.22 + 0.56 * abs(fract(gUv * 1.55 + vSeed) * 2.0 - 1.0); float gr = textureGrad(tPuffA, cell(vFrame.x, g), dx * 1.75, dy * 1.75).a; gUv = g0;'}
+      m = smoothstep(0.05, 0.82, m * (0.50 + 0.85 * gr)); }` : ''} alpha = m * vCol.a * soft * shape;
     if (alpha < 0.004 && B.a * vFrame.w < 0.004) discard;
     vec3 sun = sixWay(vSun, A, B) * SUN_R * vVis.x;
     sun *= 1.0 + vPhase * 2.4 * (1.0 - m * 0.8) * smoothstep(0.02, 0.6, vCol.g); // borde encendido a contraluz donde es fino
     float side = (A.r + A.g + B.g + B.b) * 0.25, top = mix(side, vUpL.y > 0.0 ? A.b : B.r, abs(vUpL.y)), bot = mix(side, vUpL.y > 0.0 ? B.r : A.b, abs(vUpL.y));
     vec3 amb = (uSkyColor * top + uGroundColor * bot) * vVis.y;
-    vec3 fl = uFlashColor * vFlash.w * (sixWay(vFlash.xyz, A, B) * 0.85 + 0.12);
+${NEU ? `    if (vPols > 0.5) { // dispersion hacia delante: lo fino se enciende contra el sol; lo espeso y a la sombra azulea
+      sun = sixWay(vSun, A, B); sun *= (0.40 + 0.90 * sun) * SUN_R * vVis.x * (0.84 + 1.25 * vPhase * (1.0 - 0.85 * m)); amb *= mix(vec3(0.95), vec3(0.64, 0.79, 1.00), m); }
+` : ''}    vec3 fl = uFlashColor * vFlash.w * (sixWay(vFlash.xyz, A, B) * 0.85 + 0.12);
     col = vCol.rgb * (sun * 1.35 + amb * 1.2 + fl) * alpha;
     float e = B.a * B.a; col += fireRamp(sqrt(B.a) * min(1.0, 0.35 + vFrame.w * 0.05)) * e * vFrame.w * soft; alpha = max(alpha, min(1.0, B.a * vCol.a * 0.5) * soft);
   } else if (vKind == 2) {

@@ -109,7 +109,7 @@ export async function createFx(ctx) {
     leaves: (p, o) => em.leaves(p.x, p.y, p.z, o.count ?? 20, o.vx, o.vz),
   };
   const api = {
-    root, light, em, ground, stats: { ms: 0, volumes: 0, visible: 0, coverage: 0 }, tex,
+    root, light, em, ground, ribbons, stats: { ms: 0, volumes: 0, visible: 0, coverage: 0 }, tex,
     /** opts: { velocity, power, count, color, material, green, size, speed } */
     emit(type, position, opts = {}) { const v = opts.velocity ?? ZERO; EMIT[type]?.(position, { ...opts, vx: v.x, vy: v.y, vz: v.z }); },
     decal(type, position, normal, size = 2, opts = {}) {

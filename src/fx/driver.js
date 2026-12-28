@@ -100,9 +100,9 @@ export class VehicleDriver {
     const { neu } = this, vel = v.velocity, rear = i > 1, lat = vel.x * fz - vel.z * fx, dr = Math.min(1, Math.abs(lat) / 7) * Math.min(1, slip * 1.6 + .3), gel = surf === 'ice';
     if (surf === 'snow') k = Math.min(1, sp / 18 + slip * .6 + spinning / 16) * (rear ? 1 : .65); if (k < .05) return; // en la honda ya vuela a poca marcha
     const W = Math.min(34, sp + spinning), side = i & 1 ? -1 : 1, ob = (.25 + .025 * W) * side, ex = vel.x + bx * W * .84 + fz * ob, ez = vel.z + bz * W * .84 - fx * ob; // velocidad con que sale: la del coche menos la del dibujo, algo abierta hacia fuera
-    q.dust += dt * (4 + 24 * k + 26 * dr) * (gel ? .16 : .25 + .75 * loose) * lod;
+    q.dust += dt * (4 + 19 * k + 24 * dr) * (gel ? .16 : .25 + .75 * loose) * lod;
     while (q.dust > 1) { q.dust--; neu.pols(x, y, z, vel.x * .30 + ex * .3, (.2 + 1.3 * k + 1.2 * dr) * (.1 + 1.4 * loose), vel.z * .30 + ez * .3, Math.min(1, (k * .75 + dr * .6) * (gel ? .4 : .45 + .55 * loose))); }
-    if (rear && !gel && sp > 6) { const e = Math.min(1, (sp - 6) / 22) * (.45 + .55 * loose); q.smoke += dt * (4 + 12 * e) * lod; while (q.smoke > 1) { q.smoke--; neu.estela(x, y, z, vel.x, vel.z, e, .1 + .9 * loose); } }
+    if (rear && !gel && sp > 6) { const e = Math.min(1, (sp - 6) / 22) * (.45 + .55 * loose); q.smoke += dt * (4 + (8 + 10 * loose) * e) * lod; while (q.smoke > 1) { q.smoke--; neu.estela(x, y, z, vel.x, vel.z, e, .1 + .9 * loose); } }
     q.spray += dt * (10 + 40 * k + 34 * dr) * (gel ? .5 : .30 + .70 * loose) * lod;
     if (gel) { const l = Math.hypot(ex, ez) || 1; while (q.spray > 1) { q.spray--; neu.gel(x, y, z, ex / l, ez / l, 1.5 + sp * .3 + spinning * .3, .25 + .5 * k + .8 * dr); } }
     else while (q.spray > 1) { q.spray--; neu.raig(x, y, z, ex, ez, .5 + .05 * W + 1.4 * dr, (Math.min(6.4, 1 + W * .27) * (.45 + .55 * k) + 1.4 * dr) * (rear ? 1 : .6) * (.35 + .65 * loose), .3 + .7 * k + .4 * dr, loose, y); }

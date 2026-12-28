@@ -21,8 +21,8 @@ export class Neu {
   }
   /** Penacho que cada rueda de atras arrastra tras de si a buena marcha: acompana al coche, por eso se ve desde la camara de persecucion. alt = cuanto sube. */
   estela(x, y, z, vx, vz, k, alt = 1) {
-    if (R() > this.em.density * 1.4) return; const s = rnd(.8, 1.2), f = rnd(.50, .80);
-    this.em.vol.add(KIND.puff, x + rnd(-.28, .28), y + rnd(.15, .40), z + rnd(-.28, .28), vx * f + rnd(-.6, .6), rnd(.4, 2.8) * alt, vz * f + rnd(-.6, .6), rnd(.5, 1.1), .62 * s, (1.3 + 1.7 * k) * s, R() * TAU, rnd(-1.4, 1.4), C[0], C[1], C[2], .24 + .40 * k, .8, -.45, rnd(0, 6), 30, 0, 1);
+    if (R() > this.em.density * 1.4) return; const s = rnd(.8, 1.2) * (.80 + .45 * alt), f = rnd(.50, .82);
+    this.em.vol.add(KIND.puff, x + rnd(-.28, .28), y + rnd(.15, .40), z + rnd(-.28, .28), vx * f + rnd(-.6, .6), rnd(.5, 3.6) * alt, vz * f + rnd(-.6, .6), rnd(.5, 1.1), .62 * s, (1.3 + 1.7 * k) * s, R() * TAU, rnd(-1.4, 1.4), C[0], C[1], C[2], .24 + .44 * k, .8, -.55, rnd(0, 6), 30, 0, 1);
   }
   /** Rociada de una rueda: granos que brillan, terrones y lengua de nieve. (vx, vz, up) = velocidad con que la suelta el dibujo, ample = abanico (m/s), solta = 0 pisada .. 1 suelta. */
   raig(x, y, z, vx, vz, ample, up, k, solta, gy) {
@@ -46,7 +46,7 @@ export class Neu {
     for (let i = em.n(5 + 9 * k); i > 0; i--) { const a = a0 + i * 2.4, v = rnd(1.5, 4.5) * (.6 + k); this.pols(x + Math.cos(a) * .5, y, z + Math.sin(a) * .5, Math.cos(a) * v + vx * (.25 + .35 * endavant), rnd(.6, 2.2) * (.5 + k), Math.sin(a) * v + vz * (.25 + .35 * endavant), .35 + .6 * k); }
     for (let i = 0, m = 2 + Math.round(3 * k); i < m; i++) { const q = rnd(1.0, 1.7) * (.7 + .7 * k), a = a0 + i * TAU / m; em.vol.add(KIND.liquid, x + ux * endavant + Math.cos(a) * .5, y + q * .32, z + uz * endavant + Math.sin(a) * .5, Math.cos(a) * 1.6 + vx * .35, rnd(1, 2.6) * (.5 + k), Math.sin(a) * 1.6 + vz * .35, rnd(.5, .9), q, q * 1.9, rnd(-.4, .4), 0, C[0], C[1], C[2], .80, 1.2, -5, R() * 3, 14, 0, 1, i * .025); }
     for (let i = em.n(50 * k); i > 0; i--) { const a = R() * TAU, v = rnd(1, 5) * (.6 + k); em.streak.add(STREAK.grain, x, y + .1, z, Math.cos(a) * v + vx * .5, rnd(1.5, 6) * (.5 + .6 * k), Math.sin(a) * v + vz * .5, rnd(.6, 1.4), .006 + .024 * R() ** 3, .012, C[0], C[1], C[2], .95, 1.1, 9.8, y, .05); }
-    for (let i = em.n(9 * k); i > 0; i--) { const a = R() * TAU, v = rnd(1, 4), d = rnd(.03, .11); em.chunk.add(CHUNK.rock, x, y + .15, z, Math.cos(a) * v + vx * .45, rnd(1.5, 5) * (.5 + .6 * k), Math.sin(a) * v + vz * .45, rnd(1.6, 3.2), d * rnd(.8, 1.4), d * rnd(.6, 1), d, rnd(-9, 9), C[0] * .94, C[1] * .95, C[2] * .97, .05, y, .1); }
+    for (let i = em.n(9 * k); i > 0; i--) { const a = R() * TAU, v = rnd(1, 4), d = rnd(.03, .085); em.chunk.add(CHUNK.rock, x, y + .15, z, Math.cos(a) * v + vx * .45, rnd(1.5, 5) * (.5 + .6 * k), Math.sin(a) * v + vz * .45, rnd(1.6, 3.2), d * rnd(.8, 1.4), d * rnd(.6, 1), d, rnd(-9, 9), C[0] * .94, C[1] * .95, C[2] * .97, .05, y, .1); }
   }
   /** Penachos de nieve que el viento arranca de las crestas: pocos velos enormes y muy lentos, a un kilometro. */
   penatxos(dt) {

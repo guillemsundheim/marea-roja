@@ -5,7 +5,7 @@ import { AMPLE, neva } from './rodes.js';
 const NEU = !!DEF.neu, VIDA = NEU ? '150.0, 240.0' : '45.0, 80.0'; // en la nieve la rodada se queda
 
 export const MARK = { rubber: 0, sand: 1, blood: 2, wet: 3, dirt: 4, snow: 5 };
-const STEP = 0.28, RECTO = 0.95; // m por tramo; en la nieve, tramos largos mientras la rueda va recta: la cinta dura casi una vuelta
+const STEP = 0.28, RECTO = 1.6; // m por tramo; en la nieve, tramos largos mientras la rueda va recta: la cinta dura casi una vuelta
 
 export class RibbonSystem {
   constructor(ctx, shared, capacity) {
@@ -54,7 +54,7 @@ if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {
   }
 
   /** Estado por rueda. */
-  static track() { return { on: false, x: 0, y: 0, z: 0, l: new Float32Array(3), r: new Float32Array(3), v: 0, a: 0, type: 0, has: false, dx: 0, dy: 0, dz: 0, propi: false, viu: -1, c: new Float32Array(3), n: new Float32Array(3), h: 0 }; }
+  static track() { return { on: false, x: 0, y: 0, z: 0, l: new Float32Array(3), r: new Float32Array(3), v: 0, a: 0, type: 0, has: false, dx: 0, dy: 0, dz: 0, propi: false, viu: -1, ult: -1, dl: 0, dr: 0, c: new Float32Array(3) }; }
   stop(t) { if (NEU && t.on && t.has && t.type === MARK.snow) this.acaba(t); t.on = false; t.has = false; }
 
   /** Avanza la cinta de una rueda. (x,y,z) contacto, n normal, w ancho, a opacidad 0..1. */
@@ -66,7 +66,7 @@ if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {
     let sx = ny * dz - nz * dy, sy = nz * dx - nx * dz, sz = nx * dy - ny * dx; const sl = Math.hypot(sx, sy, sz) || 1, h = w * (type === 1 || type >= 4 ? 0.72 : 0.5); sx *= h / sl; sy *= h / sl; sz *= h / sl;
     const up = 0.014, bx = x + nx * up, by = y + ny * up, bz = z + nz * up;
     if (!t.has) { t.l[0] = t.x + nx * up + sx; t.l[1] = t.y + ny * up + sy; t.l[2] = t.z + nz * up + sz; t.r[0] = t.x + nx * up - sx; t.r[1] = t.y + ny * up - sy; t.r[2] = t.z + nz * up - sz; t.has = true; }
-    let i; if (NEU && !t.propi) { i = this.head2; this.head2 = i + 1 < this.cap ? i + 1 : this.half; this.wrote2++; } else { i = this.head; this.head = (i + 1) % this.half; this.wrote++; } this.top = Math.max(this.top, i + 1); 
+    let i; if (NEU && !t.propi) { i = this.head2; this.head2 = i + 1 < this.cap ? i + 1 : this.half; this.wrote2++; } else { i = this.head; this.head = (i + 1) % this.half; this.wrote++; } this.top = Math.max(this.top, i + 1);
     const P = this.pos.array, N = this.nor.array, D = this.dat.array, C = this.col.array, now = this.ctx.time.t, v1 = t.v + d;
     for (let k = 0; k < 4; k++) {
       const q = i * 4 + k, s = k & 1 ? -1 : 1, old = k < 2, p = q * 3, e = q * 4;
@@ -79,31 +79,35 @@ if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {
   // ---- nieve
   /** Ranura nueva del anillo que le toca: media cinta es solo del jugador. */
   ranura(t) { let i; if (t.propi) { i = this.head; this.head = (i + 1) % this.half; this.wrote++; } else { i = this.head2; this.head2 = i + 1 < this.cap ? i + 1 : this.half; this.wrote2++; } this.top = Math.max(this.top, i + 1); return i; }
+  /** Cuantos tramos lleva reservados el anillo desde la ranura i (ella incluida). */
+  retard(t, i) { const n = t.propi ? this.half : this.cap - this.half; return ((t.propi ? this.head : this.head2) - i + n) % n || n; }
   /** Marca una ranura ya reservada para volver a subirla. */
-  bruta(t, i) { if (t.propi) this.wrote = Math.max(this.wrote, (this.head - i + this.half) % this.half || this.half); else { const n = this.cap - this.half; this.wrote2 = Math.max(this.wrote2, (this.head2 - i + n) % n || n); } }
+  bruta(t, i) { const r = this.retard(t, i); if (t.propi) this.wrote = Math.max(this.wrote, r); else this.wrote2 = Math.max(this.wrote2, r); }
   /**
    * Avanza la rodada de una rueda en la nieve. h: semiancho del neumatico; a: fuerza; fo: hondura; pa: patinada; ge: hielo (0..1).
    * El ultimo tramo esta vivo: su punta va pegada a la rueda y se fija al llegar a su largo, que en recta es mucho mayor (asi la cinta dura casi una vuelta).
    */
   roda(t, x, y, z, nx, ny, nz, h, a, fo, pa, ge) {
-    if (!t.on || t.type !== MARK.snow) { this.stop(t); t.on = true; t.has = false; t.viu = -1; t.x = x; t.y = y; t.z = z; t.a = 0; t.type = MARK.snow; t.dx = t.dy = t.dz = 0; t.c[0] = fo; t.c[1] = pa; t.c[2] = ge; return; }
-    const dx = x - t.x, dy = y - t.y, dz = z - t.z, d = Math.hypot(dx, dy, dz); if (d < 0.05) return; if (d > 6) { this.stop(t); return; } // teletransporte
+    if (!t.on || t.type !== MARK.snow) { this.stop(t); t.on = true; t.has = false; t.viu = t.ult = -1; t.x = x; t.y = y; t.z = z; t.a = 0; t.type = MARK.snow; t.dx = t.dy = t.dz = t.dl = t.dr = 0; t.c[0] = fo; t.c[1] = pa; t.c[2] = ge; return; }
+    const dx = x - t.x, dy = y - t.y, dz = z - t.z, d = Math.hypot(dx, dy, dz); if (d < 0.05 || (d < STEP && t.viu >= 0 && this.retard(t, t.viu) > 160)) return; if (d > 6) { this.stop(t); return; } // casi parado entre coches lanzados no obliga a subir medio anillo; mas de 6 m es teletransporte
     a = Math.min(a, t.a + d); let sx = ny * dz - nz * dy, sy = nz * dx - nx * dz, sz = nx * dy - ny * dx; const sl = Math.hypot(sx, sy, sz) || 1, w = h * (AMPLE[0] + (AMPLE[1] - AMPLE[0]) * fo) / sl; sx *= w; sy *= w; sz *= w;
     const up = 0.014, bx = x + nx * up, by = y + ny * up, bz = z + nz * up;
     if (!t.has) { t.l[0] = t.x + nx * up + sx; t.l[1] = t.y + ny * up + sy; t.l[2] = t.z + nz * up + sz; t.r[0] = t.x + nx * up - sx; t.r[1] = t.y + ny * up - sy; t.r[2] = t.z + nz * up - sz; t.has = true; }
+    const q = Math.hypot(dx, dz) || 1, fix = d >= STEP && !(d < RECTO && dx * t.dx + dz * t.dz > 0.9998 * q && Math.abs(dy - t.dy * d) < 0.012 && Math.abs(pa - t.c[1]) < 0.12 && Math.abs(fo - t.c[0]) < 0.12);
+    if (fix) { if (fo > 0.3) { const T = this.ctx.track, h0 = T.heightAt(x, z), k = (v) => Math.min(0.16, Math.max(-0.10, v)); t.dl = k(T.heightAt(x + sx, z + sz) - h0 - sy); t.dr = k(T.heightAt(x - sx, z - sz) - h0 + sy); } else t.dl = t.dr = 0; } // la cinta honda es ancha: los cantos siguen el terreno (consulta cara: solo al fijar el tramo)
     if (t.viu < 0) t.viu = this.ranura(t); else this.bruta(t, t.viu);
     const i = t.viu, P = this.pos.array, N = this.nor.array, D = this.dat.array, C = this.col.array, now = this.ctx.time.t, l = t.l, r = t.r, c = t.c;
     for (let k = 0; k < 4; k++) {
-      const q = i * 4 + k, s = k & 1 ? -1 : 1, old = k < 2, p = q * 3, e = q * 4, m = s > 0 ? l : r;
-      P[p] = old ? m[0] : bx + sx * s; P[p + 1] = old ? m[1] : by + sy * s; P[p + 2] = old ? m[2] : bz + sz * s; N[p] = nx; N[p + 1] = ny; N[p + 2] = nz;
+      const j = i * 4 + k, s = k & 1 ? -1 : 1, old = k < 2, p = j * 3, e = j * 4, m = s > 0 ? l : r;
+      P[p] = old ? m[0] : bx + sx * s; P[p + 1] = old ? m[1] : by + sy * s + (s > 0 ? t.dl : t.dr); P[p + 2] = old ? m[2] : bz + sz * s; N[p] = nx; N[p + 1] = ny; N[p + 2] = nz;
       D[e] = s; D[e + 1] = old ? t.v : t.v + d; D[e + 2] = old ? t.a : a; D[e + 3] = MARK.snow; C[e] = old ? c[0] : fo; C[e + 1] = old ? c[1] : pa; C[e + 2] = old ? c[2] : ge; C[e + 3] = now;
     }
-    const q = Math.hypot(dx, dz) || 1; if (d < STEP || (d < RECTO && dx * t.dx + dz * t.dz > 0.9998 * q && Math.abs(dy - t.dy * d) < 0.012 && Math.abs(pa - c[1]) < 0.12 && Math.abs(fo - c[0]) < 0.12)) return;
-    t.dx = dx / q; t.dz = dz / q; t.dy = dy / d; l[0] = bx + sx; l[1] = by + sy; l[2] = bz + sz; r[0] = bx - sx; r[1] = by - sy; r[2] = bz - sz;
+    if (!fix) return;
+    t.dx = dx / q; t.dz = dz / q; t.dy = dy / d; l[0] = bx + sx; l[1] = by + sy + t.dl; l[2] = bz + sz; r[0] = bx - sx; r[1] = by - sy + t.dr; r[2] = bz - sz;
     t.x = x; t.y = y; t.z = z; t.v = (t.v + d) % 900; t.a = a; c[0] = fo; c[1] = pa; c[2] = ge; t.viu = -1; t.ult = i;
   }
   /** Fin de una rodada: la punta muere a cero en vez de cortarse. */
-  acaba(t) { const i = t.viu >= 0 ? t.viu : t.ult ?? -1; t.viu = -1; if (i < 0) return; const D = this.dat.array; D[i * 16 + 10] = D[i * 16 + 14] = 0; this.bruta(t, i); }
+  acaba(t) { const i = t.viu >= 0 ? t.viu : t.ult; t.viu = -1; if (i < 0) return; const D = this.dat.array; D[i * 16 + 10] = D[i * 16 + 14] = 0; this.bruta(t, i); }
 
   flush() {
     if (!this.wrote && !this.wrote2) return;

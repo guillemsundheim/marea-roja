@@ -72,7 +72,7 @@ void main(){
     float fl = vType == 4 ? 0.6 + 0.4 * sin(uTime * 23.0 + aE.z * 90.0) : 1.0;
     c *= aC.rgb * aC.a * h * fl * cover; al = 0.0;
   } else {
-    float vis = fxSunVis(p1), sv = fxSkyVis(p1); vec3 view = normalize(p1 - cameraPosition); float back = pow(max(0.0, dot(view, uSunDir)), 4.0);
+    float vis = fxSunVis(${NEU ? 'p1 + vec3(0.0, 0.2, 0.0)' : 'p1'}), sv = fxSkyVis(p1); vec3 view = normalize(p1 - cameraPosition); float back = pow(max(0.0, dot(view, uSunDir)), 4.0);
     vec3 sun = SUN_R * vis, amb = mix(uGroundColor, uSkyColor, 0.6) * sv;
     if (vType == 1) c = aC.rgb * (sun * (0.5 + 9.0 * back * fract(aE.z * 13.7) * fract(aE.z * 13.7)) + amb * 0.7); // agua: brilla a contraluz
     else if (vType == 2) c = aC.rgb * (sun * (0.7 + 0.7 * back) + amb);
@@ -133,7 +133,7 @@ void main(){
   else if (vType == 2) p.xy *= mix(1.0, 0.25, step(0.0, p.z)); // astilla en punta
   else if (vType == 0 || vType == 6 || vType == 3) p *= 0.25 + 1.25 * vec3(h1(aE.z * 7.0 + vid), h1(aE.z * 11.0 + vid), h1(aE.z * 13.0 + vid));
   else if (vType == 5) { p.x *= 1.0 - 1.6 * p.z * p.z; p.y += p.z * p.z * 6.0; }
-${NEU ? `  vRod = vec4(0.0); if (vType == 0 && aC.b > aC.r * 1.04 && aC.r > 0.7) { p = normalize(position) * (0.40 + 0.30 * h1(aE.z * 7.0 + vid)); vRod = vec4(normalize(position), 1.0); } // terron de nieve: redondeado
+${NEU ? `  vRod = vec4(0.0); if (vType == 0 && aC.b > aC.r * 1.04 && aC.r > 0.7) { vec3 u = normalize(position + 0.62 * (vec3(h1(aE.z * 7.0 + vid), h1(aE.z * 11.0 + vid), h1(aE.z * 13.0 + vid)) - 0.5)); p = u * (0.34 + 0.30 * h1(aE.z * 5.0 + vid)); vRod = vec4(u, 1.0); } // terron de nieve: redondeado
 ` : ''}  vO = p; p *= aD.xyz;
   // gira mientras vuela; al posarse acaba tumbado (multiplo de PI sobre un eje horizontal)
   float an = aD.w * t, settle = aD.w * aB.w; float lie = floor(an / 3.14159265 + 0.5) * 3.14159265; an = mix(an, lie, rest); 
@@ -141,7 +141,7 @@ ${NEU ? `  vRod = vec4(0.0); if (vType == 0 && aC.b > aC.r * 1.04 && aC.r > 0.7)
   p = vec3(p.x, ca * p.y - sa * p.z, sa * p.y + ca * p.z); p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
 ${NEU ? `  vRod.xyz = vec3(vRod.x, ca * vRod.y - sa * vRod.z, sa * vRod.y + ca * vRod.z); vRod.xyz = vec3(cy * vRod.x + sy * vRod.z, vRod.y, -sy * vRod.x + cy * vRod.z);
 ` : ''}  float a = t / aB.w; p *= 1.0 - smoothstep(0.86, 1.0, a);
-  vec3 w = c + p; w.y += aD.y * 0.5; vW = w; vVis = vec2(fxSunVis(c), fxSkyVis(c)); vCol = aC;
+  vec3 w = c + p; w.y += aD.y * 0.5; vW = w; vVis = vec2(fxSunVis(${NEU ? 'c + vec3(0.0, 0.3, 0.0)' : 'c'}), fxSkyVis(c)); vCol = aC;${NEU ? ' /* algo por encima: posado en el suelo se haria sombra el propio terreno */' : ''}
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`,
       fragmentShader: /* glsl */`
@@ -151,7 +151,7 @@ ${shared.fog}
 varying vec3 vW; varying vec4 vCol; varying vec2 vVis; flat varying int vType; varying float vSeed; varying vec3 vO;${NEU ? ' varying vec4 vRod;' : ''}
 void main(){
   vec3 n = normalize(cross(dFdx(vW), dFdy(vW))), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
-${NEU ? '  if (vRod.w > 0.5) n = normalize(mix(n, vRod.xyz, 0.75) + 1e-4);\n' : ''}  float ndl = dot(n, uSunDir), thin = (vType == 4 || vType == 5) ? 0.55 : vType == 1 ? 0.8 : 0.0;
+${NEU ? '  if (vRod.w > 0.5) n = normalize(mix(n, vRod.xyz, 0.80) + 1e-4);\n' : ''}  float ndl = dot(n, uSunDir), thin = (vType == 4 || vType == 5) ? 0.55 : vType == 1 ? 0.8 : 0.0;
   vec3 sun = uSunColor * vVis.x, amb = mix(uGroundColor, uSkyColor, n.y * 0.5 + 0.5) * vVis.y;
   vec3 h = normalize(uSunDir + v); float sp = pow(max(0.0, dot(n, h)), vType == 1 ? 220.0 : 40.0), fr = pow(1.0 - max(0.0, dot(n, v)), 5.0);
   vec3 alb = vCol.rgb;

@@ -8,8 +8,8 @@ export const AMPLE = [1.4, 2.3];
 
 const PARS = /* glsl */`
 uniform vec3 uSunDir;
-vec3 rN_ = vec3(0.0, 0.0, 1.0), rB_ = vec3(1.0), rE_ = vec3(0.0); float rS_ = 1.0, rR_ = 0.9, rF_ = 0.4, rK_ = 1.0, rM_ = 0.0, rI_ = 0.0; // normal, tinte del ambiente, luz que traspasa, sol, rugosidad, F0, peso del brillo, relieve que se multiplica por el suelo, luz de la nieve lisa
-vec3 rP_ = vec3(0.0, 0.0, 1.0); float gW, gF, gP, gD, gB, gT, gR, gS, gG; vec2 gE, gC, gf; // semiancho, hondura, patinada; alturas: fondo, caballon, dibujo, grumos, estrias; canto y caballon de cada lado; pixel en m
+vec3 rN_ = vec3(0.0, 0.0, 1.0), rB_ = vec3(1.0), rE_ = vec3(0.0); float rS_ = 1.0, rR_ = 0.9, rF_ = 0.4, rK_ = 1.0, rM_ = 0.0, rI_ = 0.0, rO_ = 1.0; // normal, tinte del ambiente, luz que traspasa, sol, rugosidad, F0, peso del brillo, relieve que se multiplica por el suelo, luz de la nieve lisa, cuanto cielo refleja
+vec3 rP_ = vec3(0.0, 0.0, 1.0); float gW, gF, gP, gD, gB, gT, gR, gS, gG; float gZ = 0.0; vec2 gE, gC, gf; // semiancho, hondura, patinada; alturas: fondo, caballon, dibujo, grumos, estrias; canto y caballon de cada lado; pixel en m
 float rH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float rV(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(rH(i), rH(i + vec2(1.0, 0.0)), f.x), mix(rH(i + vec2(0.0, 1.0)), rH(i + vec2(1.0, 1.0)), f.x), f.y); }
 vec2 rL(float x, float k){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(vec2(rH(vec2(i, k)), rH(vec2(i, k + 9.0))), vec2(rH(vec2(i + 1.0, k)), rH(vec2(i + 1.0, k + 9.0))), f); }
@@ -21,10 +21,10 @@ float rTac(vec2 q, vec2 f){ float a = abs(q.x), k = a < 0.32 ? 0.0 : a < 0.68 ? 
   float L = mix(smoothstep(0.025, 0.07 + f.x, l), 0.80, smoothstep(0.12, 0.40, f.x)), t = abs(fract(q.y + a * (k > 1.5 ? 0.5 : 1.35) + k * 0.37 + step(0.0, q.x) * 0.5) - 0.5);
   return L * mix(smoothstep(0.07, 0.16 + f.y, t), 0.77, smoothstep(0.22, 0.60, f.y)); }
 float rAlt(vec2 p){ float s = abs(p.x) / gW, d = 1.0 - smoothstep(0.86, 1.02, s), h = rPerf(p.x);
-  float n = rV(p * vec2(31.0, 25.0));
+  float n = rV(p * vec2(31.0, 25.0) + vec2(gZ * 38.0, 0.0)); // con la altura del corte: en las paredes el grumo no se estira
   if (gT > 1e-5 && d > 0.0) h += gT * d * (1.0 - rTac(vec2(p.x / gW, p.y * 19.0) + (n - 0.5) * vec2(0.05, 0.10), gf * vec2(1.0 / gW, 19.0)));
   if (gS > 1e-5) h += gS * d * (rV(vec2(p.x * 75.0, p.y * 0.9)) - 0.5);
-  if (gR > 1e-5) h += gR * (smoothstep(0.25, 0.90, n${MOVIL ? '' : ' * 0.62 + 0.38 * rV(p.yx * 12.0 + 7.0)'}) - 0.25) * (smoothstep(0.80, 1.15, s) * (1.0 - smoothstep(1.55, 2.15, s)) + (0.16 + 0.24 * gP) * d);
+  if (gR > 1e-5) h += gR * (${MOVIL ? 'n * 0.9 - 0.30' : 'smoothstep(0.25, 0.90, n * 0.62 + 0.38 * rV(p.yx * 12.0 + 7.0)) - 0.25'}) * (smoothstep(0.80, 1.15, s) * (1.0 - smoothstep(1.55, 2.15, s)) + (0.16 + 0.24 * gP) * d);
 ${MOVIL ? '' : '  if (gG > 1e-5) h += gG * rV(p * 85.0);\n'}  return h; }
 // Paralaje sin bucle: donde corta el rayo x + k z a un perfil de rectas (talud, cresta, pared, fondo, pared de enfrente), reflejado para mirar desde +x.
 // Los caballones cuentan menos de la mitad: desplazados enteros se saldrian de la cinta
@@ -47,7 +47,7 @@ void roda(inout vec4 col){
   vec3 L = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz); L = vec3(dot(L, T), dot(L, B), max(dot(L, N), 0.05));
   if (gF > 0.08 && D < 45.0) {
     vec2 k = vec2(dot(V, T), dot(V, B)) / max(dot(V, N), 0.22) * (1.0 - smoothstep(25.0, 45.0, D));
-    p += k * rTall(p.x, k.x); }
+    gZ = rTall(p.x, k.x); p += k * gZ; }
   float s = abs(p.x) / gW, h = rAlt(p), pf = rPerf(p.x); vec2 e = max(vec2(0.0035), gf * 0.75), g = vec2(rAlt(p + vec2(e.x, 0.0)) - h, rAlt(p + vec2(0.0, e.y)) - h) / e; g /= 1.0 + 0.22 * length(g);
   rN_ = normalize(N - T * g.x - B * g.y);
   // sombra del caballon que queda del lado del sol, y la de cada taco
@@ -63,10 +63,10 @@ ${MOVIL ? '' : `  if (max(gf.x, gf.y) < 0.012) { float ll = max(length(L.xy), 0.
     // --- hielo: aranazos blancos y finos, solo si patina
     float ra = smoothstep(0.62, 0.88, rV(vec2(p.x * 130.0, p.y * 0.55)) * 0.75 + rV(vec2(p.x * 37.0 + 5.0, p.y * 1.7)) * 0.4 - 0.10 + 0.12 * gP), ag = dins * a * (0.035 + ra * (0.10 + 0.75 * gP)) * mix(1.0, 0.45, smoothstep(10.0, 70.0, age));
     ap = mix(ap, ag, gel); cp = mix(cp, vec3(0.80, 0.86, 0.89), gel); float q = smoothstep(0.12, 0.55, gF); rM_ = max(dins, vor) * vell * dur * (1.0 - q);
-    al = mix(ap, al, q); c = mix(cp, c, q); r = mix(mix(mix(0.44, 0.27, rastre), 0.72, max(vor, gel)), r, q); rK_ = mix(dins * vell * dur * 0.9 + ag * gel, al, q); } else rK_ = al;
+    al = mix(ap, al, q); c = mix(cp, c, q); r = mix(mix(mix(0.44, 0.27, rastre), 0.72, max(vor, gel)), r, q); rK_ = mix(dins * vell * dur * (0.55 + 0.35 * rastre) + ag * gel, al, q); } else rK_ = al;
   float sso = dot(V, normalize(L.x * T + L.y * B + L.z * N)); // mirando hacia el sol o de espaldas
   rB_ = vec3(0.90, 0.985, 1.10) * mix(vec3(1.0), vec3(0.80, 0.93, 1.08), fr * gF) * ao; rE_ = vec3(0.55, 0.80, 1.0) * gF * dur * (0.035 + 0.07 * smoothstep(0.9, 1.3, s)) * (1.0 - 0.6 * max(sso, 0.0));
-  rR_ = r; rF_ = mix(0.95, 0.42, smoothstep(0.55, 0.85, r)); rP_ = N; col = vec4(c, al);
+  rO_ = 1.0 - 0.65 * gF; rR_ = r; rF_ = mix(0.95, 0.42, smoothstep(0.55, 0.85, r)); rP_ = N; col = vec4(c, al);
 }
 `;
 
@@ -81,10 +81,10 @@ export function neva(sh, shared) {
   sub('if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {', 'if (fxT > 4.5) normal = rN_; else if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {');
   sub('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
 if (fxT > 4.5) { rI_ = dot(directLight.color * diffuseColor.rgb, vec3(0.3333)) * RECIPROCAL_PI * max(dot(rP_, directLight.direction), 0.0); reflectedLight.directDiffuse = reflectedLight.directDiffuse * rS_ + directLight.color * RECIPROCAL_PI * rE_; reflectedLight.directSpecular *= rS_; reflectedLight.directSpecular /= 1.0 + 0.22 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.b); }`);
-  sub('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fxT > 4.5) { rI_ += dot(reflectedLight.indirectDiffuse, vec3(0.3333)); reflectedLight.indirectDiffuse *= rB_; }');
+  sub('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fxT > 4.5) { rI_ += dot(reflectedLight.indirectDiffuse, vec3(0.3333)); reflectedLight.indirectDiffuse *= rB_; reflectedLight.indirectSpecular *= rO_; }');
   sub('#include <opaque_fragment>', `#include <opaque_fragment>
 if (fxT > 4.5) { // en lo pisado el relieve oscurece o aclara el suelo que hay debajo, sea nieve, hielo o asfalto: no lo tapa
-  float m = mix(1.0, 0.90 * clamp(dot(totalDiffuse, vec3(0.3333)) / max(rI_, 1e-4), 0.25, 1.45), rM_), al = diffuseColor.a;
+  float m = mix(1.0, 0.87 * clamp(dot(totalDiffuse, vec3(0.3333)) / max(rI_, 1e-4), 0.25, 1.45), rM_), al = diffuseColor.a;
   gl_FragColor = vec4(totalDiffuse * al + totalSpecular * rK_ + (1.0 - al) * max(m - 1.0, 0.0) * rI_ * vec3(0.98, 1.0, 1.03), 1.0 - (1.0 - al) * min(m, 1.0));
 } else gl_FragColor = vec4(outgoingLight * diffuseColor.a, diffuseColor.a);`);
   sub('#include <fog_fragment>', `#ifdef USE_FOG

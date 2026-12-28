@@ -74,7 +74,7 @@ void main(){
     vec2 p = vUv * 2.0 - 1.0; gUv = p * 0.40 + 0.5 + 0.03 * sin(p.yx * vec2(4.6, 5.3) + vec2(vSeed, vSeed * 1.7));
     float r = length(p) * (1.0 + 0.16 * sin(p.x * 4.1 + vSeed * 2.3) * sin(p.y * 3.7 - vSeed * 3.1)); shape = 1.0 - smoothstep(0.38, 0.86, r); shape *= shape * (3.0 - 2.0 * shape); if (shape < 0.004) discard;
   }
-  float soft = softFade(vZ, clamp(vSize * 0.3, 0.12, 1.6));
+  float soft = softFade(vZ, ${NEU ? 'vKind == 3 ? clamp(vSize * 0.9, 0.4, 1.6) : ' : ''}clamp(vSize * 0.3, 0.12, 1.6));
   if (vKind <= 1) {
     vec4 A, B; vec2 g = vKind == 0 ? vec2(${s.puffGrid}.0) : vec2(8.0), u0 = cell(vFrame.x, g), u1 = cell(vFrame.y, g);
     vec2 dx = dFdx(gUv) / g, dy = dFdy(gUv) / g;

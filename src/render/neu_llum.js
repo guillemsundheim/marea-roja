@@ -54,9 +54,11 @@ export function omplirOmbra(ctx, field) {
     else if (CASA.test(n)) for (let i = 0; i < b.n; i++) casa(b.kind, m, i); }
   for (let o = 0; o < W * H; o++) D[o * 4] = 255 * Math.max(0.10, V[o]); V.fill(0);
   // muros de nieve: media semiesfera menos sobre la calzada (descontada la luz que devuelven) y su sombra, que en el movil no sale en el mapa de sombras
-  const S = T.S, L = T.LLOC ?? {}; if (L.mur) for (let i = 0; i < T.N; i++) for (const side of [-1, 1]) { const h = L.mur(i * T.DS, side); if (h < 0.4) continue; const hw = S.hw[i], peu = hw + 2.75, sl = Math.max(0, (-S.tz[i] * sol.x + S.tx[i] * sol.z) * side), llarg = ((h - 0.15) * sl) / sol.y; // sl: seno del sol hacia ese lado
+  const S = T.S, L = T.LLOC ?? {}; if (L.mur) for (let i = 0; i < T.N; i++) for (const side of [-1, 1]) { if (L.mur(i * T.DS, side) < 0.4) continue; const hw = S.hw[i], peu = hw + 2.75, cota_ = (l) => terra(S.x[i] - S.tz[i] * l * side, S.z[i] + S.tx[i] * l * side), dalt = cota_(peu + 3), h = Math.min(L.mur(i * T.DS, side), dalt - cota_(peu) + 0.3); if (h < 0.4) continue; const curt = dalt - S.y[i] < 0.75 ? 4 : 4 * (1 - smoothstep(h, 0.85, 1.15)), sl = Math.max(0, (-S.tz[i] * sol.x + S.tx[i] * sol.z) * side), llarg = ((h + 0.15) * sl) / sol.y - 0.25 * h; // dalt: coronacion; sl: seno del sol hacia ese lado; 0,25 h: talud del muro (medido contra las cascadas del PC); curt: un cordon bajo no da sombra que se note, y detras de el da el sol: alli el sombreador no sabria que es la coronacion (nvAlt)
     for (let l = -hw - 2; l <= peu + 2.6; l += 0.6) { const x = Math.floor((S.x[i] - S.tz[i] * l * side - X0) / PAS), z = Math.floor((S.z[i] + S.tx[i] * l * side - Z0) / PAS), d = Math.max(0, peu - l), o = z * W + x; if (x < 0 || z < 0 || x >= W || z >= H) continue;
-      if (l < peu + 0.4) V[o] = Math.max(V[o], 0.34 * (1 - d / Math.hypot(d, h))); if (sl > 0.05) D[o * 4 + 3] = Math.min(D[o * 4 + 3], 255 * Math.min(1, 0.5 + (peu - l - llarg) / 8)); } }
+      if (l < peu + 0.4) V[o] = Math.max(V[o], 0.34 * (1 - d / Math.hypot(d, h))); if (sl <= 0.05 || curt > 3.9) continue;
+      const cx = X0 + (x + 0.5) * PAS, cz = Z0 + (z + 0.5) * PAS, lc = ((cz - S.z[i]) * S.tx[i] - (cx - S.x[i]) * S.tz[i]) * side, a = 255 * Math.min(1, 0.5 + (peu - lc - llarg + curt) / 8); // lc: el centro del texel, medido desde el eje
+      if (a < D[o * 4 + 3]) D[o * 4 + 3] = a; } }
   for (let o = 0; o < W * H; o++) { D[o * 4] *= 1 - V[o]; D[o * 4 + 1] = 255 * G[o]; }
   const net = (o) => { D[o] = D[o + 1] = D[o + 3] = 255; D[o + 2] = 0; }; for (let i = 0; i < W; i++) { net(i * 4); net(((H - 1) * W + i) * 4); } for (let j = 0; j < H; j++) { net(j * W * 4); net((j * W + W - 1) * 4); } // el borde se repite hasta el infinito: neutro
   tex.needsUpdate = true; return (omplirOmbra.compte = { arbres, cases, ms: Math.round(performance.now() - t0) });
@@ -86,7 +88,7 @@ vec3 entorn_(vec4 m, vec3 w, float pla, float alt, float neu, float D){
 
 /** GLSL del terreno: ombra_() va justo detras de surface_(). Deja nvAmb (luz ambiente que queda), nvLluny (sol fuera de las cascadas) y nvProp (sol que quita lo que no esta en el mapa de sombras). */
 export const OMBRA = NEU ? /* glsl */`${ENTORN}void ombra_(){
-  vec2 p = vWP.xz; vec4 m = texture(tOmbra, uvO_(p)); vec3 gc = cross(dFdx(vWP), dFdy(vWP)); float D = distance(vWP, cameraPosition), ny = normalize(vWN).y, pla = smoothstep(0.15, 0.75, ny), lt = m.b * smoothstep(0.62, 0.86, min(ny, abs(gc.y) / max(length(gc), 1e-9))) * NV_; // en una pared no queda pinaza
+  vec2 p = vWP.xz; vec4 m = texture(tOmbra, uvO_(p)); vec3 gc = cross(dFdx(vWP), dFdy(vWP)); float D = distance(vWP, cameraPosition), ny = normalize(vWN).y, pla = smoothstep(0.15, 0.75, ny);${MOVIL ? ' m.rgb = mix(m.rgb, vec3(1.0, 1.0, 0.0), smoothstep(640.0, 840.0, D)); /* mas alla no se dibujan los rodales (nuria_bosc.js) */' : ''} float lt = m.b * smoothstep(0.62, 0.86, min(ny, abs(gc.y) / max(length(gc), 1e-9))) * NV_; // en una pared no queda pinaza
   if (lt > 0.03) { // nieve mas fina y sucia al pie del tronco: agujas en dos direcciones y migas de corteza
     float n = max(vn(p * vec2(58.0, 9.0)), vn(p * vec2(8.0, 52.0) + 7.0)), b = vn(p * 21.0 + 3.0) * 0.6 + vn(p * 5.3) * 0.4, q = 0.46 * lt, a = max(smoothstep(1.02 - q, 1.10 - q, n), smoothstep(0.98 - 0.62 * lt, 1.06 - 0.62 * lt, b)); a = mix(a, 0.55 * lt * lt, smoothstep(9.0, 26.0, D));
     C_ *= mix(vec3(1.0), vec3(0.84, 0.82, 0.78), lt); C_ = mix(C_, vec3(0.075, 0.056, 0.034) * (0.6 + 0.9 * b), a * 0.85); NV_ *= 1.0 - a; R_ = mix(R_, 0.9, a); }

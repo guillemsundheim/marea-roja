@@ -14,7 +14,7 @@ const X = LLAC ? LLAC.map((p) => p[0]) : [0], Z = LLAC ? LLAC.map((p) => p[1]) :
 const CUB = 512, ULL = [CX, Y + 1.7, CZ]; // lado de cada cara y punto desde el que se hornea
 /** Lado del espejo respecto a la imagen que se dibuja. Las calidades que no salen usan el cubo. */
 const ESCALA = MOVIL ? {} : { media: 0.4, alta: 0.5, ultra: 0.6 };
-const LLUNY = 620, MARGE = 0.94; // m a partir de los que basta el cubo; el espejo abarca algo mas que la pantalla, para que las ondas no saquen el reflejo del borde
+const LLUNY = 620, POC = 0.03, MARGE = 0.94; // POC: parte de la pantalla por debajo de la cual tambien basta (una lengua de hielo tras la valla de la recta de salida); m a partir de los que basta el cubo; el espejo abarca algo mas que la pantalla, para que las ondas no saquen el reflejo del borde
 
 /** Uniforms del material del hielo (por referencia). uMir: peso del espejo, px por radian, tomas, fase del ruido. */
 export const MIRALL = LLAC ? {
@@ -58,7 +58,7 @@ export function empalma(s) {
   Object.assign(s.uniforms, MIRALL);
   s.fragmentShader = s.fragmentShader.replace('#include <common>', () => '#include <common>\n' + MIRALL_GLSL).replace('#include <lights_fragment_maps>', () => C.replace(de, `float mrMir = smoothstep( 0.62, 0.50, material.roughness ) * uCub; vec3 iblRadiance = vec3( 0.0 );
 	if ( mrMir < 1.0 ) iblRadiance = getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
-	if ( mrMir > 0.0 ) iblRadiance = mix( iblRadiance, mirall_( vWP, N_, normalize( cameraPosition - vWP ), material.roughness ), mrMir );`));
+	if ( mrMir > 0.0 ) iblRadiance = mix( iblRadiance, nvMir * mirall_( vWP, N_, normalize( cameraPosition - vWP ), material.roughness ), mrMir );`));
 }
 
 // Antes de los mipmaps: un solo destello del sol en un cristal (o un infinito) se extenderia a bloques blancos enteros del hielo.
@@ -96,7 +96,7 @@ export class Reflex {
   /** El cubo hay que hornearlo (otra vez, si se perdio el contexto grafico). */
   refes() { this.lliures.length = this.dubtes.length = 0; this.vist = -99; this.pes = 0; this.nivell = 0; if (MIRALL.uMir) MIRALL.uMir.value.x = 0; MIRALL.uCub.value = 0; }
 
-  /** Todo lo que se ve en el espejo, sin tocar la escena: se dibuja la misma (mismas luces, mismos programas) con otra lista de hijos. quiet: solo lo que no se mueve. */
+  /** Todo lo que se ve en el espejo (el decorado, con el descarte de la camara principal: mirando el hielo desde muy arriba faltan copas), sin tocar la escena: se dibuja la misma (mismas luces, mismos programas) con otra lista de hijos. quiet: solo lo que no se mueve. */
   tria(quiet, cam) {
     const o = this.llista; o.length = 0; const c = cam.matrixWorld.elements;
     for (const m of this.ctx.scene.children) {
@@ -144,11 +144,12 @@ export class Reflex {
     let a = null; const P = (this.vora ??= LLAC.map(([x, z]) => new THREE.Vector4(x + (x - CX) * 0.02, Y, z + (z - CZ) * 0.02, 1))), n = P.length; let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
     const mete = (v) => { const u = v.x / v.w, t = v.y / v.w; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, t); y1 = Math.max(y1, t); a = true; }, W = 0.12;
     for (let i = 0; i < n; i++) { _p.copy(P[i]).applyMatrix4(M); _q.copy(P[(i + 1) % n]).applyMatrix4(M); if (_p.w > W) mete(_p); if (_p.w > W !== _q.w > W) mete(_v.lerpVectors(_p, _q, (W - _p.w) / (_q.w - _p.w))); }
-    if (!a) return null; x0 = Math.max(0, x0 - 0.01); y0 = Math.max(0, y0 - 0.01); x1 = Math.min(1, x1 + 0.01); y1 = Math.min(1, y1 + 0.035); /* arriba, aire para las lecturas borrosas del horizonte */ return x1 - x0 < 0.004 || y1 - y0 < 0.002 ? null : [x0, y0, x1, y1];
+    if (!a) return null; x0 = Math.max(0, x0 - 0.01); y0 = Math.max(0, y0 - 0.01); x1 = Math.min(1, x1 + 0.01); y1 = Math.min(1, y1 + 0.035); /* arriba, aire para las lecturas borrosas del horizonte */ this.area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); return this.area < POC ? null : [x0, y0, x1, y1];
   }
   /** Antes del pase principal. w, h: tamano con el que se dibuja la escena. Cierto si ya ha puesto al dia las matrices de la escena. */
   frame(cam, quality, w, h) {
-    if (!this.on) return; const { r, ctx } = this, gl = r.getContext(), U = MIRALL; this.n++; this.calls = 0;
+    if (!this.on || this.sun.shadow.forceAll) return; // atlas de sombras recien hecho (cambio de calidad, contexto recuperado): sin su primer pase no se puede leer
+    const { r, ctx } = this, gl = r.getContext(), U = MIRALL; this.n++; this.calls = 0;
     if (this.nivell >= 0) { ctx.scene.updateMatrixWorld(); this.forn(); }
     if (!U.uMir) return;
     while (this.dubtes.length && gl.getQueryParameter(this.dubtes[0], gl.QUERY_RESULT_AVAILABLE)) { const q = this.dubtes.shift(); if (gl.getQueryParameter(q, gl.QUERY_RESULT)) this.vist = this.n; this.lliures.push(q); }
@@ -156,7 +157,7 @@ export class Reflex {
     const k = ESCALA[quality] ?? 0, e = cam.matrixWorld.elements, d = Math.hypot(e[12] - CX, e[14] - CZ) - RAD, toca = k > 0 && this.n - this.vist < 8 && e[13] > Y + 0.25 && d < LLUNY && !this.tunel(e), R = toca ? this.mira(cam, Math.max(16, Math.round(w * k)), Math.max(16, Math.round(h * k))) : null;
     if (!R) { this.pes = 0; U.uMir.value.x = 0; if (!k && this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.net.dispose(); this.rt = this.net = null; U.tMir.value = U.tMirZ.value = null; } return; }
     // de lejos deja paso al cubo, y al aparecer entra poco a poco
-    this.pes = Math.min(1, this.pes + 0.12); U.uMir.value.set(this.pes * THREE.MathUtils.smoothstep(LLUNY - d, 0, 120), (this.cam.projectionMatrix.elements[5] * this.h) / 2, quality === 'media' ? 3 : quality === 'alta' ? 4 : 6, (this.n * 0.61803398875) % 1);
+    this.pes = Math.min(1, this.pes + 0.12); U.uMir.value.set(this.pes * THREE.MathUtils.smoothstep(LLUNY - d, 0, 120) * THREE.MathUtils.smoothstep(this.area, POC, POC * 1.7), (this.cam.projectionMatrix.elements[5] * this.h) / 2, quality === 'media' ? 3 : quality === 'alta' ? 4 : 6, (this.n * 0.61803398875) % 1);
     ctx.scene.updateMatrixWorld(); this.cam.projectionMatrix.premultiply(R); this.cam.projectionMatrixInverse.premultiply(R).invert();
     const i0 = r.info.render.calls; this.dibuixa(this.cam, this.rt, false); this.calls = r.info.render.calls - i0;
     this.neta ??= new FullPass(NETA, { tC: null }, { name: 'reflejo limpiar' }); this.neta.u.tC.value = this.rt.texture; r.setRenderTarget(this.net); this.neta.draw(r); return true;

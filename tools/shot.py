@@ -122,6 +122,9 @@ class Page:
         elif k == "Runtime.exceptionThrown":
             self.errors += 1; d = p["exceptionDetails"]
             print("[EXCEPCION]", (d.get("exception") or {}).get("description", d.get("text")), d.get("url", ""), d.get("lineNumber"))
+        elif k == "Log.entryAdded": # los avisos de WebGL solo salen por aqui
+            e = p["entry"]
+            if e.get("level") in ("error", "warning") and e.get("source") != "network": self.avisos = getattr(self, "avisos", 0) + 1; self.avisos > 6 or print("[AVISO]", e.get("text", "")[:300])
         elif k == "Network.requestWillBeSent": self.reqs[p["requestId"]] = p["request"]["url"]
         elif k == "Network.loadingFailed" and not p.get("canceled"): print("[RED]", self.reqs.get(p["requestId"]), p["errorText"])
         elif k == "Network.responseReceived" and p["response"]["status"] >= 400 and "favicon" not in p["response"]["url"]:

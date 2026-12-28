@@ -32,7 +32,7 @@ export class Neu {
       em.streak.add(STREAK.grain, x + rnd(-.13, .13), y + rnd(.03, .16), z + rnd(-.13, .13), vx * s + rnd(-ample, ample), up * rnd(0.35, 1.25), vz * s + rnd(-ample, ample), rnd(0.45, 1.1), 0.006 + 0.022 * R() ** 3, 0.010, C[0] * l, C[1] * l, C[2] * l, 0.95, 1.2, 9.8, gy, 0.05);
     }
     if (R() < 0.75 * k * solta * em.density) { const d = (.020 + .055 * R() ** 3) * (0.7 + 0.6 * k), s = rnd(.5, 1.2); em.chunk.add(CHUNK.rock, x + rnd(-.12, .12), y + .08, z + rnd(-.12, .12), vx * s + rnd(-ample, ample) * .8, up * rnd(.5, 1.2), vz * s + rnd(-ample, ample) * .8, rnd(1.0, 2.0), d * rnd(.8, 1.3), d * rnd(.7, 1), d * rnd(.8, 1.3), rnd(-12, 12), C[0] * .94, C[1] * .95, C[2] * .97, 0.05, gy, .12); }
-    if (R() < 0.45 * k * solta * em.density) em.vol.add(KIND.liquid, x, y + 0.30 * k, z, vx * .8, up * 0.42, vz * .8, rnd(0.35, 0.60), rnd(0.35, 0.6), rnd(1.1, 1.9) * (0.5 + 0.6 * k), rnd(-.5, .5), 0, C[0], C[1], C[2], 0.62, 1.4, -4, 33 + R() * 2, 14, 0, 1);
+    if (R() < 0.45 * k * solta * em.density) em.vol.add(KIND.liquid, x, y + 0.30 * k, z, vx * .8, up * 0.42, vz * .8, rnd(0.35, 0.60), rnd(0.35, 0.6), rnd(1.1, 1.9) * (0.5 + 0.6 * k), rnd(-.5, .5), 0, C[0], C[1], C[2], 0.52, 1.4, -4, 33 + R() * 2, 14, 0, 1);
   }
   /** Virutas de hielo que rascan las ruedas o la chapa: brillan y resbalan lejos. */
   gel(x, y, z, dx, dz, sp, k) {

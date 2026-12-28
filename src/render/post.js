@@ -338,7 +338,7 @@ export class Post {
 }
 
 const G = LOOK.grada;
-/** Gradacion: la de siempre o, si el mapa trae LOOK.grada, la suya: { gamma, guany, genoll, sostre, ombra, calid, sat }. */
+/** Gradacion: la de siempre o, si el mapa trae LOOK.grada, la suya: { gamma, guany, genoll, sostre, ombra, calid, cian, sat, local }. Hacen falta todos. */
 const GRADA = G ? /* glsl */`  // --- gradacion de la nieve, en espacio AgX: contraste con hombro (el blanco no se corta), sombra azul limpia (ni petroleo ni cian) y lo calido, calido
   c = pow(max(c, vec3(0.0)), vec3(${f(G.gamma)})) * ${f(G.guany)}; c = min(c, ${f(G.genoll)}) + ${f(G.sostre - G.genoll)} * (1.0 - exp(-max(c - ${f(G.genoll)}, 0.0) / ${f(G.sostre - G.genoll)}));
   float l = lum(c), mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3), hi = smoothstep(0.45, 0.95, l), viu = smoothstep(0.30, 0.65, stn); // viu: los colores vivos no se tinen

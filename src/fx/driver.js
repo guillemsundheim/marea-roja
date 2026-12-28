@@ -10,7 +10,7 @@ export class VehicleDriver {
 
   st(v) {
     let s = this.state.get(v);
-    if (!s) { s = { w: [0, 1, 2, 3].map(() => ({ smoke: 0, dust: 0, spray: 0, drops: 0, tr: RibbonSystem.track(), blood: 0, bc: [0, 0, 0], wet: 0, gy: 0 })), smoke: 0, fire: 0, nitro: 0, thr: 0, wreckT: 0, scrape: 0, oil: 0, vaho: 0, solta: 0, clavat: 0, wy: null, dins: false }; if (NEU && v.isPlayer) for (const q of s.w) q.tr.propi = true; this.state.set(v, s); }
+    if (!s) { s = { w: [0, 1, 2, 3].map(() => ({ smoke: 0, dust: 0, spray: 0, drops: 0, tr: RibbonSystem.track(), blood: 0, bc: [0, 0, 0], wet: 0, gy: 0, fo: 0, pa: 0, ge: 0 })), smoke: 0, fire: 0, nitro: 0, thr: 0, wreckT: 0, scrape: 0, oil: 0, vaho: 0, solta: 0, clavat: 0, wy: null, dins: false }; if (NEU && v.isPlayer) for (const q of s.w) q.tr.propi = true; this.state.set(v, s); }
     return s;
   }
 
@@ -75,13 +75,20 @@ export class VehicleDriver {
           const lat = (vel.x * fz - vel.z * fx), side = Math.abs(lat) > 1.5 ? Math.sign(lat) * .8 : (i & 1 ? -.35 : .35); let dx = bx + fz * side * -1, dz = bz - fx * side * -1; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
           while (q.spray > 1) { q.spray--; em.sandSpray(x, y, z, dx, dz, 2 + sp * .22 + spinning * .3, 1.4 + 4.6 * k, .35 + k, c, y); }
         }
-        mark = surf === 'sand' || surf === 'wetSand' ? MARK.sand : surf === 'snow' || surf === 'packed' || surf === 'ice' ? MARK.snow : MARK.dirt; ma = (mark === MARK.sand ? .85 : mark === MARK.snow ? { snow: .95, packed: .20, ice: .22 }[surf] : .4) * Math.min(1, .35 + sp / 6); 
+        mark = surf === 'sand' || surf === 'wetSand' ? MARK.sand : surf === 'snow' || surf === 'packed' || surf === 'ice' ? MARK.snow : MARK.dirt; ma = (mark === MARK.sand ? .85 : mark === MARK.snow ? { snow: .95, packed: .20, ice: .22 }[surf] : .4) * Math.min(1, .35 + sp / 6);
       }
       // charcos de sangre: la rueda se mancha y deja rodada
       for (const d of this.decals.puddles) { const ax = d.x - x, az = d.z - z; if (ax * ax + az * az < d.r * d.r * 1.5 && Math.abs(d.y - y) < .6 && ctx.time.t - d.t < 40) { q.blood = 1; q.bc[0] = d.cr; q.bc[1] = d.cg; q.bc[2] = d.cb; break; } }
       if (q.blood > .04 && (hard || (NEU && surf !== 'snow')) && mark !== MARK.rubber) { mark = MARK.blood; ma = q.blood * .95; } q.blood = Math.max(0, q.blood - dt * sp * .045);
       if (q.wet > .04 && hard && mark < 0) { mark = MARK.wet; ma = q.wet * .4; } if (hard) q.wet = Math.max(0, q.wet - dt * sp * .03);
-      if (mark < 0 || lod < .5 || (NEU && mark === MARK.snow && !rear && slip < .3 && Math.abs(ux * fz - uz * fx) < .05)) { ribbons.stop(q.tr); continue; } // en recto la trasera pisa la rodada de la delantera
+      if (mark < 0 || lod < .5) { ribbons.stop(q.tr); continue; }
+      if (NEU && mark === MARK.snow) { // surco, huella o aranazos: el sombreador mezcla segun hondura, patinada y hielo, que cambian poco a poco para que no se vean cortes
+        const lat = Math.abs(ux * fz - uz * fx), e = Math.min(1, dt * 14), pa = Math.min(1, Math.max(slip, spinning / 9, (lat - .06) * 1.6) + .45 * (v.controls?.brake ?? 0) * Math.min(1, sp / 7) + (rear ? .3 * thr * (1 - Math.min(1, sp / 14)) : 0));
+        q.pa += (pa - q.pa) * e; q.fo += ((surf === 'snow' ? 1 : 0) - q.fo) * e; q.ge += ((surf === 'ice' ? 1 : 0) - q.ge) * e;
+        if (!rear && lat < .05 && q.pa < .6) ribbons.stop(q.tr); // en recto la trasera pisa la rodada de la delantera
+        else ribbons.roda(q.tr, x, y, z, nx, ny, nz, (width * (1 - .4 * lat) + .20 * lat) * .5, Math.min(1, .35 + sp / 6), q.fo, q.pa, q.ge);
+        continue;
+      }
       if (mark === MARK.blood) ribbons.extend(q.tr, x, y, z, nx, ny, nz, width, mark, ma, q.bc[0], q.bc[1], q.bc[2]);
       else if (mark === MARK.wet) ribbons.extend(q.tr, x, y, z, nx, ny, nz, width, mark, ma, .02, .02, .02);
       else ribbons.extend(q.tr, x, y, z, nx, ny, nz, width, mark, ma, c[0] * .92, c[1] * .9, c[2] * .88);

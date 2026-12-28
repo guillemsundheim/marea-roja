@@ -112,7 +112,7 @@ export function hookShadowMap(renderer, shadow) {
  * (sunShadowMap[0]...), en pases propios los de render.uniforms (tSunShadow...).
  * taps y pcss son expresiones GLSL (pueden ser uniforms: asi cambiar de calidad no recompila nada).
  */
-export const shadowGLSL = ({ map, mats, casc, size, taps = '8', pcss = 'true', name = 'mrSunShadow' }) => /* glsl */`
+export const shadowGLSL = ({ map, mats, casc, size, taps = '8', pcss = 'true', name = 'mrSunShadow', lluny = '1.0', ample }) => /* glsl */`
 float ${name}_ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 float ${name}_tap(vec2 uv, float row, float z){
   uv = clamp(uv, vec2(0.0015), vec2(0.9985));
@@ -136,15 +136,15 @@ ${pcss !== 'false' ? /* glsl */`    if (i < 2 && ${pcss}) { // penumbra segun lo
         float t = phi + float(k) * 1.5707963; vec2 o = vec2(cos(t), sin(t)) * inv * (k < 2 ? 0.10 : 0.22);
         a += ${name}_tap(p.xy + o, c.z, z - 2.5 * c.y); b += ${name}_tap(p.xy + o, c.z, z - 9.0 * c.y);
       }
-      r += (1.0 - a * 0.25) * 0.05 + (1.0 - b * 0.25) * 0.13;
+      r += (1.0 - a * 0.25) * 0.05 + (1.0 - b * 0.25) * 0.13;${ample ? ` ${ample} = a * 0.25;` : ''}
     }` : ''}
     for (int k = 0; k < taps; k++) {
       float q = sqrt((float(k) + 0.5) / float(taps)), t = float(k) * 2.3999632 + phi;
       s += ${name}_tap(p.xy + vec2(cos(t), sin(t)) * q * r * inv, c.z, z);
     }
     s /= float(taps);
-    return last ? mix(s, 1.0, smoothstep(0.86, 0.98, m)) : s;
+    return last ? mix(s, ${lluny}, smoothstep(0.86, 0.98, m)) : s;
   }
-  return 1.0;
+  return ${lluny};
 }
 `;

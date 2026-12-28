@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { FullPass } from './pass.js';
 import { shadowGLSL } from './shadows.js';
-import { LOOK, v3 } from './atmosphere.js';
+import { LOOK, f, v3 } from './atmosphere.js';
 
 const HF = THREE.HalfFloatType, LIN = THREE.LinearFilter, NEAR = THREE.NearestFilter;
 const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, { type: HF, depthBuffer: false, minFilter: LIN, magFilter: LIN, ...o });
@@ -337,6 +337,21 @@ export class Post {
   }
 }
 
+const G = LOOK.grada;
+/** Gradacion: la de siempre o, si el mapa trae LOOK.grada, la suya: { gamma, guany, genoll, sostre, ombra, calid, sat }. */
+const GRADA = G ? /* glsl */`  // --- gradacion de la nieve, en espacio AgX: contraste con hombro (el blanco no se corta), sombra azul limpia (ni petroleo ni cian) y lo calido, calido
+  c = pow(max(c, vec3(0.0)), vec3(${f(G.gamma)})) * ${f(G.guany)}; c = min(c, ${f(G.genoll)}) + ${f(G.sostre - G.genoll)} * (1.0 - exp(-max(c - ${f(G.genoll)}, 0.0) / ${f(G.sostre - G.genoll)}));
+  float l = lum(c), mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3), hi = smoothstep(0.45, 0.95, l), viu = smoothstep(0.30, 0.65, stn); // viu: los colores vivos no se tinen
+  c += smoothstep(0.02, 0.20, l)*(1.0-smoothstep(0.25, 0.60, l))*(1.0-viu)*${v3(G.ombra)}; c.g -= ${f(G.cian)} * max(0.0, c.g - 0.5*(c.r+c.b)) * step(c.r, c.b) * (1.0-viu); c *= mix(vec3(1.0), ${v3(LOOK.altes)}, hi);
+  c *= mix(vec3(1.0), ${v3(G.calid)}, smoothstep(0.10, 0.34, (c.r - c.b) / max(c.r, 1e-3)));
+  l = lum(c); c = max(vec3(0.0), mix(vec3(l), c, ${f(G.sat)} - 0.20*hi));
+` : /* glsl */`  // --- gradacion en espacio AgX: contraste, sombras azul petroleo, luces ambar
+  float l = lum(c); c = pow(c, vec3(1.52)) * 1.22;
+  float mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3); // los colores vivos no se tinen
+  float sh = (1.0-smoothstep(0.0, 0.42, l))*(1.0-smoothstep(0.25,0.75,stn)), hi = smoothstep(0.45, 0.95, l);
+  c += sh*vec3(-0.020, 0.003, 0.014); c *= mix(vec3(1.0), ${LOOK.altes ? v3(LOOK.altes) : 'vec3(1.025, 1.0, 0.955)'}, hi);
+  l = lum(c); c = max(vec3(0.0), mix(vec3(l), c, 1.26 - 0.20*hi));
+`;
 const FINAL = /* glsl */`
 in vec2 vUv; out vec4 o;
 uniform sampler2D tC, tB, tF, tE, tDirt; uniform highp sampler2D tDepth; uniform vec2 uO; uniform vec3 uSun;
@@ -373,18 +388,12 @@ void main(){
   #endif
   if (uWater > 0.001) { float z = linZ(texture(tDepth, uv).r); vec3 T = exp(-min(z,60.0)*vec3(0.42,0.13,0.10)); vec3 w = c*T + vec3(0.05,0.34,0.36)*(1.0-T); c = mix(c, w, uWater); }
   c *= uExposure * texelFetch(tE, ivec2(0), 0).r;
-  float vig = 1.0 - smoothstep(0.25, 1.25, r2)*0.42 - uSpeed*uSpeed*smoothstep(0.2,1.0,r2)*0.12; c *= vig;
+${G ? `  c *= exp2(${f(G.local)} * clamp(log2((lum(c) + 0.03) / (lum(texture(tF, uv).rgb) * uExposure * texelFetch(tE, ivec2(0), 0).r + 0.03)), -1.6, 1.6)); // contraste local contra el desenfoque ancho del bloom\n` : ''}  float vig = 1.0 - smoothstep(0.25, 1.25, r2)*0.42 - uSpeed*uSpeed*smoothstep(0.2,1.0,r2)*0.12; c *= vig;
   c += uFlash*uFlash*(uFlash*vec3(1.35,1.05,0.7) + bl*0.7); // fogonazo: solo a fuerza 1 se acerca al blanco
   c *= ${v3(LOOK.blancos)}; // balance de blancos: la luz ya es calida, no hace falta un filtro
   c = max(vec3(0.0), mix(vec3(lum(c)), c, 1.10));
   c = agx(c);
-  // --- gradacion en espacio AgX: contraste, sombras azul petroleo, luces ambar
-  float l = lum(c); c = pow(c, vec3(1.52)) * 1.22;
-  float mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3); // los colores vivos no se tinen
-  float sh = (1.0-smoothstep(0.0, 0.42, l))*(1.0-smoothstep(0.25,0.75,stn)), hi = smoothstep(0.45, 0.95, l);
-  c += sh*vec3(-0.020, 0.003, 0.014); c *= mix(vec3(1.0), ${LOOK.altes ? v3(LOOK.altes) : 'vec3(1.025, 1.0, 0.955)'}, hi);
-  l = lum(c); c = max(vec3(0.0), mix(vec3(l), c, 1.26 - 0.20*hi));
-  if (uDamage > 0.001) { float e = smoothstep(0.12, 0.85, r2 + (hsh(floor(uv*uO/3.0))-0.5)*0.02); c = mix(c, vec3(lum(c))*vec3(1.0,0.86,0.80), uDamage*0.35); c = mix(c, vec3(0.42,0.05,0.05)*(0.25+0.75*l), e*uDamage*0.8); }
+${GRADA}  if (uDamage > 0.001) { float e = smoothstep(0.12, 0.85, r2 + (hsh(floor(uv*uO/3.0))-0.5)*0.02); c = mix(c, vec3(lum(c))*vec3(1.0,0.86,0.80), uDamage*0.35); c = mix(c, vec3(0.42,0.05,0.05)*(0.25+0.75*l), e*uDamage*0.8); }
   c = agxOut(c); c = clamp(c, 0.0, 1.0);
   float g = hsh(gl_FragCoord.xy + mod(uFrame,61.0)*vec2(7.13,3.77)) + hsh(gl_FragCoord.yx + mod(uFrame,53.0)*5.31) - 1.0; c += g*(0.012*(1.0-0.6*lum(c)) + 0.002);
   o = vec4(clamp(c,0.0,1.0)*(1.0-uFade), 1.0);

@@ -32,7 +32,7 @@ const NM = NEU && `(p_ - vec2(${f(T.BOUNDS.minX)}, ${f(T.BOUNDS.minZ)})) / vec2(
 
 /** Comun a suelo, rocas, calzada y obra (va en COMMON, despues de las capas). */
 export const COMU = NEU ? /* glsl */`
-float NV_ = 0.0; // cuanta nieve hay en el pixel: lo usa la luz
+float NV_ = 0.0, nvAlt = 0.0; vec3 nvAmb = vec3(1.0); // cuanta nieve hay en el pixel: lo usa la luz; nvAlt: 1 encima de un muro (no a su sombra); nvAmb: luz ambiente que dejan arboles, muros y coches (neu_llum.js)
 uniform sampler2D tNeu;
 vec4 mapaNeu_(vec2 p_){ return textureLod(tNeu, ${NM}, 0.0); }
 // q: xz del mundo. trep: 0 venteada, entera .. 1 pisada. De lejos, segunda escala para que la tesela no se repita.
@@ -50,11 +50,26 @@ float costilla_(vec2 p, float y, vec3 N, float fp){
     a += w * (vn(vec2(u * 0.040, y * 0.007 + 3.0)) * 0.50 + vn(vec2(u * 0.115, y * 0.018 + 9.0)) * 0.32 + (fp < 2.6 ? vn(vec2(u * 0.34, y * 0.05)) : 0.5) * 0.18 + (fp < 0.9 ? (vn(vec2(u * 1.05, y * 0.17 + 4.0)) - 0.5) * 0.12 : 0.0)); }
   return a;
 }
+// Muro que corta la quitanieves. hy: m sobre la calzada, cim: m hasta el canto. Nevadas de distinto grueso, costras de hielo que sobresalen, surcos de la pala a lo largo,
+// terrones y pie sucio. El color sale casi blanco: el azul lo pone la luz (nvDins, oclusion), no la pintura.
+Lay tall_(vec3 wp, vec3 g3x, vec3 g3y, vec3 N, float hy, float cim, float D){
+  bool ex = abs(N.x) > abs(N.z); float u = ex ? wp.z : wp.x, fp = max(abs(g3x.y), abs(g3y.y)) + 0.002; vec3 T_ = ex ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+  Lay o = layTri(1.0, wp, g3x, g3y, normalize(vec3(N.x, 0.3 * N.y, N.z) + vec3(1e-4, 0.0, 0.0)), 1.0, vn(vec2(u * 0.31, wp.y * 0.4)) * 6.0); vec2 q2 = vec2(u * 0.075, wp.y * 0.42), dx = vec2((ex ? g3x.z : g3x.x) * 0.075, g3x.y * 0.42), dy = vec2((ex ? g3y.z : g3y.x) * 0.075, g3y.y * 0.42); // la misma nieve, estirada a lo largo: lo que raspa la pala
+  vec4 ra = textureGrad(tLayA, vec3(q2, 1.0), dx, dy); vec2 rb = slope(textureGrad(tLayB, vec3(q2, 1.0), dx, dy)); float gr = dot(o.c, vec3(0.333)) / 0.75, a1 = vn(vec2(u * 0.7, wp.y * 0.9 + 8.0)), b0 = vn(vec2(u * 0.9, wp.y * 1.7));
+  float y = (wp.y + 0.40 * vn(vec2(u * 0.09, 3.0)) + 0.09 * a1 + 0.12 * (ra.a - 0.5)) * 2.7; y += 0.9 * vn(vec2(y * 0.8, 5.0)); float id = floor(y), q = y - id, h = h11(id + 2.0), viu = smoothstep(0.25, 0.60, vn(vec2(u * 0.33, id * 3.7)) + 0.5 * (o.h - 0.5));
+  float w = 0.10 + 0.12 * h11(id + 5.0) + fp * 2.7, cr = smoothstep(w, w * 0.25, q) * step(0.40, h) * viu * 0.14 / w, ll = smoothstep(0.16 + fp * 2.0, 0.0, 1.0 - q) * viu * smoothstep(0.30, 0.10, fp); // cr: costra helada al pie de la capa; ll: labio de arriba
+  vec2 ter = vec2(vn(vec2(u * 0.9 + 0.3, wp.y * 1.7)) - b0, vn(vec2(u * 0.9, wp.y * 1.7 + 0.3)) - b0) * 0.75; // terrones grandes
+  o.g = o.g * 1.45 + T_ * (rb.x * 0.25 - ter.x) + vec3(0.0, 1.0, 0.0) * (rb.y * 1.05 - ter.y + 0.55 * ll - 0.75 * cr);
+  o.c = NV_COL * mix(1.0, gr, 0.75) * (0.88 + 0.11 * h) * mix(0.90, 1.05, smoothstep(0.25, 0.75, ra.a)); o.c *= mix(vec3(1.0), vec3(0.66, 0.80, 0.92), cr); o.c = mix(o.c, o.c * vec3(0.86, 0.79, 0.68), 0.6 * smoothstep(0.35, 0.0, abs(q - 0.4)) * step(0.86, h11(id + 21.0)) * viu); // alguna capa con polvo del Sahara
+  float peu = smoothstep(0.75, 0.0, hy + (a1 - 0.5) * 0.7 + (o.h - 0.5) * 0.5); o.c = mix(o.c, vec3(0.40, 0.385, 0.365) * (0.75 + 0.5 * gr), peu * 0.55); // salpicaduras
+  o.r = mix(0.80, 0.42, max(cr, 0.4 * peu)); o.ao = mix(1.0, o.ao, 0.7) * (1.0 - 0.45 * cr) * mix(0.80, 1.0, smoothstep(0.0, 0.8, hy)) * mix(0.84, 1.0, smoothstep(0.15, 0.55, ra.a)); nvPrim = 0.10 + max(cim, 0.0) * 1.25;
+  float nl = dot(N, NV_SOL); nvOff = mix(vec3(0.0, max(cim, 0.0) + 0.35, 0.0), N * 0.25 * smoothstep(0.45, 0.10, nl), smoothstep(-0.16, -0.04, nl)); return o; // la sombra se mira en el canto, por donde entra la luz (o un palmo afuera si el sol va rasante)
+}
 ` : '';
 
 /** Luz de la nieve (tras la oclusion): sombra azul, cristales que brillan y luz que atraviesa el canto de los muros. */
 export const LLUM = NEU ? /* glsl */`
-        reflectedLight.indirectDiffuse *= mix(vec3(1.0), NV_OMBRA, NV_); reflectedLight.directSpecular /= 1.0 + 0.22 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.b); // el sol en el hielo y en lo mojado brilla sin quemar una franja entera
+        reflectedLight.indirectDiffuse *= mix(vec3(1.0), NV_OMBRA * mix(vec3(0.84, 0.95, 1.08), vec3(1.0), AO_), NV_) * nvAmb; reflectedLight.indirectSpecular *= nvAmb.g; reflectedLight.directSpecular /= 1.0 + 0.22 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.b); // el sol en el hielo y en lo mojado brilla sin quemar una franja entera
         if (NV_ > 0.3) reflectedLight.directDiffuse *= 1.0 + ${(9 * NEU.espurna).toFixed(1)} * NV_ * nvEspurna(vWP, normalize(cameraPosition - vWP), distance(vWP, cameraPosition));` : '';
 
 const v3 = (a) => `vec3(${a.map(f)})`;
@@ -112,7 +127,8 @@ export const SOL = NEU ? /* glsl */`
   if (Mt < 0.99) {
     // --- cuanto aguanta: la pendiente con dos ruidos; al sol y en lo empinado asoman unos pocos claros
     float sl = N.y + (n2 - 0.5) * 0.13 + (n1 - 0.5) * 0.05, su = dot(N, NV_SOL), clapa = smoothstep(0.93, 0.80, N.y) * smoothstep(0.62, 0.86, su) * smoothstep(0.58, 0.72, n3 * 0.5 + n2 * 0.38 + n1 * 0.12) * (1.0 - pala) * (1.0 - tr);
-    float cara = smoothstep(0.25, 0.6, mur) * smoothstep(0.94, 0.78, N.y) * smoothstep(0.02, 0.25, side_ + 0.2) * step(wp.y, nm.z + 150.0 + mur * 1.35 + 0.4); // corte del muro de nieve
+    vec3 Ng = cross(g3x, g3y); Ng = normalize(Ng.y < 0.0 ? -Ng : Ng + vec3(0.0, 1e-9, 0.0)); // la del triangulo: donde el terreno asoma por el muro la de los vertices aun mira arriba
+    float cara = smoothstep(0.25, 0.6, mur) * smoothstep(0.94, 0.78, min(N.y, Ng.y)) * smoothstep(0.02, 0.25, side_ + 0.2) * step(wp.y, nm.z + 150.0 + mur * 1.35 + 0.4); // corte del muro de nieve
     t = smoothstep(NV_ROCA.x, NV_ROCA.y, sl) * (1.0 - clapa); t = max(t, cara);
     if (t < 0.995) { // --- roca (lajas de esquisto) y, en lo menos empinado, hierba seca y tierra
       float wr = smoothstep(0.80, 0.68, N.y + (n1 - 0.5) * 0.10 + (n2 - 0.5) * 0.10); vec3 up = vec3(0.0); float gran = 0.5; // gran: la misma laja a escala de pared, para que la ladera no sea toda igual
@@ -143,11 +159,7 @@ export const SOL = NEU ? /* glsl */`
         for (int j = 0; j < 3; j++) { float h = h11(id * 3.0 + float(j) + 0.7), c = (h - 0.5) * 3.0 + (0.6 + 1.1 * h11(id + float(j) * 7.0)) * sin(wp.y * (1.5 + h) + h * 40.0), x = abs(e * 4.6 - c); x = abs(x - 0.13); float r = smoothstep(0.075 + fw, 0.02, x) / (1.0 + fw * 14.0); tone *= 1.0 - 0.10 * r; gl += 0.25 * r * sign(e * 4.6 - c); }
         s.g = mix(s.g, s.g * 0.22 + vec3(dl.x, 0.0, dl.y) * gl, pala); s.c = mix(s.c, vec3(0.87, 0.895, 0.93) * tone, pala * 0.85); s.r = mix(s.r, 0.70, pala); }
       if (cara > 0.01) { // --- muro cortado por la quitanieves: capas de cada nevada, costras, canto azul y pie sucio
-        float hy = wp.y - nm.z - 150.0, u = abs(N.x) > abs(N.z) ? p.y : p.x, y = wp.y + 0.22 * vn(vec2(u * 0.22, 3.0)) + 0.05 * vn(vec2(u * 1.3, 8.0)), b = y / 0.27, id = floor(b), q = fract(b), h = h11(id), cr = smoothstep(0.16, 0.0, q) * step(0.45, h11(id + 7.0));
-        vec3 c = mix(vec3(0.70, 0.79, 0.90), vec3(0.89, 0.91, 0.94), h * 0.7 + 0.3 * n1) * (1.0 - 0.16 * cr); c = mix(c, vec3(0.52, 0.50, 0.47), 0.40 * cr * step(0.80, h11(id + 21.0)));
-        float gr = vn(vec2(u * 3.1 + wp.y * 1.4, wp.y * 0.55)), g2 = vn(vec2(u * 3.1 + 0.3 + wp.y * 1.4, wp.y * 0.55)); vec2 tg = abs(N.x) > abs(N.z) ? vec2(0.0, 1.0) : vec2(1.0, 0.0);
-        Lay tr3 = layTri(1.0, wp, g3x, g3y, N, 1.0, k); c *= mix(1.0, dot(tr3.c, vec3(0.333)) / 0.75, 0.8); s.ao = mix(s.ao, tr3.ao, cara); s.g = mix(s.g * 0.5, tr3.g * 1.5 + vec3(tg.x, 0.0, tg.y) * (gr - g2) * 0.9 + vec3(0.0, 1.0, 0.0) * (0.35 * cr - 0.18 * (q - 0.5)), 0.85); c *= mix(vec3(0.74, 0.86, 1.0), vec3(1.0), smoothstep(0.0, 1.0, hy / max(mur, 0.6)) * 0.75 + 0.25);
-        float peu = smoothstep(0.75, 0.0, hy + (n1 - 0.5) * 0.5); c = mix(c, vec3(0.40, 0.385, 0.365), peu * 0.55); s.c = mix(s.c, c, cara); s.r = mix(s.r, 0.72, cara); s.ao *= mix(1.0, (0.80 + 0.2 * gr) * (1.0 - 0.25 * peu), cara); }
+        float hy = wp.y - nm.z - 150.0; Lay m = tall_(wp, g3x, g3y, normalize(N + Ng), hy, mur - hy, D); s.c = mix(s.c, m.c, cara); s.g = mix(s.g, m.g, cara); s.r = mix(s.r, m.r, cara); s.ao = mix(s.ao, m.ao, cara); }
       // orilla de la calzada: cordon de la quitanieves, sucio donde la calzada esta limpia
       float brut = smoothstep(0.45, 1.0, side_ + (n1 - 0.5) * 0.4 + (n2 - 0.5) * 0.4) * (0.35 + 0.40 * (1.0 - nm.w)) * (1.0 - cara); s.c = mix(s.c, vec3(0.42, 0.405, 0.385) * (0.8 + 0.4 * n1), brut * 0.7); s.r = mix(s.r, 0.6, brut * 0.5);
       s.c *= mix(vec3(0.80, 0.90, 1.0), vec3(1.0), sat(s.ao * 1.15)); // en los huecos la luz se queda azul
@@ -158,6 +170,7 @@ export const SOL = NEU ? /* glsl */`
   }
   NV_ = t;
 #ifndef ROCKS
+  nvAlt = smoothstep(0.35, 0.8, wp.y - nm.z - 150.0) * step(0.2, mur);
   if (Mt > 0.01) { float q; Lay l = serra_(wp, g3x, g3y, N, rel, n2, n3, n4, pala, D, q); if (Mt > 0.99) { o = l; NV_ = q; } else { o.c = mix(o.c, l.c, Mt); o.g = mix(o.g, l.g, Mt); o.r = mix(o.r, l.r, Mt); o.ao = mix(o.ao, l.ao, Mt); NV_ = mix(t, q, Mt); } }
 #endif
   o.g -= N * dot(o.g, N); N_ = normalize(N + o.g); C_ = o.c; R_ = o.r; AO_ = o.ao;
@@ -187,9 +200,11 @@ export const CALCADA = NEU ? /* glsl */`
 
 /** Obra (muros, aceras, puente): nieve en las caras de arriba, pisada en el suelo y gruesa en las coronaciones. */
 export const OBRA = NEU ? /* glsl */`
+  float tall = 0.0; if (id < 1.5 && fx == 0.0) { vec4 nm = mapaNeu_(wp.xz); float mur = max(-nm.y, 0.0) * 4.0, hy = wp.y - nm.z - 150.0, q; vec3 g3x = dFdx(wp), g3y = dFdy(wp), Ng = cross(g3x, g3y); Ng /= max(length(Ng), 1e-9); Ng *= dot(Ng, N) < 0.0 ? -1.0 : 1.0; q = smoothstep(0.86, 0.62, min(up, Ng.y) + (n1 - 0.5) * 0.12) * smoothstep(0.3, 0.7, mur); NV_ = 1.0; tall = q; nvAlt = smoothstep(0.35, 0.8, hy) * step(0.2, mur); nvPrim = 0.12 + 1.6 * max(mur - hy, 0.0);
+    if (q > 0.01) { Lay m = tall_(wp, g3x, g3y, normalize(N + Ng), hy, mur - hy, D); c = mix(c, m.c, q); g = mix(g, m.g, q); r = mix(r, m.r, q); ao = mix(ao, m.ao, q); } }
   { float am = 1.0 - step(2.0, (uTun.w - uTun.z > uTun.y - uTun.x ? min(wp.z - uTun.z, uTun.w - wp.z) : min(wp.x - uTun.x, uTun.y - wp.x))) * step(uTun.x, wp.x) * step(wp.x, uTun.y) * step(uTun.z, wp.z) * step(wp.z, uTun.w), v = vn(wp.xz * 0.45) * 0.5 + n1 * 0.2 + vn(wp.xz * 0.11 + 5.0) * 0.3;
-    float t = smoothstep(0.52, 0.80, up + (v - 0.5) * 0.30) * am * smoothstep(0.05, 0.35, v + 0.12 + 0.2 * (1.0 - h)); if (id == 6.0 || id == 7.0 || id == 9.0) t *= smoothstep(0.20, 0.52, v + 0.10 * (1.0 - h));
-    if (t > 0.01) { vec2 q = wp.xz; Lay s = neu_(q, dFdx(q), dFdy(q), n2 * 5.0, smoothstep(0.35, 0.6, v) * step(1.0, id), D); c = mix(c, s.c, t); g = mix(g, s.g, t); r = mix(r, s.r, t); ao = mix(ao, s.ao, t); M_ *= 1.0 - t; NV_ = t; }
+    float t = smoothstep(0.52, 0.80, up + (v - 0.5) * 0.30) * am * smoothstep(0.05, 0.35, v + 0.12 + 0.2 * (1.0 - h)); if (id == 6.0 || id == 7.0 || id == 9.0) t *= smoothstep(0.20, 0.52, v + 0.10 * (1.0 - h)); t *= 1.0 - tall;
+    if (t > 0.01) { vec2 q = wp.xz; Lay s = neu_(q, dFdx(q), dFdy(q), n2 * 5.0, smoothstep(0.35, 0.6, v) * step(1.0, id), D); c = mix(c, s.c, t); g = mix(g, s.g, t); r = mix(r, s.r, t); ao = mix(ao, s.ao, t); M_ *= 1.0 - t; NV_ = max(NV_, t); }
   }
 ` : '';
 

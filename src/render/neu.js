@@ -15,6 +15,15 @@ export const neuGLSL = (sunDir) => NEU ? /* glsl */`
 #define NV_GLSL
 const vec3 NV_COL = ${v3(NEU.color)}, NV_OMBRA = ${v3(NEU.ombra)}, NV_SOL = ${v3([sunDir.x, sunDir.y, sunDir.z])}; const vec2 NV_ROCA = ${v2(NEU.roca)};
 float nvT = 0.0; // cuanta nieve hay encima del objeto (CAPA)
+float nvLluny = 1.0, nvProp = 1.0, nvAmple = -1.0, nvPrim = 9.0; vec3 nvOff = vec3(0.0); // sol mas alla de las cascadas, tope de la sombra, sombra desenfocada ~15 cm (PCSS) y m de nieve que cruza la luz hasta este punto (9: no pasa); nvOff: desde donde se mira la sombra
+// Luz que se difunde dentro de la nieve; se suma a la de Lambert (s * nl). El azul viaja mas lejos que el rojo: el terminador se redondea y se tine,
+// el canto de cada sombra es calido por la luz y azul por dentro, y lo delgado (cantos, cornisas, ramas cargadas) se enciende a contraluz.
+vec3 nvDins(vec3 C0, vec3 alb, float nl, float vl, float s){
+  const vec3 w = vec3(0.10, 0.19, 0.38); vec3 x = clamp(vec3(nl) + w, vec3(0.0), 2.0 * w), t = x * x / (4.0 * w) + max(vec3(nl) - w, vec3(0.0));
+  float e = s * (1.0 - s); vec3 s3 = vec3(s) + e * (1.0 - 2.0 * s) * vec3(-0.7, 0.05, 0.95) + e * vec3(0.0, 0.05, 0.09); if (nvAmple >= 0.0) s3 = mix(s3, vec3(nvAmple), vec3(0.0, 0.04, 0.08));
+  if (nvPrim < 3.0) { float c = max(-vl, 0.0); c *= c; t += exp(-nvPrim * vec3(3.6, 2.5, 1.7)) * (0.26 * smoothstep(0.15, -0.45, nl) + 0.85 * c * c * (1.0 - 0.75 * smoothstep(0.0, 0.5, nl))); }
+  return C0 * RECIPROCAL_PI * alb * (clamp(s3, 0.0, 1.0) * t - s * max(nl, 0.0));
+}
 float nvH(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float nvN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(nvH(i), nvH(i+vec2(1,0)), f.x), mix(nvH(i+vec2(0,1)), nvH(i+vec2(1,1)), f.x), f.y); }
 // Destellos: un cristal por celda de 1-2 pixeles (la celda se dobla cada vez que se dobla la distancia) con una cara al azar; brilla si mira hacia la bisectriz.
@@ -41,6 +50,11 @@ export const CAPA = NEU ? /* glsl */`
 		#endif
 		diffuseColor.rgb = mix( diffuseColor.rgb, NV_COL * ( 0.94 + 0.08 * nvR ), nvT ); roughnessFactor = mix( roughnessFactor, 0.82, nvT ); metalnessFactor *= 1.0 - nvT; totalEmissiveRadiance *= 1.0 - nvT;
 		normal = normalize( mix( normal, nonPerturbedNormal, nvT * 0.8 ) );
+		#ifdef NEU_FULLA
+			nvPrim = 0.12;
+		#else
+			nvPrim = 0.40;
+		#endif
 	}
 #endif
 ` : '';

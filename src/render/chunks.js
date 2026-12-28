@@ -25,7 +25,7 @@ export function patchChunks({ fog, local, lamps, sunDir }) {
   original.shadowmap_pars_fragment ??= src;
   C.shadowmap_pars_fragment = src.slice(0, open) + /* glsl */`
 	#if NUM_SUN_LIGHT_SHADOWS > 0
-	${shadowGLSL({ map: 'sunShadowMap[0]', mats: 'sunShadowMatrix', casc: 'sunShadowCascade', taps: 'int( sunLightShadows[ 0 ].shadowBias )', pcss: 'sunLightShadows[ 0 ].shadowIntensity > 0.5' })}
+	${shadowGLSL({ map: 'sunShadowMap[0]', mats: 'sunShadowMatrix', casc: 'sunShadowCascade', taps: 'int( sunLightShadows[ 0 ].shadowBias )', pcss: 'sunLightShadows[ 0 ].shadowIntensity > 0.5', ...(NEU && { lluny: 'nvLluny', ample: 'nvAmple' }) })}
 	#endif
 	` + src.slice(end);
   sub('lights_fragment_begin',
@@ -36,7 +36,11 @@ export function patchChunks({ fog, local, lamps, sunDir }) {
 			float mrNoise = fract( mrSunShadow_ign( gl_FragCoord.xy ) + sunLightShadow.shadowRadius );
 			vec3 mrN = normalize( vSunShadowWorldNormal );
 			mrN *= dot( mrN, transformNormalByInverseViewMatrix( directLight.direction, viewMatrix ) ) < 0.0 ? -1.0 : 1.0;
-			directLight.color *= mrSunShadow( vSunShadowWorldPosition.xyz, mrN, mrNoise );
+${NEU ? /* glsl */`\t\t\tfloat nvS = min( mrSunShadow( vSunShadowWorldPosition.xyz + nvOff, mrN, mrNoise ), nvProp );
+			#ifdef STANDARD
+				if ( nvT > 0.01 ) reflectedLight.directDiffuse += nvT * nvDins( directLight.color, material.diffuseContribution, dot( geometryNormal, directLight.direction ), dot( geometryViewDir, directLight.direction ), nvS );
+			#endif
+			directLight.color *= nvS;` : '\t\t\tdirectLight.color *= mrSunShadow( vSunShadowWorldPosition.xyz, mrN, mrNoise );'}
 		}
 		#if defined( TRANSLUCENCY ) && defined( STANDARD )
 			// luz que atraviesa hojas y telas finas a contraluz

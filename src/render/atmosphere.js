@@ -28,7 +28,7 @@ export const LOOK = {
   ...LOOK_MAPA,
 };
 
-const f = (x) => { const s = Number(x).toPrecision(7); return /[.e]/.test(s) ? s : s + '.0'; };
+export const f = (x) => { const s = Number(x).toPrecision(7); return /[.e]/.test(s) ? s : s + '.0'; };
 export const v3 = (a) => `vec3(${f(a[0])}, ${f(a[1])}, ${f(a[2])})`;
 
 /** Transmitancia del sol hasta el suelo con la masa de aire artistica. */

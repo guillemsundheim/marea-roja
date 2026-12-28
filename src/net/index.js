@@ -1,7 +1,8 @@
 // Dos jugadores en la misma sala (sala/sala.js). Se descarga y se crea al entrar en una (porta.js); jugando solo, nada de esto existe.
-// Cada aparato manda en su coche y cuenta al otro donde esta; el del otro lo mueve remot.js. Zombis, bidones y trastos son
-// de cada uno. El reloj, la salida y el orden de llegada los da la sala.
+// Cada aparato manda en su coche y cuenta al otro donde esta; el del otro lo mueve remot.js. Los zombis y los bidones son los
+// mismos para todos (horda.js); los trastos, de cada uno. El reloj, la salida y el orden de llegada los da la sala.
 import { MAPA, MAPAS } from '../core/mapa.js';
+import { MOVIL } from '../core/device.js';
 import { t } from '../core/i18n.js';
 import { carDef } from '../vehicle/carDefs.js';
 import { VERSIO } from '../../sala/versio.js';
@@ -10,10 +11,11 @@ import { createFil } from './fil.js';
 import { empaqueta, desempaqueta } from './estat.js';
 import { Guia } from './guia.js';
 import { Remot } from './remot.js';
+import { createHorda } from './horda.js';
 
 const PAS = 0.95; // s entre numeros de la cuenta atras
 // Cada foto gasta del cupo diario de la sala, y el otro ya sabe adivinar por donde ira el coche: se manda una nueva cuando se equivocaria, y si no, de tarde en tarde.
-const MIN = 0.045, MAX = 0.125, QUIET = 0.5, LLUNY = 0.08, GIR = 0.045, MANDO = 0.3; // s entre fotos como poco, en marcha y parado; m, rad y mando de diferencia
+const MIN = 0.045, MAX = 0.125, ZOMBIS = 0.3, QUIET = 0.5, LLUNY = 0.08, GIR = 0.045, MANDO = 0.3; // s entre fotos como poco, en marcha, parado con zombis que se mueven y parado del todo; m, rad y mando de diferencia
 
 export function createNet(ctx, { sala, amo }) {
   const { events } = ctx, remots = new Map(), treus = [], mirall = new Guia(ctx.THREE);
@@ -25,7 +27,7 @@ export function createNet(ctx, { sala, amo }) {
 
   const fil = createFil(`${SERVIDOR}/xarxa/${sala}`, () => ({ v: VERSIO, id, amo: amo ? 1 : 0, mapa: MAPA, sigo: cursa?.n ?? 0, punt: meu ? 1 : 0 }), {
     tallat() { if (!tallat) { tallat = true; canvi(); } }, mort(motiu) { fallo = motiu; tallat = true; if (cursa && !arribat) sols(); canvi(); },
-    foto(b) { const s = desempaqueta(b), r = s && cursa && s.cursa === (cursa.n & 255) && remots.get(s.lloc); if (r && !r.car.removed) r.rep(s, fil.hora()); },
+    foto(b) { const s = desempaqueta(b), r = s && cursa && s.cursa === (cursa.n & 255) && remots.get(s.lloc); if (r && !r.car.removed) { r.rep(s, fil.hora()); try { horda.llegeix(b, r); } catch (e) { if (!(e instanceof RangeError)) throw e; } } }, // un mensaje a medias
     missatge(m) { ({ sala: estat, graella, ja, surt, arribada, ona }[m.t])?.(m); },
   });
 
@@ -43,12 +45,13 @@ export function createNet(ctx, { sala, amo }) {
     if (cursa.sol) return; cursa.sol = true; for (const g of cursa.gent) if (g.lloc !== jo) cursa.fora.add(g.lloc);
     if (remots.size && G().state !== 'results') events.emit('announce', { text: t('sala.sola'), style: 'bad' }); for (const l of [...remots.keys()]) treu(l, true); if (carregat) arrenca();
   }
+  const callat = () => !!cursa?.fi && ctx.time.t > cursa.fi; // hace rato que ha llegado: ya no manda fotos
   const guanyat = () => [...cursa.arribats].some((l) => l !== jo), arrenca = () => { t0 ||= fil.hora() + 4600; }; // ya ha llegado otro; sin sala, la salida se da aqui
 
   async function graella(m) {
     if (!meu) return; // ya se ha ido al menu: el aviso va de camino
     for (const g of m.gent) if (!carDef(g.cotxe)) g.cotxe = 'tiburon';
-    cursa = { n: m.cursa, gent: m.gent, fora: new Set(), arribats: new Set() }; t0 = meta = 0; arribat = carregat = false; remots.clear(); mirall.s = c0 = meu = null; const mia = cursa;
+    cursa = { n: m.cursa, gent: m.gent, fora: new Set(), arribats: new Set() }; t0 = meta = 0; arribat = carregat = false; remots.clear(); horda.prepara(m.gent); mirall.s = c0 = meu = null; const mia = cursa;
     await G().startRace({ xarxa: m.gent.map((g) => ({ ...g, nom: nom(g.lloc), jo: g.lloc === jo })), carId: m.gent.find((g) => g.lloc === jo).cotxe, difficulty: m.dif, laps: m.voltes, rivals: [] });
     if (cursa !== mia || G().state !== 'countdown') return;
     for (const car of [...ctx.vehicles.list]) if (car.lloc !== jo) { if (mia.fora.has(car.lloc)) ctx.vehicles.remove(car); else remots.set(car.lloc, new Remot(ctx, car)); }
@@ -67,11 +70,11 @@ export function createNet(ctx, { sala, amo }) {
   function ona(m) { const r = remots.get(m.lloc); if (r && G().corriendo) G().powerups.ona(r.car); }
   escolta('shockwave', ({ car }) => { if (car?.isPlayer && remots.size) fil.di({ t: 'ona' }); });
   escolta('game:state', ({ to }) => { if (to === 'menu' || to === 'garage') { deixa(); if (aMapa()) return; } canvi(); });
-  const deixa = () => { cursa = meu = null; remots.clear(); fil.di({ t: 'fora' }); };
+  const deixa = () => { cursa = meu = null; remots.clear(); ctx.zombies?.solta?.(); fil.di({ t: 'fora' }); };
 
   /** Cuanto se apartaria el coche de donde el otro lo esta viendo, y si ha cambiado algo que no puede adivinar. */
   function cal(car, h, dt) {
-    if (dt < MIN) return false; const s = mirall.s, c = car.controls; if (!s || dt > QUIET) return true;
+    if (dt < MIN) return false; const s = mirall.s, c = car.controls; if (!s || dt > QUIET || horda.urgent || (dt > ZOMBIS && horda.mou)) return true;
     if (car.wrecked !== s.destrossat || !!car.ghost !== s.fantasma || !!car.frozen !== s.quiet || ((car.salts ?? 0) & 255) !== s.salts || Math.abs(car.hp - s.hp) > 0.01) return true;
     for (const k in c0) if (Math.abs(c[k] - c0[k]) > MANDO) return true;
     if (dt > MAX && car.speedAbs > 0.5) return true; const g = mirall.desti(h), p = car.pos, q = car.rot;
@@ -79,16 +82,17 @@ export function createNet(ctx, { sala, amo }) {
   }
   function envia(real) {
     const car = ctx.vehicles?.player; sT += real; fil.corrent = !!cursa && !cursa.sol && corrent() && !arribat;
-    if (!cursa || !car || ![...remots.keys()].some((l) => !cursa.fora.has(l)) || !corrent() || (cursa.fi && ctx.time.t > cursa.fi)) return;
+    if (!cursa || !car || ![...remots.keys()].some((l) => !cursa.fora.has(l)) || !corrent() || callat()) return;
     const h = fil.hora(ctx.time.now) - ctx.time.alpha * ctx.time.step * 1000; if (!cal(car, h, sT)) return;
-    const b = empaqueta(car, h, cursa.n), { throttle, brake, steer, handbrake, nitro } = car.controls; if (fil.di(b)) { mirall.posa(desempaqueta(b)); c0 = { throttle, brake, steer, handbrake, nitro }; sT = 0; }
+    const b = horda.escriu(empaqueta(car, h, cursa.n)), { throttle, brake, steer, handbrake, nitro } = car.controls; if (fil.di(b)) { mirall.posa(desempaqueta(b)); c0 = { throttle, brake, steer, handbrake, nitro }; sT = 0; } else horda.torna();
   }
 
   const temps = () => (t0 ? Math.max(0, (fil.hora(ctx.time.now) - t0) / 1000) : 0), aHora = (h) => fil.hora(ctx.time.now) - (ctx.time.acc - h) * 1000;
+  const horda = createHorda(ctx, { remots, hora: () => fil.hora(), temps, get jo() { return jo; }, get callat() { return callat(); } });
   const net = {
-    fil, remots, sala, get cursa() { return cursa; }, get jo() { return jo; }, get estat() { return S; }, get amo() { return !!S && S.amo === jo; }, get fallo() { return fallo; }, get tallat() { return tallat; }, get trencada() { return trencada; }, get altre() { return altre(); }, get llista() { return !!S?.gent.find((g) => g.lloc === jo)?.llest; }, temps,
+    fil, remots, horda, sala, get cursa() { return cursa; }, get jo() { return jo; }, get estat() { return S; }, get amo() { return !!S && S.amo === jo; }, get fallo() { return fallo; }, get tallat() { return tallat; }, get trencada() { return trencada; }, get altre() { return altre(); }, get llista() { return !!S?.gent.find((g) => g.lloc === jo)?.llest; }, temps,
     /** Lo llama el juego en vez de empezar la carrera: esta punto para correr con esto. */
-    llest(o) { cursa = null; trencada = false; if (aMapa()) return; meu = { t: 'llest', cotxe: o.carId, pintura: o.pintura, voltes: o.laps, dif: o.difficulty }; fil.di(meu); },
+    llest(o) { cursa = null; trencada = false; if (aMapa()) return; meu = { t: 'llest', cotxe: o.carId, pintura: o.pintura, voltes: o.laps, dif: o.difficulty, mobil: MOVIL ? 1 : 0 }; fil.di(meu); },
     /** Ya estaba a punto y ha cambiado de coche, de pintura o de vueltas. */
     canvia() { if (meu) G().startRace({}); },
     /** No se han podido bajar los coches. */
@@ -107,12 +111,12 @@ export function createNet(ctx, { sala, amo }) {
       if ((iT += real) > 5) { mesures(iT); iT = 0; }
       pinta();
     },
-    fin() { for (const f of treus) f(); fil.fin(); cartell.remove(); for (const d of noms.values()) d.remove(); noms.clear(); remots.clear(); cursa = null; },
+    fin() { for (const f of treus) f(); fil.fin(); cartell.remove(); for (const d of noms.values()) d.remove(); noms.clear(); remots.clear(); ctx.zombies?.solta?.(); cursa = null; },
   };
   /** Como de bien se ve al otro; en casa se lo cuenta a tools/sala.mjs. */
   function mesures(s) {
     const n = (x, d = 0) => +x.toFixed(d), d = { fps: n(fps), ping: n(fil.ping), kBs: n(fil.bytes / 1024 / s, 1), envia: n(fil.enviats / s, 1), estat: G()?.state }; fil.bytes = fil.enviats = 0;
-    for (const r of remots.values()) { const x = r.resum(); Object.assign(d, { fotos: n(x.fotos / s, 1), errM: n(x.errM, 2), err95: n(x.err95, 2), errMax: n(x.errMax, 2), edat: n(x.edat), edat95: n(x.edat95), salts: x.salts, passes: x.passes, tocs }); } tocs = 0;
+    for (const r of remots.values()) { const x = r.resum(); Object.assign(d, { fotos: n(x.fotos / s, 1), errM: n(x.errM, 2), err95: n(x.err95, 2), errMax: n(x.errMax, 2), edat: n(x.edat), edat95: n(x.edat95), salts: x.salts, passes: x.passes, tocs }); } tocs = 0; Object.assign(d, horda.resum());
     net.ultim = d; if (LOCAL) fil.di({ t: 'informe', d });
   }
 

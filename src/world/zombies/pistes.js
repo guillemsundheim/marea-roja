@@ -44,7 +44,7 @@ export class Pista {
     this.passos = (def.passos ?? []).map((p) => { let m = 1e9, d = 0; for (let i = 0; i <= e.N; i++) { const q = hypot(e.x[i] - p.x, e.z[i] - p.z); if (q < m) { m = q; d = i; } } return { s: p.s, d, eta: 99 }; });
     this.s = this.s2 = null; if (def.salt) { const o = def.salt; this.s = this.salto(o, o.a, o.alt); if (o.curt) this.s2 = this.salto(o, o.curt, o.alt * 0.62); }
     this.ts = [null, this.s, this.s2].map((s) => { const t = new Float32Array(e.N + 1); for (let i = 1; i <= e.N; i++) t[i] = t[i - 1] + 1 / this.crucero(i - 0.5, s); return t; }); this.T = this.ts[0][e.N]; // tiempo de bajada hasta cada metro, segun lo que haga en el salto
-    this.q = min(this.n - 1, def.cua?.n ?? 0); this.cada = (this.T + this.Tu) / max(1, this.n - this.q); this.gente = []; this.cola = []; this.pols = null; this.veu = null; this.llarg = def.tren ? (this.n - 1) * def.tren.pas : 0; this.cap = 0; this.cm = 1; this.tl = 0; this.sal = 0; this.tc = 0;
+    this.q = min(this.n - 1, def.cua?.n ?? 0); this.cada = (this.T + this.Tu) / max(1, this.n - this.q); this.gente = []; this.cola = []; this.pols = null; this.veu = null; this.llarg = def.tren ? (this.n - 1) * def.tren.pas : 0; this.cap = 0; this.cm = 1; this.tl = 0; this.sal = 0; this.tc = 0; this.aliena = false; this.rep = null; // aliena: en una sala, la lleva el aparato de otro jugador (net/horda.js) y rep es su ultima noticia de la tira
   }
   /** Vuelo de d a d + a con la cima `alt` metros por encima del labio: velocidad y tiempo salen de la fisica, no se inventan. */
   salto({ d, rampa = [9, 1.8] }, a, alt) {
@@ -60,12 +60,12 @@ export class Pista {
   /** Cuanto serpentea en d: nada en la salida, en la cola ni alrededor del salto. */
   amp(d) { const s = this.s, f = this.L - this.q * this.pas; return this.A * ss(2, 12, d) * (1 - ss(f - 26, f - 6, d)) * (s ? 1 - ss(s.d - 34, s.d - 20, d) * (1 - ss(s.d + s.a + 3, s.d + s.a + 18, d)) : 1); }
 
-  apunta(z, i) { this.gente.push(z); const m = max(0, this.e.w - this.A - 0.3); z.pq = { i, f: 0, d: 0, v: 0, fi: this.def.tren ? 0 : (z.r1 * 3.1) % 1, off: this.def.tren ? 0 : (((i * 0.618) % 1) - 0.5) * m * 2, vk: 0.95 + z.r1 * 0.1, cae: 0, susto: 0, lento: 1, cita: 1, off0: 0, ap: 1, mode: 0, ox: 0, oz: 0, R: new Float32Array(9), vx: 0, vz: 0, t: z.r1 * 9, vuelta: 0, esp: 0, pt: 0 }; z.pq.off0 = z.pq.off; }
+  apunta(z, i) { this.gente.push(z); const m = max(0, this.e.w - this.A - 0.3); z.pq = { i, f: 0, d: 0, v: 0, fi: this.def.tren ? 0 : (z.r1 * 3.1) % 1, off: this.def.tren ? 0 : (((i * 0.618) % 1) - 0.5) * m * 2, vk: 0.95 + z.r1 * 0.1, cae: 0, susto: 0, lento: 1, cita: 1, off0: 0, ap: 1, mode: 0, ox: 0, oz: 0, R: new Float32Array(9), base: 0, rep: null, vx: 0, vz: 0, t: z.r1 * 9, vuelta: 0, esp: 0, pt: 0 }; z.pq.off0 = z.pq.off; }
   /** Que hara en esta bajada, donde hay salto: 0 lo rodea, 1 lo salta entero, 2 se queda corto y aterriza en la calzada. */
   tria(q) { q.off = q.off0; const k = (q.i * 3 + q.vuelta) % 7; q.mode = !this.s ? 0 : k === 3 || k === 6 ? 0 : k === 1 || k === 4 ? 2 : 1; if (this.s && !q.mode) q.off = (q.i & 1 ? 1 : -1) * (this.def.salt.ample / 2 + 1.5 + 0.8 * ((q.i * 0.618) % 1)); }
   /** Sitio de partida, siempre el mismo: los primeros en la cola y el resto a intervalos iguales por la bajada. */
   coloca(z) {
-    const q = z.pq; q.cae = q.susto = q.ox = q.oz = q.vuelta = q.esp = q.pt = 0; q.lento = q.cita = q.ap = 1; q.t = z.r1 * 9; z.fuera = false; if (q.i === 0) { this.cola.length = 0; this.tl = this.cada * 0.5; this.sal = this.tc = 0; this.cm = 1; this.cap = (this.passos[0]?.d ?? this.L / 2) - 46; for (const p of this.passos) p.eta = 99; }
+    const q = z.pq; q.cae = q.susto = q.ox = q.oz = q.vuelta = q.esp = q.pt = 0; q.rep = null; q.lento = q.cita = q.ap = 1; q.t = z.r1 * 9; z.fuera = false; if (q.i === 0) { this.cola.length = 0; this.aliena = false; this.rep = null; this.tl = this.cada * 0.5; this.sal = this.tc = 0; this.cm = 1; this.cap = (this.passos[0]?.d ?? this.L / 2) - 46; for (const p of this.passos) p.eta = 99; }
     this.tria(q); z.h = null; if (this.def.tren) return this.mueve(z, 0);
     if (q.i < this.q) { q.f = COLA; q.d = this.L - q.i * this.pas; q.v = 0; this.cola.push(z); }
     else { q.f = BAJA; q.d = min(this.L - this.q * this.pas - 1, this.on(((q.i - this.q + 0.5) / (this.n - this.q)) * this.T)); if (q.mode) { const S = this.vol(q); if (q.d > S.d - 4 && q.d < S.d + S.a) q.d = S.d - 6; } q.v = this.crucero(q.d, null); }
@@ -73,7 +73,8 @@ export class Pista {
   }
   /** Una vez por fotograma. jug: { s, v } del jugador; veu(x, y, z): 0 nadie mira, 1 se ve de lejos, 2 de cerca. */
   tick(dt, jug, veu) {
-    this.veu = veu; this.tc -= dt; if (this.tc <= 0) { this.tc = 0.2; for (const p of this.passos) { const g = wrapS(p.s - jug.s); p.eta = jug.v > 7 && g < 620 ? g / max(13, jug.v) : 99; } this.def.tren ? this.citaTren() : this.cites(); }
+    this.veu = veu; this.tc -= dt; if (this.tc <= 0 && !this.aliena) { this.tc = 0.2; for (const p of this.passos) { const g = wrapS(p.s - jug.s); p.eta = jug.v > 7 && g < 620 ? g / max(13, jug.v) : 99; } this.def.tren ? this.citaTren() : this.cites(); }
+    if (this.aliena && this.rep) { const r = this.rep; r.e += dt; this.cm = r.cm; const d = r.cap + this.def.tren.v * r.cm * min(r.e, 2) - this.cap; this.cap += abs(d) > 8 ? d : d * min(1, 3 * dt); } else if (this.aliena && !this.def.tren) return;
     if (this.def.tren) { this.cap += this.def.tren.v * this.cm * dt; if (this.cap > this.L + this.llarg + 6) this.cap = 0; return; }
     for (let i = this.cola.length - 1; i >= 0; i--) if (!this.cola[i].alive) this.cola.splice(i, 1);
     // al primero de la cola se lo lleva la silla; donde no hay silla, desaparece cuando nadie lo mira
@@ -113,10 +114,21 @@ export class Pista {
     for (const o of this.gente) { if (o === z || !o.alive || o.pq.f !== BAJA || abs(o.pq.off - q.off) > 1.6) continue; const g = o.pq.d - q.d; if (g > 0 && g < 4.5) q.lento = min(q.lento, 0.4 + 0.13 * g); }
     if (z.r1 < 0.25 && !q.susto) for (const c of cars) { const dx = c.position.x - z.x, dz = c.position.z - z.z, a = (dx * q.vx + dz * q.vz) / max(1, q.v); if (a > 1 && a < 15 && abs(dx * q.vz - dz * q.vx) / max(1, q.v) < 5 && abs(c.position.y - z.y) < 3) q.susto = 1.1; }
   }
+  /** Los que lleva otro aparato: por el mismo carril, a donde dice su ultima noticia (q.rep) adelantada a ahora. Sin noticias, por su cuenta. */
+  segueix(z, dt) {
+    const q = z.pq, r = q.rep, C = this.C; if (this.def.tren || !r) return this.mueve(z, dt); const x0 = z.x, z0 = z.z; q.t += dt; r.e += dt; if (q.vuelta !== r.vuelta) { q.vuelta = r.vuelta; this.tria(q); }
+    if (r.fuera) { q.f = SUBE; q.cae = 0; if ((q.ap -= dt / 0.3) <= 0) { q.ap = 0; z.fuera = true; } if (z.fuera) return z; }
+    const d = min(this.L, r.d + r.v * min(r.e, 1.2)), e = d - q.d - r.v * dt; if (z.fuera) { z.fuera = false; z.h = null; q.d = d; q.ap = d < 5 ? 0.02 : 1; } else q.d = min(this.L, abs(e) > 5 ? d : q.d + r.v * dt + e * min(1, 5 * dt));
+    if (!r.fuera) { q.f = r.f; if (q.ap < 1) q.ap = min(1, q.ap + dt / 0.35); } q.v = r.v; q.cae = r.cae > 0 && r.cae + r.e < 3.4 ? r.cae + r.e : 0;
+    return q.cae ? this.posa(z, dt, C.caiguda, min(0.999, q.cae / 3.4), true, x0, z0) : this.posa(z, dt, r.clip === C.caiguda ? C.falca : r.clip, -1, false, x0, z0);
+  }
+  /** Vuelve a llevarla este aparato: rehace la cola con los que hay en ella y los que ya frenan para ponerse. */
+  presa() { this.aliena = false; this.rep = null; this.tc = 0; for (const z of this.gente) { const q = z.pq; q.rep = null; if (z.fuera) { q.f = SUBE; q.esp = this.Tu * z.r1; } } if (!this.def.tren) this.cola = this.gente.filter((z) => z.alive && !z.fuera && (z.pq.f === COLA || (z.pq.f === BAJA && z.pq.d > this.L - 32))).sort((a, b) => b.pq.d - a.pq.d); }
+
   /** Avanza dt segundos y deja en z: x, y, z, h, speed; en z.pq el clip, su fase, la orientacion R (izquierda, arriba, delante) y la velocidad vx, vz. */
   mueve(z, dt) {
-    const q = z.pq, C = this.C, sil = z.estil ?? 0, e = this.e, tren = this.def.tren; let clip = C.esqui, ph = -1, x0 = z.x, z0 = z.z, once = false, vuelo = 0, y; q.t += dt; q.susto = max(0, q.susto - dt); if (q.f === SUBE && !tren) { q.esp += dt; if ((q.ap -= dt / 0.3) <= 0) { q.ap = 0; z.fuera = true; } if (z.fuera) return z; } else if (q.ap < 1) q.ap = min(1, q.ap + dt / 0.35);
-    const S = this.vol(q), base = this.s;
+    const q = z.pq, C = this.C, sil = z.estil ?? 0, tren = this.def.tren, x0 = z.x, z0 = z.z; let clip = C.esqui, ph = -1, once = false; q.t += dt; q.susto = max(0, q.susto - dt); if (q.f === SUBE && !tren) { q.esp += dt; if ((q.ap -= dt / 0.3) <= 0) { q.ap = 0; z.fuera = true; } if (z.fuera) return z; } else if (q.ap < 1) q.ap = min(1, q.ap + dt / 0.35);
+    const S = this.vol(q);
     if (tren) { // tira: todos por la misma huella, a paso fijo; quien falta deja su hueco
       clip = tren.clip ? C[tren.clip] : C.falca; const u = this.cap - q.i * tren.pas; if (q.cae) { q.cae += dt; if (q.cae > 3.4) q.cae = 0; clip = C.caiguda; ph = min(0.999, q.cae / 3.4); once = true; }
       q.v = tren.v * this.cm; z.fuera = u < 0 || u > this.L; q.f = BAJA; if (z.fuera) { q.ap = 0; return z; } q.d = u; q.ap = min(1, u / 2, (this.L - u) / 2);
@@ -130,6 +142,11 @@ export class Pista {
       if (S && d0 < S.d + S.a && q.d >= S.d + S.a) { this.pols?.(z.x, z.y, z.z, 13); if (q.mode === 2 || (q.i * 7 + q.vuelta * 3) % 5 === 0) this.cae(z); } // el que se queda corto siempre se la pega; de los otros, uno de cada cinco
       if (!q.cae) { if (q.f === COLA) { clip = q.v > 0.1 ? C.remar : C.cua; } else if (s >= 0 && r < 26 || q.susto || q.lento < 0.7) clip = C.falca; else if (sil === 0 && (this.def.cursa || z.r1 > 0.8)) clip = C.cursa; }
     }
+    return this.posa(z, dt, clip, ph, once, x0, z0);
+  }
+  /** La segunda mitad de mueve: de la coordenada d a la postura en el mundo. */
+  posa(z, dt, clip, ph, once, x0, z0) {
+    const q = z.pq, C = this.C, sil = z.estil ?? 0, e = this.e, tren = this.def.tren, S = this.vol(q), base = this.s; let vuelo = 0, y; q.base = clip;
     const d = clamp(q.d, 0, e.L), i = min(e.N - 1, floor(d)), f = d - i, cx = e.x[i] + (e.x[i + 1] - e.x[i]) * f, cz = e.z[i] + (e.z[i + 1] - e.z[i]) * f, tx = e.tx[i] + (e.tx[i + 1] - e.tx[i]) * f, tz = e.tz[i] + (e.tz[i + 1] - e.tz[i]) * f;
     const A = this.amp(d), th = this.k * d + q.fi * TAU, L1 = this.L - this.q * this.pas, o = q.off * ss(0, 14, d) * (1 - ss(L1 - 30, L1 - 4, d)) * (base && q.mode ? 1 - ss(base.d - 34, base.d - 18, d) * (1 - ss(base.d + base.a, base.d + base.a + 25, d)) : 1), lat = o + A * sin(th), dl = A * this.k * cos(th), kap = -A * this.k * this.k * sin(th) + e.k[i]; if (ph < 0 && clip === C.esqui) ph = (((th / TAU) % 1) + 1) % 1;
     let dx = tx - tz * dl, dz = tz + tx * dl; const l = hypot(dx, dz) || 1; dx /= l; dz /= l; z.x = cx - tz * lat; z.z = cz + tx * lat;

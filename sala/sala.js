@@ -84,11 +84,11 @@ export class Sala {
   // ---------------------------------------------------------------- la carrera
   llest(j, m) {
     if (this.cursa && !this.cursa.t0 && this.cursa.corren.has(j.lloc)) return; // lo mando antes de saber que ya esta en la parrilla (dos toques seguidos)
-    j.llest = m.cotxe ? { cotxe: corto(m.cotxe), pintura: (Array.isArray(m.pintura) ? m.pintura : []).slice(0, 2).map((c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#c4161c')), voltes: num(m.voltes, 1, 9, 3) | 0, dif: corto(m.dif, 12) } : null;
+    j.llest = m.cotxe ? { cotxe: corto(m.cotxe), pintura: (Array.isArray(m.pintura) ? m.pintura : []).slice(0, 2).map((c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#c4161c')), voltes: num(m.voltes, 1, 9, 3) | 0, dif: corto(m.dif, 12), mobil: m.mobil ? 1 : 0 } : null;
     if (j.llest) this.plega(j); this.neteja();
     if (this.gent.length < 2 || !this.gent.every((g) => g.llest && g.ws)) return this.estat();
     this.acaba(); const { voltes, dif } = this.amo.llest, c = this.cursa = { n: this.n = (this.n + 1) % 1e6 || 1, corren: new Set(this.gent.map((g) => g.lloc)), carregat: new Set(), t0: 0, ordre: [], dits: 0 }; c.rellotge = setTimeout(() => this.ja(c), CARGA);
-    const gent = this.gent.map((g) => ({ lloc: g.lloc, cotxe: g.llest.cotxe, pintura: g.llest.pintura })); for (const g of this.gent) g.llest = null;
+    const gent = this.gent.map((g) => ({ lloc: g.lloc, cotxe: g.llest.cotxe, pintura: g.llest.pintura, mobil: g.llest.mobil })); for (const g of this.gent) g.llest = null;
     this.todos(c.graella = { t: 'graella', cursa: c.n, voltes, dif, gent }); this.estat();
   }
   /** Deja de correr; con el ultimo se acaba la carrera. */

@@ -69,7 +69,7 @@ export async function createGame(ctx) {
       if (id !== raceId) return;
       this.lastRace = cfg; this.diff = difficulty(cfg.difficulty); this.laps = Math.max(1, Math.min(20, cfg.laps | 0));
       showroom.hide();
-      ctx.vehicles?.clear?.(); ctx.zombies?.reset?.();
+      ctx.vehicles?.clear?.(); ctx.zombies?.reset?.(o.xarxa ? ctx.net?.horda : null);
       const rivals = cfg.rivals.map(carDef), slot = this.diff.slot, spawns = [];
       for (const j of o.xarxa ?? []) { const p = ctx.track.gridSlot(j.lloc); spawns.push(ctx.vehicles.spawn(j.cotxe, { isPlayer: j.jo, ai: false, x: p.x, z: p.z, heading: p.heading, name: j.jo ? t('aviso.tu') : j.nom }).then((v) => { if (v) { v.lloc = j.lloc; if (!j.jo) { v.remot = v.manual = true; v.model.setPaint?.(...j.pintura); } } })); }
       if (!o.xarxa) for (let i = 0, k = 0; i <= rivals.length; i++) {

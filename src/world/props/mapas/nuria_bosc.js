@@ -125,8 +125,9 @@ export function bosc(k, ctx) {
   const taca = (x, z) => 0.5 + 0.62 * fbm(x / 46, z / 46, 3, 404), clar = (x, z, y) => taca(x, z) > 1.02 - 0.86 * espes(x, z, y);
   const vedat = (x, z, R) => L.keep(x, z, R) || (z > 84 && z < 160 && x > -96 && x < 44) || (z < 84 && z > -120 && x > -150 && x < 110) || (L.llac(x, z) < 26 && L.via(x, z).d > 9 && z > 180 && x > -150); // el prado, el santuario y el hielo se dejan ver
   const cel = (x, z, d = 72) => `r${d},${Math.floor(x / d)},${Math.floor(z / d)}`;
+  let menys = false; // en el telefono, de lejos, menos arboles; pero se sortean todos: si no, los de despues saldrian en otro sitio que en el ordenador y en una sala cada uno chocaria con cosas distintas
   const arbre = (x, z, y, m, solt, sc = 1) => {
-    const u = r(), kind = u < 0.60 ? 'avet_a' : u < 0.88 ? 'avet_b' : 'avet_c', q = sc * rnd(0.62, 1.12), o = { y: y - 0.15 - 0.3 * m, ry: r() * 6.28, rx: rnd(-0.04, 0.04), rz: rnd(-0.04, 0.04), s: [q, q * rnd(0.9, 1.18), q], tint: verd(x, z), rad: 1.5 * q, soft: !solt }, treu = MOVIL && !solt && compte.sols % 2; compte.sols++;
+    const u = r(), kind = u < 0.60 ? 'avet_a' : u < 0.88 ? 'avet_b' : 'avet_c', q = sc * rnd(0.62, 1.12), o = { y: y - 0.15 - 0.3 * m, ry: r() * 6.28, rx: rnd(-0.04, 0.04), rz: rnd(-0.04, 0.04), s: [q, q * rnd(0.9, 1.18), q], tint: verd(x, z), rad: 1.5 * q, soft: !solt }, treu = MOVIL && !solt && (menys || compte.sols % 2); compte.sols++;
     if (solt) compte.troncs++; if (treu) return take(x, z, 1.5 * q); if (!solt) o.cell = cel(x, z, 36); put(kind, x, z, o);
   };
   // franja de la carretera: arbol a arbol
@@ -140,9 +141,9 @@ export function bosc(k, ctx) {
   // laderas: rodales donde es espeso; en los bordes y en lo claro, pinos sueltos
   const dre = (x, z) => { let b = 1e9; for (const d of L.dreceres) for (let i = 0; i < d.pts.length; i += 3) b = Math.min(b, Math.hypot(d.pts[i][0] - x, d.pts[i][1] - z) - d.half); return b; }; // m al atajo mas cercano
   const G = 14.5; for (let x0 = -760; x0 < 1010; x0 += G) for (let z0 = -420; z0 < 1040; z0 += G) {
-    const x = x0 + rnd(-3, 3), z = z0 + rnd(-3, 3), v = r(), y = ground(x, z); if (y > 345) continue; const e = espes(x, z, y); if (e < 0.03) continue; const p = T.project(x, z, _p), lluny = p.dist > p.hw + 54 && dre(x, z) > 40; if (p.dist > 240 && v < (MOVIL ? 0.58 : 0.34)) continue; // de lejos, menos y mas grandes
+    const x = x0 + rnd(-3, 3), z = z0 + rnd(-3, 3), v = r(), y = ground(x, z); if (y > 345) continue; const e = espes(x, z, y); if (e < 0.03) continue; const p = T.project(x, z, _p), lluny = p.dist > p.hw + 54 && dre(x, z) > 40; if (p.dist > 240 && v < 0.34) continue; menys = MOVIL && p.dist > 240 && v < 0.58; // de lejos, menos y mas grandes
     const g = cae(x, z, y, 5), m = Math.hypot(g[0], g[1]), ple = taca(x, z) - (1.02 - 0.86 * e);
-    if (lluny && ple > 0.03 && m < 1.05 && !vedat(x, z, 8.6)) { const sc = rnd(0.82, 1.08) * (p.dist > 240 ? 1.16 : 1); if (free(x, z, 5)) { field.add('avetar', x, y - 0.5 - 0.5 * m, z, { ry: Math.floor(r() * 6) * 1.0472, s: [sc, sc * rnd(0.85, 1.12), sc], cae: g, tint: verd(x, z, 0.98), cell: cel(x, z) }); compte.rodals++; } continue; }
+    if (lluny && ple > 0.03 && m < 1.05 && !vedat(x, z, 8.6)) { const sc = rnd(0.82, 1.08) * (p.dist > 240 ? 1.16 : 1); if (free(x, z, 5)) { const o = { ry: Math.floor(r() * 6) * 1.0472, s: [sc, sc * rnd(0.85, 1.12), sc], cae: g, tint: verd(x, z, 0.98), cell: cel(x, z) }; if (!menys) { field.add('avetar', x, y - 0.5 - 0.5 * m, z, o); compte.rodals++; } } continue; }
     if (p.dist < p.hw + 48) continue; const n = ple > -0.16 ? 3 : v < 0.25 ? 1 : 0; for (let i = 0; i < n; i++) { const a = x + rnd(-6.5, 6.5), b = z + rnd(-6.5, 6.5); if (vedat(a, b, 1.2) || !free(a, b, 1.6)) continue; const h = ground(a, b), t = cae(a, b, h, 1.4), c = Math.hypot(t[0], t[1]); if (c < 1.5) arbre(a, b, h, c, false, 0.86); }
   }
   // grupos del prado y de los torrentes, como en las fotos: contados y a sitio fijo

@@ -51,7 +51,21 @@ export function layout(ctx, names) {
   }
   // rampas: comite de bienvenida delante y zona de caida
   const ramps = ctx.props?.ramps ?? []; for (const r of ramps.slice(0, 8)) { const h = r.heading ?? r.rot ?? 0, x = r.x ?? r.position?.x, z = r.z ?? r.position?.z; if (!Number.isFinite(x) || !Number.isFinite(z)) continue; for (const d of [-8, (r.length ?? 8) + 13]) group(x + Math.sin(h) * d, z + Math.cos(h) * d, 4, 2.6, MAPAS[T.MAPA].RAMPAS, { each: { keep: true } }); }
-  // tope de poblacion: se aclara por igual lo que no es cebra ni rampa
-  const spare = out.filter((p) => !p.keep && !p.cross), over = out.length - MAX; if (over > 0) { const drop = new Set(); for (let i = 0; i < over; i++) drop.add(spare[(i * spare.length / over) | 0]); return out.filter((p) => !drop.has(p)); }
-  return out;
+  return aclara(out, MAX, (p) => !p.keep && !p.cross); // tope de poblacion: se aclara por igual lo que no es cebra ni rampa
+}
+function aclara(out, tope, sobra) { const spare = out.filter(sobra), over = out.length - tope; if (over <= 0) return out; const drop = new Set(); for (let i = 0; i < over; i++) drop.add(spare[(i * spare.length / over) | 0]); return out.filter((p) => !drop.has(p)); }
+
+/**
+ * Reparto de una sala: el mismo en todos los aparatos. No se sortea al cargar, porque en un telefono salen otros y porque bastaria un decimal distinto entre
+ * navegadores para que ya no casaran: es el de un ordenador, guardado en net/horda/<mapa>.json (tools/horda.py). movil: en la sala hay un telefono y ha de caberle.
+ */
+export function deSala({ tipus, grups, gent }, names, movil) {
+  const G = grups.map(([x, z, r]) => ({ x, z, r })), P = new Map((MAPAS[T.MAPA].pistes?.(T) ?? []).map((def) => [def.id, new Pista(def, groundY, movil, CLIP)])), out = [];
+  for (const [k, x, z, g, mes] of gent) { const p = { ...mes, x, z, kind: Math.max(0, names.indexOf(tipus[k])), group: G[g] }; if (p.pista && !(p.lloc < (p.pista = P.get(p.pista))?.n)) continue; out.push(p); }
+  return movil ? aclara(out, 165, (p) => !p.pista && !p.posa && !p.cross && !p.fila) : out;
+}
+/** El reparto de este aparato, listo para guardar. */
+export function perGuardar(spots, names) {
+  const grups = [], G = new Map(), n = (v, k = 100) => Math.round(v * k) / k, net = (v) => (typeof v === 'number' ? n(v, 1000) : Array.isArray(v) ? v.map(net) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, u]) => [k, net(u)])) : v);
+  return { tipus: names, grups, gent: spots.map(({ x, z, kind, group: g, pista, ...o }) => { if (!G.has(g)) { G.set(g, grups.length); grups.push([n(g.x), n(g.z), n(g.r)]); } const mes = net({ ...o, pista: pista?.id }); for (const k in mes) if (mes[k] === undefined) delete mes[k]; return [kind, n(x), n(z), G.get(g), ...(Object.keys(mes).length ? [mes] : [])]; }) };
 }

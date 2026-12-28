@@ -60,6 +60,7 @@ Menú > Reta a un amigo crea una sala y da un enlace. Quien lo abra corre contra
 - `npm run dev`: servidor de desarrollo en http://localhost:8321
 - `npm run build`: versión publicable en `dist/`, con los modelos comprimidos sin pérdida
 - `node tools/i18n_check.mjs`: comprueba que las traducciones están completas
+- `python tools/horda.py`: guarda el sitio de los zombis que se comparten en las salas; hay que pasarlo al cambiar un mapa
 - `node tools/sala.mjs`: sirve `dist/` con las salas incluidas, para probar el juego de dos en casa sin publicar nada
 - [docs/CONTRATO.md](docs/CONTRATO.md): cómo se reparten y se hablan los módulos
 - `tools/blender/`: scripts de Blender que generan modelos y texturas

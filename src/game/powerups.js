@@ -15,12 +15,14 @@ export function createPowerups(ctx, game) {
   let grav = null, bagIdx = 0, scaleNow = 1, camBack = null;
   const bag = []; for (const t of TYPES) for (let i = 0; i < t.w; i++) bag.push(t.id);
   const saca = () => { const id = bag[bagIdx++ % bag.length]; return ctx.net && id === 'tiempo' ? 'creditos' : id; }; // en una sala no hay tiempo que ganar
+  /** Lo que trae un bidon cuando vuelve a salir. En una sala depende solo de cual es y de las veces que se ha cogido: el mismo en todos los aparatos. */
+  const torna = (it) => { if (ctx.net) bagIdx = items.length + it.i + it.gen * 13; return saca(); };
 
   // ---------------------------------------------------------------- reparto
   /** Normal de la calzada (cuesta y peralte), para tumbar el halo sobre ella. */
   const roadNormal = (p) => { const x = p.tz * p.bank - p.slope * p.tx, z = -p.tx * p.bank - p.slope * p.tz, l = Math.hypot(x, 1, z); return { x: x / l, y: 1 / l, z: z / l }; };
   function place() {
-    const r = rng(7331); items.length = 0;
+    const r = rng(7331); items.length = 0; if (ctx.net) bag.sort(); // el barajado parte del anterior: en una sala, siempre del mismo
     for (let i = bag.length - 1; i > 0; i--) { const j = (r() * (i + 1)) | 0; [bag[i], bag[j]] = [bag[j], bag[i]]; }
     const free = (x, z) => !ctx.props?.obstacles?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < (o.r + 1.8) ** 2) && !items.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 400);
     const N = RULES.pickupCount, sm = {}, ramp = (x, z) => ctx.props?.ramps?.some?.((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < 49);
@@ -36,7 +38,7 @@ export function createPowerups(ctx, game) {
       if ((!free(p.x, p.z) || ramp(p.x, p.z)) && tries < 22) continue;
       items.push({ x: p.x, y, z: p.z, nx: n.x, nz: n.z, type: saca(), taken: 0, seed: r() * 6.28, pop: 1 }); break;
     }
-    drums.assign(items);
+    items.forEach((it, i) => { it.i = i; it.gen = 0; }); drums.assign(items);
   }
 
   // ---------------------------------------------------------------- efectos
@@ -68,7 +70,7 @@ export function createPowerups(ctx, game) {
   }
   function shockwave(v, ajena) {
     const p = v.position; Object.assign(wave, { t: 0, x: p.x, y: p.y, z: p.z });
-    ctx.zombies?.killInRadius?.(p.x, p.z, 17, v);
+    if (!ajena) ctx.zombies?.killInRadius?.(p.x, p.z, 17, v); // los de la onda de otro los cuenta su aparato
     for (const r of ctx.vehicles.list) {
       if (r === v || !r.body) continue; _v.copy(r.position).sub(p); const d = _v.length(); if (d > 38) continue;
       const k = 1 - d / 38, m = r.def?.mass ?? 1500; _v.y = 0; _v.normalize().multiplyScalar(m * 23 * k); _v.y = m * 9 * k;
@@ -94,9 +96,21 @@ export function createPowerups(ctx, game) {
   }
   function end(id) { active.delete(id); STOP[id]?.(); game.effects = [...active.values()]; events.emit('powerup:end', { type: id }); }
 
+  /** Sale del suelo: lo ha cogido ese coche. */
+  function agafat(it, car, rest) {
+    it.taken = rest; it.pop = 0; const position = { x: it.x, y: it.y + 1.2, z: it.z };
+    events.emit('pickup', { car, type: it.type, position }); ctx.fx?.emit?.('confetti', _v.set(it.x, it.y + 1.2, it.z), { count: 24, color: TYPE[it.type].color });
+  }
+
   return {
-    items, active, give, fuse, onRivalHit, drums, ona: (v) => shockwave(v, true),
-    reset() { for (const id of [...active.keys()]) end(id); fuses.length = 0; wave.t = -1; scaleNow = 1; bagIdx = 0; place(); game.effects = []; },
+    items, active, give, fuse, onRivalHit, drums, ona: (v) => shockwave(v, true), canvi: false, // canvi: hay un bidon cogido aqui que contar a la sala
+    /** Un bidon segun el aparato de otro jugador: veces que se ha cogido y segundos que le faltan para volver a salir (0: esta ahi). */
+    rebut(i, gen, rest, car) {
+      const it = items[i]; if (!it) return; const mes = (gen - it.gen + 256) & 255;
+      if (mes && mes < 128) { it.gen = gen; if (it.taken <= 0 && rest > 0) agafat(it, car, rest); else if (rest > 0) it.taken = rest; else { it.taken = 1e-3; } } // el ha cogido uno que aqui aun no constaba
+      else if (!mes && it.taken > rest + 0.6) it.taken = Math.max(1e-3, rest); // aqui el reloj ha estado parado
+    },
+    reset() { for (const id of [...active.keys()]) end(id); fuses.length = 0; wave.t = -1; scaleNow = 1; bagIdx = 0; this.canvi = false; place(); game.effects = []; },
     clearEffects() { for (const id of [...active.keys()]) end(id); fuses.length = 0; },
     /** Mandos alterados (lo llama el filtro de entrada de game). */
     filterInput(s, t) {
@@ -112,7 +126,7 @@ export function createPowerups(ctx, game) {
     },
     update(dt) {
       const v = me(), racing = game.state === 'race';
-      for (const a of active.values()) if (racing && (a.t -= dt) <= 0) end(a.type);
+      for (const a of active.values()) if (game.corriendo && (a.t -= dt) <= 0) end(a.type); // en una sala, tambien con el menu abierto: la carrera sigue
       if (v) {
         if (active.has('nitro')) v.nitro = 1;
         const want = active.has('gigante') ? 1.55 : 1; scaleNow += (want - scaleNow) * Math.min(1, dt * 5);
@@ -122,12 +136,11 @@ export function createPowerups(ctx, game) {
           if (it.taken > 0 || (v.wrecked && it.type !== 'reparacion')) continue; // a un pecio solo le sirve el chapista
           const dx = it.x - v.position.x, dz = it.z - v.position.z;
           if (dx * dx + dz * dz < PICK_R * PICK_R && Math.abs(it.y - v.position.y) < 3.2) {
-            it.taken = RULES.pickupRespawn; it.pop = 0; game.stats.pickups++; const position = { x: it.x, y: it.y + 1.2, z: it.z };
-            events.emit('pickup', { car: v, type: it.type, position }); ctx.fx?.emit?.('confetti', _v.set(it.x, it.y + 1.2, it.z), { count: 24, color: TYPE[it.type].color }); give(it.type);
+            game.stats.pickups++; it.gen = (it.gen + 1) & 255; this.canvi = true; agafat(it, v, RULES.pickupRespawn); give(it.type);
           }
         }
       }
-      for (const it of items) if (it.taken > 0 && (it.taken -= dt) <= 0) { it.taken = 0; it.pop = 0; it.type = saca(); drums.assign(items); }
+      for (const it of items) if (it.taken > 0 && (it.taken -= dt) <= 0) { it.taken = 0; it.pop = 0; it.type = torna(it); drums.assign(items); }
       for (let i = fuses.length - 1; i >= 0; i--) {
         const f = fuses[i]; if ((f.t -= dt) > 0) continue; fuses.splice(i, 1);
         events.emit('explosion', { position: new THREE.Vector3(f.x, f.y + 0.5, f.z), power: 0.45, car: v }); ctx.zombies?.killInRadius?.(f.x, f.z, 4.2, v);

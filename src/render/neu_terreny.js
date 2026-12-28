@@ -196,12 +196,12 @@ export const OBRA = NEU ? /* glsl */`
 /** Lago helado: malla plana propia (atributo aGel: m a la orilla, m al borde del agujero; + dentro del hielo). */
 export const GEL_PARS = NEU ? /* glsl */`
 varying vec2 vG; uniform float uGelT;
-// Voronoi: (distancia a la junta, identificador de la placa)
-vec2 plaques_(vec2 p){
-  vec2 i = floor(p), f = fract(p), mr = vec2(0.0), mg = vec2(0.0); float md = 8.0;
+// Voronoi: (distancia a la junta, azar de la junta, direccion hacia ella)
+vec4 plaques_(vec2 p){
+  vec2 i = floor(p), f = fract(p), mr = vec2(0.0), mg = vec2(0.0), mh = vec2(0.0), n = vec2(1.0, 0.0); float md = 8.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), r = g + vec2(h21(i + g), h21(i + g + 17.3)) - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; } }
-  md = 8.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = mg + vec2(x, y), r = g + vec2(h21(i + g), h21(i + g + 17.3)) - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(0.5 * (mr + r), normalize(r - mr))); }
-  return vec2(md, h21(i + mg + 5.0));
+  md = 8.0; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = mg + vec2(x, y), r = g + vec2(h21(i + g), h21(i + g + 17.3)) - f; if (dot(mr - r, mr - r) > 1e-5) { vec2 u = normalize(r - mr); float d = dot(0.5 * (mr + r), u); if (d < md) { md = d; n = u; mh = g; } } }
+  return vec4(md, h21(2.0 * i + mg + mh + 5.0), n);
 }
 ` : '';
 /** m al agua abierta del lago desde p (GLSL). */
@@ -214,22 +214,35 @@ export const GEL = NEU ? /* glsl */`
   vec2 vg = vG; float riba = 0.0; if (vg.x < -3.9) { float f = ${FORAT}; riba = smoothstep(0.5, 3.0, f); vg = vec2(mix(5.0, vg.x, smoothstep(0.0, 7.0, f)), min(vg.y, f)); }
   float n1 = vn(p * 1.7), n2 = vn(p * 0.31 + 7.0), n3 = vn(p * 0.061 + 31.0), n4 = vn(p * 0.021 + 71.0), k = vn(p * 0.17 + 3.0) * 6.0 + n3 * 3.0;
   vec2 rf = V.xz / max(0.30, 1.33 * sqrt(1.0 - (1.0 - V.y * V.y) / 1.77)); // desplazamiento por metro de fondo dentro del hielo
-  // hielo gris verdoso, mas oscuro donde es limpio, con las juntas de las placas a dos profundidades
-  float clar = smoothstep(0.50, 0.74, n4 * 0.55 + n3 * 0.30 + n2 * 0.15 + 0.10 * smoothstep(20.0, 45.0, vg.x)); vec3 c = mix(vec3(0.365, 0.425, 0.425) * (0.86 + 0.28 * n2), mix(vec3(0.055, 0.082, 0.085), vec3(0.13, 0.17, 0.17), n2), clar); float r = mix(0.24 + 0.14 * n1, 0.08 + 0.08 * n1, clar); vec3 g = vec3(vn(p * 2.3 + 1.0) - vn(p * 2.3 + 1.7), 0.0, vn(p * 2.3 + 5.0) - vn(p * 2.3 + 5.9)) * 0.022;
-  vec2 w = vec2(vn(p * 0.9), vn(p * 0.9 + 40.0)) - 0.5, w2 = vec2(vn(p * 4.1 + 9.0), vn(p * 4.1 + 60.0)) - 0.5; vec2 a = plaques_(p * 0.075 + w * 0.10 + w2 * 0.016), b = vec2(1.0, 0.0); if (D < 90.0) b = plaques_((p - rf * 0.10) * 0.43 + w * 0.42 + w2 * 0.11 + 9.0);
-  float l1 = smoothstep(0.0024 + px * 0.05, 0.0, a.x) * (0.55 + 0.45 * n1) * smoothstep(0.30, 0.62, n2 * 0.5 + n3 * 0.5) / (1.0 + px * 2.5), l1f = smoothstep(0.036, 0.0, a.x) * smoothstep(0.25, 0.7, n2), l2 = smoothstep(0.012 + px * 0.43, 0.0, b.x) * smoothstep(0.40, 0.70, b.y + 0.25 * n2) / (1.0 + px * 12.0);
+  float tx = texture(tLayA, vec3(p * 0.046, 1.0)).a - 0.5 + 0.6 * (texture(tLayA, vec3(p.yx * 0.13 + 0.4, 1.0)).a - 0.5); // contorno a trozos: el ruido de celdas salia a cuadros
+  // dos hielos: ventanas de hielo negro (limpio, liso, se ve el fondo oscuro) y hielo blanco (nieve rehelada, mate: el reflejo sale borroso)
+  float clar = smoothstep(0.37, 0.50, n4 * 0.46 + n3 * 0.34 + n2 * 0.20 + 0.16 * tx + 0.07 * smoothstep(10.0, 35.0, vg.x)), prop = smoothstep(${MOVIL ? '45.0, 20.0' : '110.0, 60.0'}, D);
+  float nuv = smoothstep(0.50, 0.86, vn((p - rf * 0.30) * 0.55 + 20.0) * 0.6 + vn((p - rf * 0.22) * 2.1 + 3.0) * 0.4); // velos blancos dentro del hielo negro
+  vec3 c = mix(mix(vec3(0.115, 0.152, 0.155), vec3(0.225, 0.275, 0.280), sat(n2 * 0.55 + n1 * 0.45 + 0.9 * tx)), mix(vec3(0.008, 0.016, 0.017), vec3(0.020, 0.036, 0.036), n3) + vec3(0.060, 0.084, 0.084) * nuv, clar); float r = mix(0.20 + 0.12 * n1, 0.055 + 0.07 * nuv * n1, clar);
+  // ondulacion: la larga dobla el reflejo, la corta lo deshace en vertical; de lejos no cabe en un pixel y pasa a rugosidad
+  vec2 o1 = vec2(vn(p * 0.42 + 1.0) - vn(p * 0.42 + vec2(1.6, 1.0)), vn(p * 0.42 + 5.0) - vn(p * 0.42 + vec2(5.0, 5.6))), o2 = vec2(vn(p * 2.3 + 1.0) - vn(p * 2.3 + 1.7), vn(p * 2.3 + 5.0) - vn(p * 2.3 + 5.9)); float lis = smoothstep(0.9, 0.15, px);
+  vec3 g = vec3(o1.x, 0.0, o1.y) * 0.012 * smoothstep(3.0, 0.8, px) + vec3(o2.x, 0.0, o2.y) * mix(0.030, 0.011, clar) * lis; r = sqrt(r * r + mix(0.004, 0.0012, clar) * (1.0 - lis));
+  // juntas de las placas y grietas: la raya blanca de arriba y, por debajo, el plano de fractura que baja (rf: por donde sigue la mirada)
+  vec2 w = vec2(vn(p * 0.9), vn(p * 0.9 + 40.0)) - 0.5, w2 = vec2(vn(p * 4.1 + 9.0), vn(p * 4.1 + 60.0)) - 0.5; vec4 a = plaques_(p * 0.075 + w * 0.055 + w2 * 0.007), b = vec4(1.0, 0.0, 0.0, 0.0); if (prop > 0.0) b = plaques_(p * 0.43 + w * 0.26 + w2 * 0.05 + 9.0);
+  float l1 = smoothstep(0.0004 + 0.0018 * n1 * a.y + px * 0.045, 0.0, a.x) * (0.30 + 0.70 * n1) * smoothstep(0.34, 0.62, a.y * 0.4 + n2 * 0.6) / (1.0 + px * 2.5), l1f = smoothstep(0.030, 0.0, a.x) * smoothstep(0.35, 0.8, n2) * a.y, l2 = smoothstep(0.012 + px * 0.43, 0.0, b.x) * smoothstep(0.40, 0.70, b.y + 0.25 * n2) / (1.0 + px * 12.0);
+  if (prop > 0.0) { // h: m de hondo a los que la mirada cruza la fractura
+    float h1 = a.x / 0.075 / max(-dot(rf, a.zw), 0.02), h2 = b.x / 0.43 / max(-dot(rf, b.zw), 0.02), v1 = dot(p, vec2(-a.w, a.z)), v2 = dot(p, vec2(-b.w, b.z)), q1 = smoothstep(0.10 + 0.28 * a.y, 0.0, h1) * smoothstep(0.34, 0.62, a.y * 0.4 + n2 * 0.6), q2 = smoothstep(0.10 + 0.30 * n1, 0.0, h2) * smoothstep(0.40, 0.70, b.y + 0.25 * n2);
+    q1 *= 0.35 + 0.65 * vn(vec2(v1 * 1.3 + h1 * 2.0, h1 * 9.0)); q2 *= 0.25 + 0.75 * vn(vec2(v2 * 3.1 + h2 * 5.0, h2 * 16.0 + 4.0)); float par = max(q1 * 0.65, q2 * 0.55) * prop * clar;
+    c = mix(c, vec3(0.34, 0.44, 0.45), par); }
   float fi = texture(tWear, (p - rf * 0.06) / 5.0).r * smoothstep(30.0, 8.0, D); // fisuras finas (el mismo mapa que el asfalto)
   vec2 bq = (p - rf * 0.22) * 6.5, bi = floor(bq); float bh = h21(bi), bo = clar * smoothstep(0.34 * bh, 0.20 * bh, length(fract(bq) - 0.5 - (vec2(h21(bi + 3.0), h21(bi + 8.0)) - 0.5) * 0.4)) * step(0.62, bh) * smoothstep(0.45, 0.70, n2) * smoothstep(16.0, 5.0, D); // burbujas
-  c = mix(c, vec3(0.40, 0.50, 0.51), l1f * 0.35 + 0.08 * a.y); c = mix(c, vec3(0.74, 0.81, 0.84), max(max(l1 * 0.85, l2 * 0.55), max(fi * 0.40, bo * 0.32))); r = mix(r, 0.45, max(l1, fi * 0.5));
-  float ry = vn(vec2(dot(p, vec2(0.6, 0.8)) * 0.9, dot(p, vec2(-0.8, 0.6)) * 14.0)) * smoothstep(40.0, 10.0, D); r += 0.10 * ry * (1.0 - clar); c *= 1.0 + 0.07 * (ry - 0.5); // rayas de patines y viento
-  float tx = texture(tLayA, vec3(p * 0.046, 1.0)).a - 0.5 + 0.6 * (texture(tLayA, vec3(p.yx * 0.13 + 0.4, 1.0)).a - 0.5); // contorno a trozos: el ruido de celdas salia a cuadros
+  c = mix(c, vec3(0.30, 0.38, 0.39), l1f * 0.22); c = mix(c, vec3(0.70, 0.77, 0.80), max(max(l1 * 0.80, l2 * 0.50), max(fi * mix(0.34, 0.20, clar), bo * 0.40))); r = mix(r, 0.45, max(l1, max(l2 * 0.6, fi * 0.4)));
+  float ry = vn(vec2(dot(p, vec2(0.6, 0.8)) * 0.9, dot(p, vec2(-0.8, 0.6)) * 14.0)) * smoothstep(40.0, 10.0, D); r += ry * mix(0.10, 0.025, clar); c *= 1.0 + 0.07 * (ry - 0.5); // rayas de patines y viento
   // nieve barrida por el viento: lenguas alargadas, entera en la orilla y en las esquinas del lago
-  float st = vn(vec2(dot(p, vec2(0.83, 0.55)) * 0.030, dot(p, vec2(-0.55, 0.83)) * 0.085) + 3.0) * 0.55 + n3 * 0.24 + n2 * 0.21 + 0.10 * (n1 - 0.5), t = smoothstep(0.50, 0.60, st + 0.30 * tx - 0.16 * clar + 0.12 * (n4 - 0.4) + 0.60 * smoothstep(9.0, 0.5, vg.x)); float pols = 0.42 * smoothstep(0.36, 0.62, st + 0.55 * tx) * (0.7 + 0.9 * tx);
+  float st = vn(vec2(dot(p, vec2(0.83, 0.55)) * 0.030, dot(p, vec2(-0.55, 0.83)) * 0.085) + 3.0) * 0.55 + n3 * 0.24 + n2 * 0.21 + 0.10 * (n1 - 0.5), sn = st + 0.30 * tx - 0.10 * clar + 0.12 * (n4 - 0.4) + 0.60 * smoothstep(9.0, 0.5, vg.x), t = smoothstep(0.560, 0.625, sn);
+  float fil = texture(tLayA, vec3(vec2(dot(p, vec2(0.83, 0.55)) * 0.045, dot(p, vec2(-0.55, 0.83)) * 0.21) + w * 0.03, 1.0)).a - 0.5, pols = 0.80 * smoothstep(0.500, 0.605, sn + 0.34 * fil) * (0.55 + 0.45 * n1); // polvo que corre en hilos a favor del viento
   riba *= smoothstep(0.40, 0.75, vG.y + 0.7 * tx); t = max(t, riba); // la nieve de la orilla tapa el canto recto de la cinta
-  Lay s = neu_(p, gx, gy, k, 0.0, D); s.c *= vec3(0.95, 0.965, 0.98); c = mix(c, s.c, pols); r = mix(r, 0.55, pols); c = mix(c, s.c, t); g = mix(g, s.g, t); r = mix(r, s.r, t); AO_ = mix(1.0, s.ao, t); NV_ = t;
-  // agujero: agua oscura con olas pequenas; canto de hielo mojado y verdoso
-  if (vg.y < 4.0) { float e = vg.y + 1.5 * tx + (n2 - 0.5) * 0.5, aig = smoothstep(0.03, -0.03, e), mull = smoothstep(3.4, 0.2, e) * (1.0 - riba); c = mix(c, c * vec3(0.36, 0.46, 0.47), mull * (1.0 - aig)); r = mix(r, 0.09, mull); g *= 1.0 - 0.7 * mull; NV_ *= 1.0 - mull; c = mix(c, vec3(0.42, 0.52, 0.53), smoothstep(0.0, 0.04, e) * smoothstep(0.16, 0.03, e) * 0.35 * n1);
+  Lay s = neu_(p, gx, gy, k, 0.0, D); s.c *= vec3(0.95, 0.965, 0.98); c = mix(c, s.c, pols); r = mix(r, 0.62, smoothstep(0.0, 0.55, pols)); c = mix(c, s.c, t);
+  { float hn = t * 0.035; s.g -= vec3(1.0, 0.0, 1.0) * clamp(grad_(dFdx(hn), dFdy(hn), gx, gy), -0.6, 0.6).xxy * smoothstep(60.0, 25.0, D); } g = mix(g, s.g, t); r = mix(r, s.r, t); AO_ = mix(1.0, s.ao, t); NV_ = t; // el canto de cada lengua tiene grueso
+  // agujero: agua oscura con olas; alrededor, hielo mojado y un cordon blanco de trozos que avisa desde lejos
+  if (vg.y < 5.0) { float e = vg.y + 1.5 * tx + (n2 - 0.5) * 0.5, aig = smoothstep(0.03, -0.03, e), mull = smoothstep(3.4, 0.2, e) * (1.0 - riba), cord = smoothstep(0.0, 0.05, e) * smoothstep(1.35, 0.55, e + 0.9 * (n1 - 0.5)) * (1.0 - riba);
+    c = mix(c, vec3(0.050, 0.085, 0.085), mull * 0.80 * (1.0 - aig)); r = mix(r, 0.08, mull); g *= 1.0 - 0.7 * mull; NV_ *= 1.0 - mull; c = mix(c, vec3(0.62, 0.71, 0.74) * (0.75 + 0.5 * n1), cord * 0.85); r = mix(r, 0.40, cord);
     vec2 q = p * 1.6; float T = uGelT; vec2 dw = vec2(vn(q + vec2(T, 0.3 * T)) - vn(q + vec2(T + 0.35, 0.3 * T)) + 0.5 * (vn(q * 2.7 - T) - vn(q * 2.7 - T + 0.35)), vn(q + vec2(0.2 * T, T) + 50.0) - vn(q + vec2(0.2 * T, T + 0.35) + 50.0));
-    c = mix(c, mix(vec3(0.012, 0.022, 0.025), vec3(0.043, 0.092, 0.088), smoothstep(-1.4, 0.0, e)), aig); r = mix(r, 0.05, aig); g = mix(g, vec3(dw.x, 0.0, dw.y) * 0.16, aig); }
+    c = mix(c, mix(vec3(0.004, 0.012, 0.016), vec3(0.060, 0.150, 0.150), smoothstep(-0.9, 0.0, e)), aig); r = mix(r, 0.05, aig); g = mix(g, vec3(dw.x, 0.0, dw.y) * 0.13, aig); }
   N_ = normalize(N + g); C_ = c; R_ = r;
 ` : '';

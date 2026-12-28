@@ -2,6 +2,7 @@
 // recinto del santuario. Las medidas salen de track.LLOC; los choques, de las mismas lineas con las que se dibuja (listas de obra_nuria_comu.js).
 import { MOVIL } from '../../core/device.js';
 import * as THREE from 'three';
+import { empalma } from '../../render/reflex.js';
 import { GLAC, materialGlac, xocs } from './obra_nuria_comu.js';
 import { embarcador, fisicaGel, gels, gorja, presa } from './obra_nuria_llac.js';
 import { pont } from './obra_nuria_pont.js';
@@ -16,8 +17,8 @@ export function fisica(phys, R, GROUPS) { fisicaGel(phys, R, GROUPS); xocs(phys,
 let temps = null;
 /** Lo que no va con el Mesher: hielo y agua (mats.gel), carambanos y, en el movil, la sombra de la galeria. mesh(geometria, material, da sombra). */
 export function malles(mats, mesh) {
-  const m = mats.gel, f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); temps = s.uniforms.uGelT; };
-  for (const g of gels()) mesh(g, m, false).name = 'gel';
+  const m = mats.gel, f = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { f(s, r); empalma(s); temps = s.uniforms.uGelT; };
+  gels().forEach((g, i) => { mesh(g, m, false).name = i ? 'gel' : 'gel.llac'; });
   const v = materialGlac(); mats.glac = v; for (const k in GLAC) { mesh(GLAC[k].geometry(), v, false).name = 'glac_' + k; delete GLAC[k]; }
   if (MOVIL) { const { pos, idx } = ombraGaleria(), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setIndex(idx); g.computeVertexNormals(); const o = mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), true, false); o.name = 'ombra_galeria'; }
 }

@@ -20,6 +20,7 @@ import { patchChunks } from './chunks.js';
 import { createSky, skyMapGLSL, SKY_SIZE } from './sky.js';
 import { Post } from './post.js';
 import { Warmer } from './warm.js';
+import { MIRALL, Reflex } from './reflex.js';
 import { QUALITIES, chooseQuality, saveQuality, DynamicResolution } from './quality.js';
 
 export async function createRender(ctx) {
@@ -59,7 +60,7 @@ export async function createRender(ctx) {
   const fog = fogGLSL(sunDir, sky.horizon);
   scene.environment = sky.env; scene.environmentIntensity = 0.82; scene.background = null;
   scene.fog = new THREE.Fog('#d8b48a', 100, 4000); // solo activa USE_FOG: la niebla real son los chunks
-  scene.add(sky.dome);
+  scene.add(sky.dome); const reflex = MIRALL ? new Reflex(ctx, renderer, sun, sky.dome) : null; // hielo que refleja el valle
 
   // Centinela: primer transparente de la lista; su onBeforeRender corta la escena en dos con un solo recorrido.
   const cutGroup = new THREE.Group(); cutGroup.renderOrder = -1e6; cutGroup.name = 'corte opacos/transparentes';
@@ -137,7 +138,7 @@ export async function createRender(ctx) {
   }
 
   const api = {
-    renderer, uniforms, effects, luces: { sol: sunRgb, cielo: sky.avg }, sunLight: sun, sunColor: sun.color, skyTexture: sky.equirect, envMap: sky.env, post, registerObject,
+    renderer, uniforms, effects, luces: { sol: sunRgb, cielo: sky.avg }, sunLight: sun, sunColor: sun.color, skyTexture: sky.equirect, envMap: sky.env, post, reflex, registerObject,
     glsl: {
       fog,
       sky: 'uniform sampler2D tSky;\n' + skyMapGLSL + '\nvec3 mrSky(vec3 dir){ return textureLod(tSky, mrSkyUv(dir), 0.0).rgb; }\n',
@@ -174,9 +175,10 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     sun.shadow.radius = (frame * 0.61803398875) % 1; // fase del ruido de sombras (la leen los chunks)
     renderer.info.reset();
     post.begin(camera, frame); collectBoxes(); post.setBoxes(boxes);
+    reflex?.frame(camera, quality, post.w, post.h);
     renderer.setRenderTarget(post.A); renderer.clear(true, true, false);
     inFrame = true; renderer.render(scene, camera); inFrame = false;
-    const info = renderer.info.render; api.stats.calls = info.calls; api.stats.triangles = info.triangles;
+    const info = renderer.info.render; api.stats.calls = info.calls; api.stats.triangles = info.triangles; if (reflex) api.stats.reflex = reflex.calls;
     post.finish(camera, ctx.time?.realDt ?? dt, effects);
     post.endCamera(camera);
     dyn.end(); api.stats.gpuMs = dyn.gpuMs; api.stats.cpuMs = dyn.cpuMs; api.stats.refresh = 1000 / dyn.period; api.stats.scale = Q.scale * dyn.factor;
@@ -198,7 +200,7 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     } else render(1 / 60);
     for (const o of touched) o.frustumCulled = true;
     post.reset = true; sun.shadow.forceAll = true;
-    renderer.setRenderTarget(null);
+    renderer.setRenderTarget(null); reflex?.prepara();
   }
 
   // ---- perdida del contexto grafico (reinicio del controlador, suspension del equipo...)
@@ -225,7 +227,7 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
     clearTimeout(slow);
     try {
       hookShadowMap(renderer, sun.shadow); sun.shadow.forceAll = true; dyn.restore();
-      await sky.bake(); scene.environment = sky.env; post.bake(); renderer.setRenderTarget(null);
+      await sky.bake(); scene.environment = sky.env; post.bake(); reflex?.refes(); renderer.setRenderTarget(null);
       const tasks = []; ctx.events?.emit?.('render:restored', { until: (p) => tasks.push(p) }); // quien hornee texturas en la GPU las repite aqui; si tarda, deja su promesa
       if (tasks.length) await Promise.race([Promise.allSettled(tasks), new Promise((r) => setTimeout(r, 10000))]); // que no se vuelva a una carretera negra
     } catch (err) { console.error('[render] no se pudo recuperar el contexto:', err); giveUp(); return; }

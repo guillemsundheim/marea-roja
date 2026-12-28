@@ -75,7 +75,7 @@ export function cotxesOmbra(ctx, u) {
 export const OMBRA = NEU ? /* glsl */`
 uniform sampler2D tOmbra; uniform vec4 uCotA[${COTXES}]; uniform vec4 uCotB[${COTXES}]; uniform vec2 uCotN;
 void ombra_(){
-  vec2 p = vWP.xz; vec4 m = texture(tOmbra, (p - vec2(${f(X0)}, ${f(Z0)})) / vec2(${f(W * PAS)}, ${f(H * PAS)})); float D = distance(vWP, cameraPosition), pla = smoothstep(0.15, 0.75, normalize(vWN).y), lt = m.b * pla * NV_;
+  vec2 p = vWP.xz; vec4 m = texture(tOmbra, (p - vec2(${f(X0)}, ${f(Z0)})) / vec2(${f(W * PAS)}, ${f(H * PAS)})); vec3 gc = cross(dFdx(vWP), dFdy(vWP)); float D = distance(vWP, cameraPosition), ny = normalize(vWN).y, pla = smoothstep(0.15, 0.75, ny), lt = m.b * smoothstep(0.62, 0.86, min(ny, abs(gc.y) / max(length(gc), 1e-9))) * NV_; // en una pared no queda pinaza
   if (lt > 0.03) { // nieve mas fina y sucia al pie del tronco: agujas en dos direcciones y migas de corteza
     float n = max(vn(p * vec2(58.0, 9.0)), vn(p * vec2(8.0, 52.0) + 7.0)), b = vn(p * 21.0 + 3.0) * 0.6 + vn(p * 5.3) * 0.4, q = 0.46 * lt, a = max(smoothstep(1.02 - q, 1.10 - q, n), smoothstep(0.98 - 0.62 * lt, 1.06 - 0.62 * lt, b)); a = mix(a, 0.55 * lt * lt, smoothstep(9.0, 26.0, D));
     C_ *= mix(vec3(1.0), vec3(0.84, 0.82, 0.78), lt); C_ = mix(C_, vec3(0.075, 0.056, 0.034) * (0.6 + 0.9 * b), a * 0.85); NV_ *= 1.0 - a; R_ = mix(R_, 0.9, a); }

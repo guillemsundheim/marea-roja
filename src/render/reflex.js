@@ -14,7 +14,7 @@ const X = LLAC ? LLAC.map((p) => p[0]) : [0], Z = LLAC ? LLAC.map((p) => p[1]) :
 const CUB = 512, ULL = [CX, Y + 1.7, CZ]; // lado de cada cara y punto desde el que se hornea
 /** Lado del espejo respecto a la imagen que se dibuja. Las calidades que no salen usan el cubo. */
 const ESCALA = MOVIL ? {} : { media: 0.4, alta: 0.5, ultra: 0.6 };
-const LLUNY = 620, POC = 0.03, MARGE = 0.94; // POC: parte de la pantalla por debajo de la cual tambien basta (una lengua de hielo tras la valla de la recta de salida); m a partir de los que basta el cubo; el espejo abarca algo mas que la pantalla, para que las ondas no saquen el reflejo del borde
+const LLUNY = 620, POC = 0.015, MARGE = 0.94; // POC: parte de la pantalla por debajo de la cual tambien basta (la lengua de hielo tras la valla de la recta de salida); m a partir de los que basta el cubo; el espejo abarca algo mas que la pantalla, para que las ondas no saquen el reflejo del borde
 
 /** Uniforms del material del hielo (por referencia). uMir: peso del espejo, px por radian, tomas, fase del ruido. */
 export const MIRALL = LLAC ? {
@@ -65,7 +65,7 @@ export function empalma(s) {
 const NETA = /* glsl */`out vec4 o; uniform sampler2D tC;
   void main(){ vec3 c = texelFetch(tC, ivec2(gl_FragCoord.xy), 0).rgb; o = vec4(any(isnan(c)) ? vec3(0.0) : clamp(c, 0.0, 8.0), 1.0); }`;
 
-const _v = new THREE.Vector4(), _p = new THREE.Vector4(), _q = new THREE.Vector4(), _n = new THREE.Vector3(), _c = new THREE.Matrix4(), _o = new THREE.Matrix4(), BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
+const FILES = [0, 1, 3], _v = new THREE.Vector4(), _p = new THREE.Vector4(), _q = new THREE.Vector4(), _n = new THREE.Vector3(), _c = new THREE.Matrix4(), _o = new THREE.Matrix4(), BIAS = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 const camera_ = () => { const c = new THREE.PerspectiveCamera(); c.matrixAutoUpdate = c.matrixWorldAutoUpdate = false; return c; };
 
 export class Reflex {
@@ -144,7 +144,18 @@ export class Reflex {
     let a = null; const P = (this.vora ??= LLAC.map(([x, z]) => new THREE.Vector4(x + (x - CX) * 0.02, Y, z + (z - CZ) * 0.02, 1))), n = P.length; let x0 = 9, y0 = 9, x1 = -9, y1 = -9;
     const mete = (v) => { const u = v.x / v.w, t = v.y / v.w; x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, t); y1 = Math.max(y1, t); a = true; }, W = 0.12;
     for (let i = 0; i < n; i++) { _p.copy(P[i]).applyMatrix4(M); _q.copy(P[(i + 1) % n]).applyMatrix4(M); if (_p.w > W) mete(_p); if (_p.w > W !== _q.w > W) mete(_v.lerpVectors(_p, _q, (W - _p.w) / (_q.w - _p.w))); }
-    if (!a) return null; x0 = Math.max(0, x0 - 0.01); y0 = Math.max(0, y0 - 0.01); x1 = Math.min(1, x1 + 0.01); y1 = Math.min(1, y1 + 0.035); /* arriba, aire para las lecturas borrosas del horizonte */ this.area = Math.max(0, x1 - x0) * Math.max(0, y1 - y0); return this.area < POC ? null : [x0, y0, x1, y1];
+    if (!a) return null; x0 = Math.max(0, x0 - 0.01); y0 = Math.max(0, y0 - 0.01); x1 = Math.min(1, x1 + 0.01); y1 = Math.min(1, y1 + 0.035); /* arriba, aire para las lecturas borrosas del horizonte */ return x1 - x0 < 0.004 || y1 - y0 < 0.002 || (this.area = this.cobreix(M)) < POC ? null : [x0, y0, x1, y1];
+  }
+  /** Parte de la pantalla que ocuparia el lago sin nada delante: su orilla recortada al recuadro (Sutherland-Hodgman, sin crear objetos). */
+  cobreix(M) {
+    const m = M.elements; let a = (this.pA ??= new Float64Array(LLAC.length * 12)), b = (this.pB ??= new Float64Array(LLAC.length * 12)), n = 0, s = 0;
+    for (let i = 0; i < LLAC.length; i++) { const x = LLAC[i][0], z = LLAC[i][1]; for (const k of FILES) a[n++] = m[k] * x + m[k + 4] * Y + m[k + 8] * z + m[k + 12]; }
+    for (let p = 0; p < 5; p++) {
+      const d = (i) => (p === 0 ? a[i + 2] - 0.12 : p === 1 ? a[i] : p === 2 ? a[i + 2] - a[i] : p === 3 ? a[i + 1] : a[i + 2] - a[i + 1]); let o = 0;
+      for (let i = 0; i < n; i += 3) { const j = (i + 3) % n, u = d(i), v = d(j); if (u >= 0) for (let k = 0; k < 3; k++) b[o++] = a[i + k]; if (u >= 0 !== v >= 0) { const t = u / (u - v); for (let k = 0; k < 3; k++) b[o++] = a[i + k] + (a[j + k] - a[i + k]) * t; } }
+      const c = a; a = b; b = c; n = o;
+    }
+    for (let i = 0; i < n; i += 3) { const j = (i + 3) % n; s += (a[i] * a[j + 1] - a[j] * a[i + 1]) / (a[i + 2] * a[j + 2]); } return Math.abs(s) / 2;
   }
   /** Antes del pase principal. w, h: tamano con el que se dibuja la escena. Cierto si ya ha puesto al dia las matrices de la escena. */
   frame(cam, quality, w, h) {
@@ -157,7 +168,7 @@ export class Reflex {
     const k = ESCALA[quality] ?? 0, e = cam.matrixWorld.elements, d = Math.hypot(e[12] - CX, e[14] - CZ) - RAD, toca = k > 0 && this.n - this.vist < 8 && e[13] > Y + 0.25 && d < LLUNY && !this.tunel(e), R = toca ? this.mira(cam, Math.max(16, Math.round(w * k)), Math.max(16, Math.round(h * k))) : null;
     if (!R) { this.pes = 0; U.uMir.value.x = 0; if (!k && this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.net.dispose(); this.rt = this.net = null; U.tMir.value = U.tMirZ.value = null; } return; }
     // de lejos deja paso al cubo, y al aparecer entra poco a poco
-    this.pes = Math.min(1, this.pes + 0.12); U.uMir.value.set(this.pes * THREE.MathUtils.smoothstep(LLUNY - d, 0, 120) * THREE.MathUtils.smoothstep(this.area, POC, POC * 1.7), (this.cam.projectionMatrix.elements[5] * this.h) / 2, quality === 'media' ? 3 : quality === 'alta' ? 4 : 6, (this.n * 0.61803398875) % 1);
+    this.pes = Math.min(1, this.pes + 0.12); U.uMir.value.set(this.pes * THREE.MathUtils.smoothstep(LLUNY - d, 0, 120) * THREE.MathUtils.smoothstep(this.area, POC, 0.025), (this.cam.projectionMatrix.elements[5] * this.h) / 2, quality === 'media' ? 3 : quality === 'alta' ? 4 : 6, (this.n * 0.61803398875) % 1);
     ctx.scene.updateMatrixWorld(); this.cam.projectionMatrix.premultiply(R); this.cam.projectionMatrixInverse.premultiply(R).invert();
     const i0 = r.info.render.calls; this.dibuixa(this.cam, this.rt, false); this.calls = r.info.render.calls - i0;
     this.neta ??= new FullPass(NETA, { tC: null }, { name: 'reflejo limpiar' }); this.neta.u.tC.value = this.rt.texture; r.setRenderTarget(this.net); this.neta.draw(r); return true;

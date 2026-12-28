@@ -47,7 +47,7 @@ if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {
   float e = 0.03, h0 = fxRut(vDat.xy), hx = fxRut(vDat.xy + vec2(e, 0.0)) - h0, hy = fxRut(vDat.xy + vec2(0.0, e * 0.15)) - h0;
   float far = 1.0 - smoothstep(12.0, 45.0, length(vViewPosition)); normal = normalize(normal - (T * hx / e * 0.30 + B * hy / (e * 0.15) * 0.018) * mix(0.35, 1.0, far));
 }`);
-      if (NEU) neva(sh, shared);
+      if (NEU) neva(sh, shared, ctx);
     };
     mat.customProgramCacheKey = () => 'fx.rodadas';
     this.mesh = new THREE.Mesh(g, mat); this.mesh.name = 'fx.rodadas'; this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mesh.receiveShadow = true; this.mesh.visible = false;

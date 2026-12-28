@@ -11,7 +11,7 @@ import { NEU } from './neu.js';
 
 const LLAC = NEU && T.LLOC?.LLAC ? T.LLOC.LLAC : null, Y = T.LLOC?.LLAC_Y ?? 0;
 const X = LLAC ? LLAC.map((p) => p[0]) : [0], Z = LLAC ? LLAC.map((p) => p[1]) : [0], CX = (Math.min(...X) + Math.max(...X)) / 2, CZ = (Math.min(...Z) + Math.max(...Z)) / 2, RAD = Math.max(...X.map((x, i) => Math.hypot(x - CX, Z[i] - CZ)));
-const CUB = MOVIL ? 256 : 512, ULL = [CX, Y + 1.7, CZ]; // lado de cada cara y punto desde el que se hornea
+const CUB = 512, ULL = [CX, Y + 1.7, CZ]; // lado de cada cara y punto desde el que se hornea
 /** Lado del espejo respecto a la imagen que se dibuja. Las calidades que no salen usan el cubo. */
 const ESCALA = MOVIL ? {} : { media: 0.4, alta: 0.5, ultra: 0.6 };
 const LLUNY = 620, MARGE = 0.94; // m a partir de los que basta el cubo; el espejo abarca algo mas que la pantalla, para que las ondas no saquen el reflejo del borde
@@ -27,10 +27,10 @@ const f = (x) => { const s = Number(x).toPrecision(6); return /[.e]/.test(s) ? s
 export const MIRALL_GLSL = LLAC ? /* glsl */`
 uniform samplerCube tCub; uniform float uCub;
 const vec3 CUB_C = vec3(${ULL.map(f)});
-// Dos lecturas: la primera (borrosa, para que no tiemble) dice a que distancia esta lo que hay por alli y la segunda mira a ese punto desde el centro del lago.
+// De lado, y al pie de las cosas, la mancha del brillo es mas estrecha. Dos lecturas: la primera (borrosa, para que no tiemble) dice a que distancia esta lo que hay por alli y la segunda mira a ese punto desde el centro del lago.
 vec3 cub_(vec3 wp, vec3 R, float r){
-  vec3 d = wp + R * 150.0 - CUB_C, P = CUB_C + normalize(d) / max(textureLod(tCub, d, ${MOVIL ? '4.0' : '5.0'}).a, 2.5e-4); float t = max(dot(P - wp, R), 6.0);
-  return textureLod(tCub, wp + R * t - CUB_C, log2(max(1.0, ${f(CUB * 1.1)} * r * r))).rgb;
+  vec3 d = wp + R * 150.0 - CUB_C, P = CUB_C + normalize(d) / max(textureLod(tCub, d, 5.0).a, 2.5e-4); float t = max(dot(P - wp, R), 6.0);
+  return textureLod(tCub, wp + R * t - CUB_C, log2(max(1.0, ${f(CUB * 1.1)} * r * r * mix(0.35, 1.0, smoothstep(0.03, 0.40, R.y)) * t / (t + distance(wp, cameraPosition))))).rgb;
 }
 ${MOVIL ? /* glsl */`
 vec3 mirall_(vec3 wp, vec3 N, vec3 V, float r){ vec3 R = reflect(-V, N); R.y = max(R.y, 0.004); return cub_(wp, R, r); }

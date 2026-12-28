@@ -2,6 +2,7 @@
 // aDat = (u -1..1, v en m, fuerza 0..1, 5) ; aTint = (hondura 0 pisada .. 1 nieve honda, patinada 0..1, hielo 0..1, nacimiento).
 // La altura es una sola funcion (rAlt) en metros: de ella salen la normal, la sombra del sol bajo y la luz azul de dentro.
 import { MOVIL } from '../core/device.js';
+import { ENTORN } from '../render/neu_llum.js';
 
 /** Semiancho de la cinta en semianchos de neumatico: pisada (solo la huella y su reborde) y nieve honda (caben los caballones). */
 export const AMPLE = [1.4, 2.3];
@@ -71,17 +72,19 @@ ${MOVIL ? '' : `  if (max(gf.x, gf.y) < 0.012) { float ll = max(length(L.xy), 0.
 `;
 
 /** Anade el tipo 5 al fragmento ya montado por ribbons.js. La salida pasa a ser premultiplicada (ver blending del material). */
-export function neva(sh, shared) {
+export function neva(sh, shared, ctx) {
+  const O = ctx.terrain.materials.shared; for (const k of ['tOmbra', 'uCotA', 'uCotB', 'uCotN']) sh.uniforms[k] = O[k]; // la sombra horneada del suelo: si no, la rodada brillaria a la sombra de un muro
   sh.uniforms.uSunDir = shared.u.uSunDir; let f = sh.fragmentShader;
   const sub = (a, b) => { if (!f.includes(a)) console.warn('[fx] rodadas de nieve: no esta', a.slice(0, 40)); f = f.replace(a, () => b); };
-  sub('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + PARS);
+  sub('#include <normal_pars_fragment>', '#include <normal_pars_fragment>\n' + ENTORN + 'vec3 rA_ = vec3(1.0);\n' + PARS);
   sub('{ fxT = floor(vDat.w + 0.5);', 'fxT = floor(vDat.w + 0.5); if (fxT > 4.5) { roda(diffuseColor); if (diffuseColor.a + rM_ < 0.008) discard; } else {');
   sub('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (fxT > 4.5) roughnessFactor = rR_;');
   sub('float k = fxT < 0.5', 'float k = fxT > 4.5 ? rF_ : fxT < 0.5');
   sub('if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {', 'if (fxT > 4.5) normal = rN_; else if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {');
-  sub('#include <lights_fragment_begin>', `#include <lights_fragment_begin>
+  sub('#include <lights_fragment_begin>', `if (fxT > 4.5) rA_ = entorn_(textureLod(tOmbra, uvO_(vSunShadowWorldPosition.xz), 0.0), vSunShadowWorldPosition.xyz, 1.0, 0.0, 1.0, length(vViewPosition));
+#include <lights_fragment_begin>
 if (fxT > 4.5) { rI_ = dot(directLight.color * diffuseColor.rgb, vec3(0.3333)) * RECIPROCAL_PI * max(dot(rP_, directLight.direction), 0.0); reflectedLight.directDiffuse = reflectedLight.directDiffuse * rS_ + directLight.color * RECIPROCAL_PI * rE_; reflectedLight.directSpecular *= rS_; reflectedLight.directSpecular /= 1.0 + 0.22 * max(reflectedLight.directSpecular.r, reflectedLight.directSpecular.b); }`);
-  sub('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fxT > 4.5) { rI_ += dot(reflectedLight.indirectDiffuse, vec3(0.3333)); reflectedLight.indirectDiffuse *= rB_; reflectedLight.indirectSpecular *= rO_; }');
+  sub('#include <lights_fragment_end>', '#include <lights_fragment_end>\nif (fxT > 4.5) { reflectedLight.indirectDiffuse *= rA_; rI_ += dot(reflectedLight.indirectDiffuse, vec3(0.3333)); reflectedLight.indirectDiffuse *= rB_; reflectedLight.indirectSpecular *= rO_ * rA_.g; }');
   sub('#include <opaque_fragment>', `#include <opaque_fragment>
 if (fxT > 4.5) { // en lo pisado el relieve oscurece o aclara el suelo que hay debajo, sea nieve, hielo o asfalto: no lo tapa
   float m = mix(1.0, 0.87 * clamp(dot(totalDiffuse, vec3(0.3333)) / max(rI_, 1e-4), 0.25, 1.45), rM_), al = diffuseColor.a;

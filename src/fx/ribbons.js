@@ -88,7 +88,7 @@ if (fxT > 0.5 && fxT < 1.5 || fxT > 3.5) {
   roda(t, x, y, z, nx, ny, nz, h, a, fo, pa, ge) {
     if (!t.on || t.type !== MARK.snow) { this.stop(t); t.on = true; t.has = false; t.viu = -1; t.x = x; t.y = y; t.z = z; t.a = 0; t.type = MARK.snow; t.dx = t.dy = t.dz = 0; t.c[0] = fo; t.c[1] = pa; t.c[2] = ge; return; }
     const dx = x - t.x, dy = y - t.y, dz = z - t.z, d = Math.hypot(dx, dy, dz); if (d < 0.05) return; if (d > 6) { this.stop(t); return; } // teletransporte
-    let sx = ny * dz - nz * dy, sy = nz * dx - nx * dz, sz = nx * dy - ny * dx; const sl = Math.hypot(sx, sy, sz) || 1, w = h * (AMPLE[0] + (AMPLE[1] - AMPLE[0]) * fo) / sl; sx *= w; sy *= w; sz *= w;
+    a = Math.min(a, t.a + d); let sx = ny * dz - nz * dy, sy = nz * dx - nx * dz, sz = nx * dy - ny * dx; const sl = Math.hypot(sx, sy, sz) || 1, w = h * (AMPLE[0] + (AMPLE[1] - AMPLE[0]) * fo) / sl; sx *= w; sy *= w; sz *= w;
     const up = 0.014, bx = x + nx * up, by = y + ny * up, bz = z + nz * up;
     if (!t.has) { t.l[0] = t.x + nx * up + sx; t.l[1] = t.y + ny * up + sy; t.l[2] = t.z + nz * up + sz; t.r[0] = t.x + nx * up - sx; t.r[1] = t.y + ny * up - sy; t.r[2] = t.z + nz * up - sz; t.has = true; }
     if (t.viu < 0) t.viu = this.ranura(t); else this.bruta(t, t.viu);

@@ -26,6 +26,14 @@ float rAlt(vec2 p){ float s = abs(p.x) / gW, d = 1.0 - smoothstep(0.86, 1.02, s)
   if (gS > 1e-5) h += gS * d * (rV(vec2(p.x * 75.0, p.y * 0.9)) - 0.5);
   if (gR > 1e-5) h += gR * (smoothstep(0.25, 0.90, n${MOVIL ? '' : ' * 0.62 + 0.38 * rV(p.yx * 12.0 + 7.0)'}) - 0.25) * (smoothstep(0.80, 1.15, s) * (1.0 - smoothstep(1.55, 2.15, s)) + (0.16 + 0.24 * gP) * d);
 ${MOVIL ? '' : '  if (gG > 1e-5) h += gG * rV(p * 85.0);\n'}  return h; }
+// Paralaje sin bucle: donde corta el rayo x + k z a un perfil de rectas (talud, cresta, pared, fondo, pared de enfrente), reflejado para mirar desde +x.
+// Los caballones cuentan menos de la mitad: desplazados enteros se saldrian de la cinta
+float rTall(float x, float k){
+  float o = k < 0.0 ? -1.0 : 1.0, X = x * o, K = abs(k), F = 2.10 * gW; vec2 e = k < 0.0 ? gE : gE.yx, c = gB * 0.4 * (k < 0.0 ? gC : gC.yx), A = (0.90 + e) * gW, H = (1.28 + e) * gW, w = max(F - H, 0.01), m = (c + gD) / max(H - A, 0.01); // x: lado del ojo; y: el de enfrente
+  if (X >= F) return 0.0; float z = c.x * (F - X) / (w.x + c.x * K); if (X + K * z >= H.x) return z;
+  if (X - K * gD > A.x) return clamp((m.x * (X - A.x) - gD) / max(1.0 - m.x * K, 0.05), -gD, c.x);
+  if (X - K * gD > -A.y) return -gD;
+  z = (-gD - m.y * (X + A.y)) / (1.0 + m.y * K); return z < c.y ? z : clamp(c.y * (F + X) / max(w.y - c.y * K, 0.01), 0.0, c.y); }
 void roda(inout vec4 col){
   float a = clamp(vDat.z, 0.0, 1.0), age = vTint.a, gel = clamp(vTint.b, 0.0, 1.0), D = length(vViewPosition); gF = clamp(vTint.r, 0.0, 1.0); gP = clamp(vTint.g, 0.0, 1.0);
   vec3 V = vViewPosition / max(D, 1e-3), N = normalize(vNormal); if (dot(N, V) < 0.0) N = -N;
@@ -37,12 +45,9 @@ void roda(inout vec4 col){
   vec2 n0 = rL(p.y * 4.3, 1.5), n1 = rL(p.y * 17.0, 40.5); gE = (n0 - 0.5) * 0.20 + (n1 - 0.5) * 0.13; gC = 0.45 + 0.75 * n0.yx + 0.45 * n1; float fi = 1.0 - smoothstep(0.010, 0.032, max(gf.x, gf.y)); // grano: se funde cuando no cabe en el pixel
   float dur = a * (1.0 - gel); gD = dur * mix(0.006, 0.075 + 0.02 * gP, gF); gB = dur * mix(0.004, 0.034, gF); gT = dur * mix(0.0055 * (0.35 + 0.65 * nova), 0.013, gF) * (1.0 - 0.85 * gP); gS = dur * mix(0.010, 0.020, gF) * gP * (1.0 - smoothstep(0.004, 0.014, gf.x)); gR = dur * mix(0.004, 0.022 + 0.012 * gP, gF) * fi; gG = dur * mix(0.0012, 0.0030, gF) * (1.0 - smoothstep(0.004, 0.010, max(gf.x, gf.y)));
   vec3 L = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz); L = vec3(dot(L, T), dot(L, B), max(dot(L, N), 0.05));
-  if (gF > 0.08 && D < 45.0) { // paralaje: el rayo baja desde lo alto del caballon hasta tocar el perfil
+  if (gF > 0.08 && D < 45.0) {
     vec2 k = vec2(dot(V, T), dot(V, B)) / max(dot(V, N), 0.22) * (1.0 - smoothstep(25.0, 45.0, D));
-${MOVIL ? `    float z = rPerf(p.x + k.x * gB * 0.5); z = 0.35 * z + 0.65 * rPerf(p.x + k.x * z);` : `    float dz = (gB * 1.5 + gD) / 7.0, z = gB * 1.5, h = 0.0, z0 = z, h0 = -1.0;
-    for (int i = 0; i < 8; i++) { h = rPerf(p.x + k.x * z); if (h >= z) break; z0 = z; h0 = h; z -= dz; }
-    float c0 = z0 - h0, c1 = max(h - z, 0.0); z = mix(z0, z, clamp(c0 / max(c0 + c1, 1e-5), 0.0, 1.0));`}
-    p += k * z; }
+    p += k * rTall(p.x, k.x); }
   float s = abs(p.x) / gW, h = rAlt(p), pf = rPerf(p.x); vec2 e = max(vec2(0.0035), gf * 0.75), g = vec2(rAlt(p + vec2(e.x, 0.0)) - h, rAlt(p + vec2(0.0, e.y)) - h) / e; g /= 1.0 + 0.22 * length(g);
   rN_ = normalize(N - T * g.x - B * g.y);
   // sombra del caballon que queda del lado del sol, y la de cada taco
@@ -50,7 +55,7 @@ ${MOVIL ? `    float z = rPerf(p.x + k.x * gB * 0.5); z = 0.35 * z + 0.65 * rPer
 ${MOVIL ? '' : `  if (max(gf.x, gf.y) < 0.012) { float ll = max(length(L.xy), 0.05); rS_ *= 1.0 - 0.75 * smoothstep(0.0005, 0.005, rAlt(p + L.xy / ll * 0.014) - h - 0.014 * L.z / ll) * (1.0 - smoothstep(0.006, 0.012, max(gf.x, gf.y))); }`}
   float fr = clamp(-pf / max(gD, 1e-4), 0.0, 1.0) * step(1e-4, gD), dins = 1.0 - smoothstep(0.92, 1.06, s), n2 = rV(p * 23.0), n3 = rV(vec2(p.x * 9.0, p.y * 1.3)); // fr: 0 arriba, 1 en el fondo
   // --- nieve honda
-  vec3 c = mix(vec3(0.865, 0.890, 0.925), vec3(0.800, 0.860, 0.925), fr) * (0.965 + 0.06 * n2); float al = (1.0 - smoothstep(1.42, 2.05, s + (n2 - 0.5) * 0.7 * fi)) * smoothstep(0.0, 0.30, a), r = mix(0.82, 0.58, fr * dins);
+  vec3 c = mix(vec3(0.865, 0.890, 0.925), vec3(0.800, 0.860, 0.925), fr) * (0.965 + 0.06 * n2); float al = (1.0 - smoothstep(1.42, 2.05, s + (n2 - 0.5) * 0.7 * fi)) * smoothstep(0.0, 0.22, a - 0.20 * s * s) * smoothstep(1.0, 0.92, abs(vDat.x)), r = mix(0.82, 0.58, fr * dins);
   float ao = 1.0 - gF * dur * fr * (0.14 + 0.36 * smoothstep(0.25, 1.0, s));
   // --- calzada pisada: huella prieta, mas oscura y lisa; al patinar, franja pulida; el reborde es nieve suelta y clara
   rM_ = 0.0; if (gF < 0.98) { float vell = mix(1.0, 0.30, smoothstep(6.0, 50.0, age)), rastre = gP * smoothstep(0.15, 0.75, n3 * 0.7 + rV(vec2(p.x * 46.0, p.y * 0.7)) * 0.5), vor = smoothstep(0.90, 1.04, s) * (1.0 - smoothstep(1.10, 1.38, s + (n2 - 0.5) * 0.35)) * (1.0 - dins);

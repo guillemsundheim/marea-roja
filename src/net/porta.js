@@ -25,7 +25,7 @@ export function createPorta(ctx, mods) {
     },
     /** Si la sala la ha creado este aparato. */
     get meva() { return !!porta.codi && nota() === porta.codi; },
-    /** Para el amigo. Lleva el mapa, y asi no tiene que cargar el juego dos veces. */
+    /** Para los amigos. Lleva el mapa, y asi no tiene que cargar el juego dos veces. */
     get enlace() { const u = new URL(location.pathname, location.origin); u.searchParams.set('sala', porta.codi); u.searchParams.set('mapa', MAPA); return u.href; },
   };
   return porta;

@@ -16,7 +16,7 @@ export default {
     recuperando: 'La tarjeta gráfica se ha reiniciado. Recuperando la imagen…',
   },
   menu: {
-    elegir: 'Elegir coche', mapa: 'Elegir mapa', rapida: 'Carrera rápida', amigo: 'Reta a un amigo', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
+    elegir: 'Elegir coche', mapa: 'Elegir mapa', rapida: 'Carrera rápida', amigo: 'Reta a tus amigos', ajustes: 'Ajustes', controles: 'Controles', donar: 'Cómprame una birra', volver: 'Volver',
     seguro: '¿Seguro? Pulsa otra vez',
     reparto: 'Marea <i>es</i>El Tiburón <i>con</i>Kahuna, Tía Chelo, Avi Quimet <i>y</i>Rita Revolts <i>y la aparición estelar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>y el</i>Padre Marejada <i>cientos de</i>bañistas <i>sin seguro</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -241,16 +241,17 @@ export default {
     drift1: ['Derrape de feria', 'Goma para todos'], drift2: ['Patinaje artístico', 'Un 9,8 del jurado'],
     position: ['Aparta, que quemo', 'Por la izquierda y sin intermitente', 'Adelantamiento de libro prohibido'],
   },
-  sala: { // jugar con un amigo por internet
-    titulo: 'Mano a mano', bajada: 'Crea una sala y manda el enlace. Quien lo abra corre contra ti, esté donde esté.', crear: 'Crear sala', enviar: 'Enviar enlace', copiado: 'Enlace copiado',
-    copialo: 'Cópialo de abajo', invita: '¿Te atreves? Te espero en la parrilla.', salir: 'Salir de la sala', reintentar: 'Volver a entrar', tu: 'Tú', amigo: 'Tu amigo', falta: 'Aún no ha llegado',
-    esta: 'En la sala', listo: 'A punto para correr', corre: 'Corriendo', cortado: 'Sin conexión', manda: 'Manda el enlace a tu amigo. Cuando lo abra, aparecerá aquí.',
-    dos: 'Tu amigo ya está aquí. Elegid coche y a correr.', solo: 'Tu amigo aún no ha llegado', espero: 'Esperando a que tu amigo también esté a punto', toca: 'Tu amigo ya está a punto. Te toca a ti',
-    sigue: 'Tu amigo aún está corriendo', seFue: 'Tu amigo ha salido de la sala', carga: 'Esperando a que cargue {nombre}', fuera: '{nombre} se ha ido', acaba: '{nombre} ha llegado',
-    perdido: 'Sin señal de {nombre}', conecta: 'Entrando en la sala', corte: 'Se ha cortado la conexión. Volviendo a entrar.', llena: 'En esta sala ya hay dos. Puedes crear otra.',
+  sala: { // jugar con amigos por internet
+    titulo: 'Todos contra todos', bajada: 'Crea una sala y manda el enlace. Cabéis hasta cuatro, estéis donde estéis.', crear: 'Crear sala', enviar: 'Enviar enlace', copiado: 'Enlace copiado',
+    copialo: 'Cópialo de abajo', invita: '¿Te atreves? Te espero en la parrilla.', salir: 'Salir de la sala', reintentar: 'Volver a entrar', tu: 'Tú', jugador: 'Jugador {n}', falta: 'Sitio libre',
+    esta: 'En la sala', listo: 'A punto para correr', corre: 'Corriendo', cortado: 'Sin conexión', manda: 'Manda el enlace a tus amigos. Cuando lo abran, aparecerán aquí.',
+    sois: 'Ya sois {n}. Elegid coche y a correr.', solo: 'Aún no ha llegado nadie más', espero: 'A punto para correr: {n} de {total}', toca: 'Todos están a punto. Solo faltas tú',
+    sigue: 'Aún hay gente corriendo', seFue: 'Ya no queda nadie más en la sala', carga: 'Esperando a que carguen todos', fuera: '{nombre} se ha ido', acaba: '{nombre} ha llegado',
+    perdido: 'Sin señal de {nombre}', conecta: 'Entrando en la sala', corte: 'Se ha cortado la conexión. Volviendo a entrar.', llena: 'En esta sala ya hay cuatro. Puedes crear otra.',
     version: 'El juego se ha actualizado. Vuelve a entrar.', relevo: 'Has abierto la sala en otra pestaña.', fallo: 'Ahora no se puede entrar en la sala. Comprueba la conexión o prueba más tarde.',
     pausa: 'Aquí la carrera no se para.', sola: 'Se ha perdido la conexión: esta la acabas por tu cuenta',
     nocarga: 'No se han podido cargar los coches. Comprueba la conexión y probad otra vez.',
+    salida: 'Salís en {s} s', apunta: 'Salen en {s} s. Aún puedes apuntarte', sinTi: 'Han empezado otra carrera sin ti: esta la acabas por tu cuenta', rinde: 'Se ha retirado',
   },
   mapas: { // textos: lo que cambia al jugar en ese mapa, con las mismas claves de arriba; { 1: ... } sobre una lista cambia solo esa frase
     titulo: '¿Mar, roca o nieve?', bajada: 'Zombis hay en todas partes. Tú solo eliges la temperatura.',

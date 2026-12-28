@@ -54,9 +54,12 @@ export function createHud(ctx, root) {
   events.on('action:photo', () => { if (ctx.game?.state === 'race') { hidden = !hidden; h.classList.toggle('ver', on && !hidden); } });
   const fly = (box, text, neg, style) => { const f = el(`<div class="vuela n2 ${neg ? 'neg' : ''}" style="${style}">${text}</div>`); box.append(f); f.addEventListener('animationend', () => f.remove()); };
 
-  function rebuild() {
+  /** Los coches de los demas, arriba. En una sala pueden irse a media carrera. */
+  function rivales() {
     chips = (ctx.vehicles?.list ?? []).filter((v) => !v.isPlayer).map((v) => { const i = el(`<i style="--c:${v.def?.color === '#15161a' ? '#8d8a86' : v.def?.color ?? '#c4161c'}">${carSvg(v.def?.id ?? v.id)}<u></u></i>`); return { v, i }; }); rv.replaceChildren(...chips.map((c) => c.i));
-    efectos.replaceChildren(); fxEls.clear(); shownCr = ctx.game?.credits ?? 0; addC = addT = 0; queue = []; cur = null; grito.replaceChildren(); cuenta3.replaceChildren(); seen.clear(); comboN = 0;
+  }
+  function rebuild() {
+    rivales(); efectos.replaceChildren(); fxEls.clear(); shownCr = ctx.game?.credits ?? 0; addC = addT = 0; queue = []; cur = null; grito.replaceChildren(); cuenta3.replaceChildren(); seen.clear(); comboN = 0;
   }
   events.on('race:reset', rebuild); // coches nuevos: los marcadores de antes ya no valen
   function setReviving(v) {
@@ -80,7 +83,7 @@ export function createHud(ctx, root) {
       if (put(pos, ordinal(G.position))) again(pos, 'sube');
       put(lap, tr('hud.vuelta', { n: Math.min(G.lap || 1, G.laps), total: G.laps })); const r = me?.race; if ((slowT -= dt) <= 0) { slowT = 0.05; put(lapT, G.fmt?.(Math.max(0, G.elapsed - (r?.lapStart ?? 0))) ?? ''); }
       const z = ctx.zombies; zBox.style.display = z?.total ? '' : 'none'; if (z?.total) put(zom, String(z.alive));
-      if (chips.length !== (ctx.vehicles?.list?.length ?? 1) - 1) rebuild();
+      if (chips.length !== (ctx.vehicles?.list?.length ?? 1) - 1) rivales();
       for (const c of chips) { const hp = c.v.wrecked ? 0 : Math.round((c.v.hp ?? 1) * 20) / 20; if (c.hp !== hp) { c.hp = hp; c.i.style.setProperty('--h', Math.max(0.06, hp)); c.i.classList.toggle('mal', hp < 0.35); c.i.classList.toggle('kO', !!c.v.wrecked); } }
       shownCr += (G.credits - shownCr) * Math.min(1, dt * 9); if (Math.abs(G.credits - shownCr) < 2) shownCr = G.credits; put(cr, n(shownCr));
       // combo

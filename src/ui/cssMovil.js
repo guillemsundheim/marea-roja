@@ -74,16 +74,18 @@ export const CSS_MOVIL = `
 @media (prefers-reduced-motion:reduce){#ui .gira svg g{animation:none;transform:rotate(-90deg)}}
 
 #ui.compacto .menu .logo{width:31rem}#ui.compacto .menu-ops{top:21.8rem}
-/* con la opcion del amigo hay una fila mas: Ajustes y Controles comparten la suya */
+/* con la opcion de los amigos hay una fila mas: Ajustes y Controles comparten la suya */
 #ui.compacto .junto .menu-ops,#ui.dedo .junto .menu-ops{grid-template-columns:auto 1fr;column-gap:3rem}#ui.compacto .junto .menu-ops{column-gap:1.2rem}#ui.compacto .junto .menu-ops .op.medio{font-size:2.9rem;padding:1.6rem 1.2rem 1.45rem 0}#ui.compacto .junto .menu-ops .op:not(.medio),#ui.dedo .junto .menu-ops .op:not(.medio){grid-column:1/-1}
 
-/* ---------- jugar con un amigo ---------- */
-#ui .amigo .hoja{width:52rem}#ui .amigo .hoja h1{line-height:1.04;text-wrap:balance}#ui .amigo .hoja .bajada{max-width:46rem;min-height:5.2rem;margin-bottom:2rem}
-#ui .quien{display:grid;gap:1rem;font-size:2.8rem;width:50rem}#ui .quien>div{display:grid;grid-template-columns:2.4rem 17rem 1fr;align-items:center;padding:1rem 1.4rem .8rem;background:rgba(11,47,54,.5);clip-path:polygon(0 6%,99.4% 0,100% 92%,.6% 100%)}
-#ui .quien i{width:1.3rem;height:1.3rem;border-radius:50%;background:#0b2f36}#ui .quien span{font-size:1.9rem}#ui .quien .esta i,#ui .quien .corre i{background:var(--crema)}#ui .quien .listo i{background:var(--sol)}#ui .quien .listo span{color:var(--sol)}#ui .quien .falta{opacity:.75}
+/* ---------- jugar con amigos ---------- */
+#ui .amigo .hoja{width:52rem}#ui .amigo .hoja h1{font-size:7.2rem;line-height:1.04;text-wrap:balance}#ui .amigo .hoja .bajada{max-width:46rem;min-height:5.2rem;margin-bottom:2rem}
+#ui .quien{display:grid;grid-template-columns:1fr 1fr;gap:.9rem;font-size:2.6rem;width:52rem}#ui .quien>div{display:grid;grid-template-columns:2.4rem 1fr;align-items:center;padding:.9rem 1.2rem .8rem;min-height:6.6rem;box-sizing:border-box;background:rgba(11,47,54,.5);clip-path:polygon(0 6%,99.4% 0,100% 92%,.6% 100%)}
+#ui .quien i{width:1.3rem;height:1.3rem;border-radius:50%;background:#0b2f36}#ui .quien span{grid-column:2;font-size:1.7rem}#ui .quien .esta i,#ui .quien .corre i{background:var(--crema)}#ui .quien .listo i{background:var(--sol)}#ui .quien .listo span{color:var(--sol)}#ui .quien .falta{opacity:.75}
 #ui .amigo .pila .op.sec{font-size:2.9rem}#ui .amigo .enlace{margin-top:2.2rem;font-size:1.6rem;color:#fbd9bb;user-select:text;-webkit-user-select:text;cursor:text;overflow-wrap:anywhere;max-width:50rem}
-#ui.compacto .amigo .hoja{width:50rem;top:1.8rem}#ui.compacto .amigo .hoja h1{font-size:5.4rem}#ui.compacto .amigo .hoja .bajada{min-height:4.9rem;margin-bottom:.8rem;font-size:1.85rem}#ui.compacto .quien{font-size:2.4rem;gap:.5rem;width:47rem}#ui.compacto .quien>div{padding:.7rem 1.2rem .5rem}#ui.compacto .quien span{font-size:1.8rem}
+#ui.compacto .amigo .hoja{width:50rem;top:1.8rem}#ui.compacto .amigo .hoja h1{font-size:5.4rem}#ui.compacto .amigo .hoja .bajada{min-height:4.9rem;margin-bottom:.8rem;font-size:1.85rem}#ui.compacto .quien{font-size:2.3rem;gap:.5rem;width:50rem}#ui.compacto .quien>div{padding:.5rem 1rem .4rem;min-height:5.4rem}#ui.compacto .quien span{font-size:1.65rem}
 #ui.compacto .amigo .pila .op.sec{font-size:2.7rem}#ui.compacto .amigo .enlace{margin-top:.6rem;font-size:1.5rem}
+#ui .ordre{list-style:none;margin:0 0 1.8rem;padding:0;width:44rem;font-size:2.4rem}#ui .ordre li{display:grid;grid-template-columns:2.6rem 1fr auto;align-items:baseline;padding:.45rem 0 .3rem;border-bottom:1px solid rgba(251,217,187,.25)}#ui .ordre i{font-style:normal;color:var(--sol)}#ui .ordre b{font-weight:400}#ui .ordre span{font-size:1.8rem}#ui .ordre .jo b{color:var(--sol)}#ui .ordre .corre,#ui .ordre .cec,#ui .ordre .fora{opacity:.75}
+#ui.compacto .ordre{margin-bottom:.6rem;width:40rem;font-size:2rem}#ui.compacto .ordre li{padding:.2rem 0 .1rem}#ui.compacto .ordre span{font-size:1.65rem}
 #ui .sala-av{position:absolute;left:50%;bottom:0;translate:-50% 0;z-index:5;padding:1rem 2.2rem .9rem;background:var(--tinta);color:var(--crema);font-size:2rem;line-height:1.2;clip-path:polygon(1% 0,99% 8%,100% 100%,0 100%);white-space:nowrap}#ui .sala-av:empty{display:none}
 #ui .sala-av.dreta{left:auto;right:2.4rem;translate:none}#ui .sala-av.petita{bottom:.4rem;font-size:1.4rem;padding:.4rem 1rem .3rem;opacity:.75;clip-path:none;border-radius:.5rem}#ui.compacto .sala-av.petita{font-size:1.7rem}
 #ui .nomcotxe{position:absolute;left:0;top:0;font-size:max(1.6rem,12px);line-height:1;text-shadow:0 0 4px #000,0 1px 2px #000;white-space:nowrap}

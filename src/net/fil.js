@@ -11,7 +11,7 @@ export function createFil(url, saluda, on) {
     /** Hora de la sala (ms) para un instante de performance.now(). */
     hora: (ms = performance.now()) => ms + (desfas ?? 0),
     di(m) { if (ws?.readyState !== 1) return false; const s = m instanceof ArrayBuffer ? m : JSON.stringify(m); fil.bytes += s.byteLength ?? s.length; fil.enviats++; ws.send(s); return true; },
-    /** Va corrigiendo la hora poco a poco, sin saltos que se noten en el coche del otro. */
+    /** Va corrigiendo la hora poco a poco, sin saltos que se noten en los coches de los demas. */
     batega(dt) { if (segur === null) return; const d = segur - desfas; desfas = Math.abs(d) > 60 ? segur : desfas + Math.sign(d) * Math.min(Math.abs(d), dt * 12); },
     /** Corriendo se pregunta la hora a menudo; en los menus basta un latido, que no despierta a la sala. */
     set corrent(v) { if (v === actiu) return; actiu = v; if (v) rafega(4); },

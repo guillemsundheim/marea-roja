@@ -71,7 +71,7 @@ export async function createGame(ctx) {
       showroom.hide();
       ctx.vehicles?.clear?.(); ctx.zombies?.reset?.(o.xarxa ? ctx.net?.horda : null);
       const rivals = cfg.rivals.map(carDef), slot = this.diff.slot, spawns = [];
-      for (const j of o.xarxa ?? []) { const p = ctx.track.gridSlot(j.lloc); spawns.push(ctx.vehicles.spawn(j.cotxe, { isPlayer: j.jo, ai: false, x: p.x, z: p.z, heading: p.heading, name: j.jo ? t('aviso.tu') : j.nom }).then((v) => { if (v) { v.lloc = j.lloc; if (!j.jo) { v.remot = v.manual = true; v.model.setPaint?.(...j.pintura); } } })); }
+      for (const [i, j] of (o.xarxa ?? []).entries()) { const p = ctx.track.gridSlot(i); spawns.push(ctx.vehicles.spawn(j.cotxe, { isPlayer: j.jo, ai: false, x: p.x, z: p.z, heading: p.heading, name: j.jo ? t('aviso.tu') : j.nom }).then((v) => { if (v) { v.lloc = j.lloc; if (!j.jo) { v.remot = v.manual = true; v.model.setPaint?.(...j.pintura); } } })); }
       if (!o.xarxa) for (let i = 0, k = 0; i <= rivals.length; i++) {
         const p = ctx.track.gridSlot(i), mine = i === slot, d = mine ? carDef(cfg.carId) : rivals[k++];
         spawns.push(ctx.vehicles?.spawn?.(d.id, { isPlayer: mine, x: p.x, z: p.z, heading: p.heading, name: mine ? t('aviso.tu') : d.driver }));
@@ -118,8 +118,8 @@ export async function createGame(ctx) {
       else finish('derrota', 'desguace');
     },
   };
-  /** La sala ha dicho en que puesto se ha llegado; solo: no se ha podido saber. */
-  game.arribaXarxa = (primero, solo) => { if (!solo) game.position = primero ? 1 : 2; finish(primero ? 'vueltas' : 'derrota', primero ? 'vueltas' : solo ? 'solo' : 'puesto'); };
+  /** La sala ha dicho en que puesto se ha llegado; 0: no se ha podido saber. */
+  game.arribaXarxa = (puesto) => { if (puesto) game.position = puesto; finish(puesto === 1 ? 'vueltas' : 'derrota', puesto === 1 ? 'vueltas' : puesto ? 'puesto' : 'solo'); };
   game.alDia = (v, n) => progress.alDia(v, n);
   /** En una sala, con el menu de pausa abierto la carrera sigue. */
   Object.defineProperty(game, 'corriendo', { get: () => game.state === 'race' || (!!ctx.net && game.state === 'paused' && game.beforePause === 'race') });

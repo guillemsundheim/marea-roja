@@ -1,4 +1,4 @@
-// El coche del otro jugador: aqui se simula con sus mandos (choca, vuela y rueda de verdad) y se le lleva con suavidad a donde
+// El coche de otro jugador: aqui se simula con sus mandos (choca, vuela y rueda de verdad) y se le lleva con suavidad a donde
 // su dueño dice que esta, adelantado al instante de ahora. Tras un golpe manda un momento la fisica de aqui, hasta que llega
 // lo que ha vivido su dueño; si no, chocar con el seria chocar con un coche sobre railes.
 import { clamp, smoothstep } from '../core/noise.js';
@@ -10,7 +10,7 @@ const HIST = 240; // pasos que se recuerdan para medir el error: dos segundos
 
 export class Remot {
   constructor(ctx, car) {
-    const { THREE } = ctx; this.ctx = ctx; this.car = car; this.s = null; this.guia = new Guia(THREE); this.tou = 9; this.retard = 40; this.perdut = false; this.sol = 0; this.desde = 0;
+    const { THREE } = ctx; this.ctx = ctx; this.car = car; this.s = null; this.guia = new Guia(THREE); this.tou = this.fre = 9; this.retard = 40; this.perdut = this.vist = false; this.sol = 0; this.desde = 0;
     this.dq = new THREE.Quaternion();
     this.hist = new Float64Array(HIST * 4); this.hi = 0; this.err = []; this.salts = 0; this.edats = []; this.encallat = 0; this.passes = 0; this.n = new THREE.Vector3();
     car.remot = car.manual = true;
@@ -21,7 +21,7 @@ export class Remot {
     const edat = t - s.t; this.retard += (edat - this.retard) * 0.1; this.edats.push(edat); this.mesura(s);
     const nou = this.guia.posa(s);
     this.s = s; this.perdut = false;
-    if (s.destrossat && !car.wrecked) { car.hp = 0; car.dmg.wreck(); }
+    if (s.destrossat && !car.wrecked) { car.lastHitBy = this.ctx.vehicles.list.find((c) => c.lloc === s.per) ?? null; car.lastHitT = this.ctx.time.t; car.hp = 0; car.dmg.wreck(); } // quien ha sido lo sabe su dueño
     else if (!s.destrossat && (car.wrecked || s.hp > car.hp + 0.02)) { car.repair(car.wrecked || s.hp > 0.99 ? 1 : (s.hp - car.hp) / (1 - car.hp)); car.wrecked = false; }
     if (!s.destrossat) { car.hp = Math.max(0.004, s.hp); car.damage.engine = s.motor; } car.nitro = s.nitro;
     if (car.ghost !== s.fantasma && !(this.sol > 0)) car.setGhost(s.fantasma);
@@ -42,11 +42,13 @@ export class Remot {
   }
   /** Contacto con mi coche en este paso. */
   toca() { this.tou = 0; }
+  /** Contacto con el coche de otro que tampoco es el mio: lo que haya pasado lo cuentan sus dos dueños, y aqui no se espera a nadie. */
+  frega() { this.fre = 0; }
   /** Antes de cada paso de fisica; t: hora de la sala al acabar el paso. */
   pas(h, t) {
-    const { car, s } = this; if (!s || car.removed) return; this.tou += h;
+    const { car, s } = this; if (!s || car.removed) return; this.tou += h; this.fre += h;
     const c = car.controls, edat = (t - s.t) / 1000; car.freeze(s.quiet);
-    if (this.sol > 0 && (this.sol -= h) <= 0) { if (car.overlapsCar()) this.sol = 0.1; else car.setGhost(s.fantasma); }
+    if (this.sol > 0 && (this.sol -= h) <= 0) { if (this.dins()) this.sol = 0.1; else car.setGhost(s.fantasma); }
     this.perdut = edat > PERDUT; if (this.perdut) { c.throttle = c.steer = c.nitro = c.brake = 0; c.handbrake = 1; return; }
     Object.assign(c, s.c); if (edat > AVANCE + 0.05) { c.throttle *= 0.5; c.nitro = 0; c.steer *= 0.6; return; } // corte breve: sigue rodando solo
     const d = this.guia.desti(t), p = car.pos, b = car.body, ex = d.p.x - p.x - d.v.x * h, ey = d.p.y - p.y - d.v.y * h, ez = d.p.z - p.z - d.v.z * h, /* el sitio que tocaba antes de este paso */ e = Math.hypot(ex, ey, ez);
@@ -61,11 +63,20 @@ export class Remot {
       const n = this.cap(), into = dx * n.x + dz * n.z - APOYO * h; if (into > 0) { dx -= n.x * into; dz -= n.z * into; }
       // si su dueño y yo no nos ponemos de acuerdo (el ya me ha pasado y aqui sigue detras), pasa a traves
       if (e > 1.2 && (this.encallat += h) > 0.35) { this.encallat = 0; this.passes++; this.tou = 9; car.setGhost(true); this.sol = 0.25; }
-    } else this.encallat = Math.max(0, this.encallat - h);
+    } else if (this.fre < 0.1 && e > 0.7) { if ((this.encallat += h) > 0.2) { this.encallat = 0; this.passes++; car.setGhost(true); this.sol = 0.25; } } // entre ellos ya se han pasado y aqui se estorban
+    else this.encallat = Math.max(0, this.encallat - h);
     b.setLinvel({ x: v.x + dx, y: v.y + (d.v.y + ey * kp - v.y) * f * terra, z: v.z + dz }, true);
     const q = this.dq.copy(car.rot).invert().premultiply(d.q); if (q.w < 0) { q.x *= -1; q.y *= -1; q.z *= -1; q.w *= -1; }
     const sn = Math.hypot(q.x, q.y, q.z), an = 2 * Math.atan2(sn, q.w), g = sn > 1e-5 ? (an * Math.min(KP, 9 / (an + 0.01))) / sn : 0, w = b.angvel();
     b.setAngvel({ x: w.x + (s.w.x + q.x * g - w.x) * f, y: w.y + (s.w.y + q.y * g - w.y) * f, z: w.z + (s.w.z + q.z * g - w.z) * f }, true);
+  }
+  /** Aun no puede volver a ser solido: tiene cerca mi coche, o esta metido de verdad dentro del de otro. Dos que van de lado no se estorban. */
+  dins() {
+    const { car } = this, me = this.ctx.vehicles.player, a = car.def, dins = (o) => { // cajas giradas, vistas desde arriba
+      const b = o.def, x = o.pos.x - car.pos.x, z = o.pos.z - car.pos.z, w = (c, d, n) => (d.length * Math.abs(c.forward.x * n.x + c.forward.z * n.z) + d.width * Math.abs(c.left.x * n.x + c.left.z * n.z)) / 2;
+      return Math.abs(o.pos.y - car.pos.y) < 1.6 && [car.forward, car.left, o.forward, o.left].every((n) => Math.abs(x * n.x + z * n.z) < w(car, a, n) + w(o, b, n) - 0.08);
+    };
+    return this.ctx.vehicles.list.some((o) => o !== car && !o.removed && (o === me ? o.pos.distanceTo(car.pos) < (o.def.length + a.length) * 0.52 : dins(o)));
   }
   /** Hacia donde queda mi coche visto desde este, en el plano: al punto mas cercano de su caja. */
   cap() {

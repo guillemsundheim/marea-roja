@@ -15,7 +15,7 @@ export default {
     recuperando: 'The graphics card has restarted. Recovering the picture…',
   },
   menu: {
-    elegir: 'Choose car', mapa: 'Choose map', rapida: 'Quick race', amigo: 'Race a friend', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
+    elegir: 'Choose car', mapa: 'Choose map', rapida: 'Quick race', amigo: 'Race your friends', ajustes: 'Settings', controles: 'Controls', donar: 'Buy me a beer', volver: 'Back',
     seguro: 'Sure? Press again',
     reparto: 'Marea <i>is</i>The Shark <i>with</i>Kahuna, Tía Chelo, Avi Quimet <i>and</i>Rita Revolts <i>guest starring</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>and</i>Padre Marejada <i>plus hundreds of uninsured</i>bathers <i>as themselves</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -241,14 +241,15 @@ export default {
     position: ['Hot plates, coming through', 'Mirror, signal, never mind', 'They don\'t teach that one'],
   },
   sala: {
-    titulo: 'Head to head', bajada: 'Make a room and send the link. Whoever opens it races you, wherever they are.', crear: 'Make a room', enviar: 'Send link', copiado: 'Link copied', copialo: 'Copy it below',
-    invita: 'Think you can beat me? I\'m on the grid.', salir: 'Leave room', reintentar: 'Try again', tu: 'You', amigo: 'Your friend', falta: 'Not here yet', esta: 'In the room', listo: 'Ready to race',
-    corre: 'Racing', cortado: 'No connection', manda: 'Send your friend the link. They\'ll show up here when they open it.', dos: 'Your friend is here. Pick your cars and race.',
-    solo: 'Your friend isn\'t here yet', espero: 'Waiting for your friend to be ready too', toca: 'Your friend is ready. Your turn', sigue: 'Your friend is still racing', seFue: 'Your friend has left the room',
-    carga: 'Waiting for {nombre} to load', fuera: '{nombre} has left', acaba: '{nombre} has finished', perdido: 'No signal from {nombre}', conecta: 'Joining the room',
-    corte: 'Connection lost. Getting back in.', llena: 'This room already has two players. You can make another.', version: 'The game has been updated. Try again.',
+    titulo: 'Free-for-all', bajada: 'Make a room and send the link. Up to four of you can race, wherever you are.', crear: 'Make a room', enviar: 'Send link', copiado: 'Link copied', copialo: 'Copy it below',
+    invita: 'Think you can beat me? I\'m on the grid.', salir: 'Leave room', reintentar: 'Try again', tu: 'You', jugador: 'Player {n}', falta: 'Open seat', esta: 'In the room', listo: 'Ready to race',
+    corre: 'Racing', cortado: 'No connection', manda: 'Send your friends the link. They\'ll show up here when they open it.', sois: 'There are {n} of you. Pick your cars and race.',
+    solo: 'Nobody else is here yet', espero: 'Ready to race: {n} of {total}', toca: 'Everyone\'s ready but you', sigue: 'The race isn\'t over yet', seFue: 'Everyone else has left the room',
+    carga: 'Waiting for everyone to load', fuera: '{nombre} has left', acaba: '{nombre} has finished', perdido: 'No signal from {nombre}', conecta: 'Joining the room',
+    corte: 'Connection lost. Getting back in.', llena: 'This room already has four players. You can make another.', version: 'The game has been updated. Try again.',
     relevo: 'You opened the room in another tab.', fallo: 'The room can\'t be reached right now. Check your connection or try later.', pausa: 'This race doesn\'t stop.', sola: 'Connection lost: you\'re finishing this one alone',
     nocarga: 'The cars didn\'t load. Check your connection and try again.',
+    salida: 'You start in {s} s', apunta: 'They start in {s} s. You can still join', sinTi: 'They started another race without you: you\'re finishing this one alone', rinde: 'Dropped out',
   },
   mapas: {
     titulo: 'Sea, rock or snow?', bajada: 'Zombies wherever you go. All you get to pick is the weather.',

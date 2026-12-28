@@ -51,9 +51,9 @@ En el móvil se cargan solos unos gráficos más ligeros (unos 20 MB en vez de 3
 
 En el iPhone y el iPad, para verlo a pantalla completa: Compartir y «Añadir a pantalla de inicio».
 
-## Con un amigo
+## Con amigos
 
-Menú > Reta a un amigo crea una sala y da un enlace. Quien lo abra corre contra ti, cada uno en su aparato. El mapa, las vueltas y la dificultad los elige quien ha creado la sala. No hay cuentas ni nombres, y la sala no guarda nada.
+Menú > Reta a tus amigos crea una sala para cuatro como mucho y da un enlace. Quien lo abra corre contra ti, cada uno en su aparato. El mapa, las vueltas y la dificultad los elige quien ha creado la sala. Se sale en cuanto están todos a punto; si lo están quien la ha creado y alguno más, a los que faltan se les esperan 30 segundos (un minuto si aún corren la carrera anterior). No hay cuentas ni nombres, y la sala no guarda nada.
 
 ## Desarrollo
 
@@ -61,7 +61,7 @@ Menú > Reta a un amigo crea una sala y da un enlace. Quien lo abra corre contra
 - `npm run build`: versión publicable en `dist/`, con los modelos comprimidos sin pérdida
 - `node tools/i18n_check.mjs`: comprueba que las traducciones están completas
 - `python tools/horda.py`: guarda el sitio de los zombis que se comparten en las salas; hay que pasarlo al cambiar un mapa
-- `node tools/sala.mjs`: sirve `dist/` con las salas incluidas, para probar el juego de dos en casa sin publicar nada
+- `node tools/sala.mjs`: sirve `dist/` con las salas incluidas, para probarlas en casa sin publicar nada
 - [docs/CONTRATO.md](docs/CONTRATO.md): cómo se reparten y se hablan los módulos
 - `tools/blender/`: scripts de Blender que generan modelos y texturas
 

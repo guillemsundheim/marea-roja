@@ -32,23 +32,27 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
     return p;
   }
 
-  /** Jugar con un amigo: crear la sala, mandarle el enlace y ver si ya ha llegado. Se vuelve a pintar con cada novedad (evento 'sala'). */
+  /** Jugar con amigos: crear la sala, mandarles el enlace y ver quien ha llegado. Se vuelve a pintar con cada novedad (evento 'sala'). */
   function sala() {
     const po = ctx.porta, net = ctx.net, mal = net?.fallo ?? (po.fallo && 'fallo'), dins = !!net?.estat && !mal, crea = () => po.crea(), fuera = () => { po.surt(); open('menu'); };
-    const p = page('amigo', `${tide(700, 860)}<div class="hoja"><h1 class="m gastado">${t('sala.titulo')}</h1><p class="bajada">${t('sala.' + (mal || (!po.codi ? 'bajada' : !dins ? 'conecta' : net.tallat ? 'corte' : net.trencada ? 'nocarga' : !net.altre ? (po.meva ? 'manda' : 'solo') : net.estat.corren.includes(net.altre.lloc) ? 'sigue' : 'dos')))}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
+    const diu = () => (mal || !po.codi || !dins || (net.trencada && !net.tallat) ? t('sala.' + (mal || (!po.codi ? 'bajada' : dins ? 'nocarga' : 'conecta'))) : net.frase);
+    const p = page('amigo', `${tide(700, 860)}<div class="hoja"><h1 class="m gastado">${t('sala.titulo')}</h1><p class="bajada">${diu()}</p><div class="pila"></div></div>`), pila = p.querySelector('.pila');
+    // si los demas solo han cambiado de coche no se repinta: se perderian la pulsacion a medias y el «¿seguro?». La cuenta atras la lleva tick
+    const clau = () => JSON.stringify([po.codi, po.fallo, ctx.net?.fallo, ctx.net?.tallat, ctx.net?.trencada, ctx.net?.estat && { ...ctx.net.estat, surt: 0, ara: 0 }]), era = clau(); p.canviada = () => ctx.net !== net || clau() !== era;
     if (!po.codi) { pila.append(nav.button(t('sala.crear'), crea), nav.button(t('menu.volver'), () => { po.fallo = false; open('menu'); })); nav.back = () => open('menu'); return p; }
     // salir pide una segunda pulsacion: al crear la sala, este boton aparece justo donde se acaba de pulsar
     nav.back = mal ? fuera : () => { nav.focus(nav.rows.length - 1); nav.pick(); };
     if (mal) pila.append(nav.button(t(mal === 'llena' ? 'sala.crear' : 'sala.reintentar'), () => (mal === 'llena' ? crea() : mal === 'version' ? location.reload() : po.entra(po.codi))));
     if (dins) {
-      const como = (g) => (!g ? 'falta' : !g.viu ? 'cortado' : g.llest ? 'listo' : net.estat.corren.includes(g.lloc) ? 'corre' : 'esta'), yo = { ...net.estat.gent.find((g) => g.lloc === net.jo), viu: !net.tallat }, enlace = po.enlace;
-      pila.before(el(`<div class="quien">${[['tu', yo], ['amigo', net.altre]].map(([k, g]) => `<div class="${como(g)}"><i></i><b class="m">${t('sala.' + k)}</b><span>${t('sala.' + como(g))}</span></div>`).join('')}</div>`));
+      const como = (g) => (!g ? 'falta' : !g.viu ? 'cortado' : g.llest ? 'listo' : net.estat.corren.includes(g.lloc) ? 'corre' : 'esta'), L = net.estat.gent.map((g) => (g.lloc === net.jo ? { ...g, viu: !net.tallat } : g)), enlace = po.enlace, baj = p.querySelector('.bajada');
+      while (L.length < 4) L.push(null); p.tick = () => { const s = diu(); if (baj.textContent !== s) baj.textContent = s; }; // la cuenta atras va bajando
+      pila.before(el(`<div class="quien">${L.map((g) => `<div class="${como(g)}"><i></i>${g ? `<b class="m">${g.lloc === net.jo ? t('sala.tu') : t('sala.jugador', { n: g.lloc + 1 })}</b>` : ''}<span>${t('sala.' + como(g))}</span></div>`).join('')}</div>`));
       const b = nav.button(t('sala.enviar'), async () => {
         const dice = (k) => { const s = b.querySelector('span'); s.textContent = t(k); setTimeout(() => { s.textContent = t('sala.enviar'); }, 2500); };
         if (MOVIL && navigator.share) try { await navigator.share({ title: 'MAREA ROJA', text: t('sala.invita'), url: enlace }); return; } catch (e) { if (e.name === 'AbortError') return; }
         try { await navigator.clipboard.writeText(enlace); dice('sala.copiado'); } catch { dice('sala.copialo'); getSelection()?.selectAllChildren(p.querySelector('.enlace')); } // con el mando, o sin https, el navegador no deja: se copia a mano
       }, 'envia');
-      pila.append(b, nav.button(t('mapas.garaje'), () => open('garaje'))); if (net.amo && !net.estat.corren.includes(net.altre?.lloc)) pila.append(nav.button(t('menu.mapa'), () => open('mapas'), 'sec'));
+      pila.append(b, nav.button(t('mapas.garaje'), () => open('garaje'))); if (net.amo && !net.altres.some((g) => net.estat.corren.includes(g.lloc))) pila.append(nav.button(t('menu.mapa'), () => open('mapas'), 'sec'));
       pila.after(el(`<p class="enlace">${enlace.replace(/^https?:\/\//, '')}</p>`));
     }
     pila.append(mal ? nav.button(t('sala.salir'), fuera, 'sec') : nav.sure(t('sala.salir'), fuera, 'sec')); return p;
@@ -146,12 +150,15 @@ ${RESCATE ? `<p class="rescate m">${t('mapas.rescate', { mapa: lugar(RESCATE), o
     const news = [r.news.time && t('cuenta.recCarrera'), r.news.lap && t('cuenta.recVuelta'), r.news.credits && r.credits > base && t('cuenta.recCreditos'), ...r.unlocked.map((id) => t('cuenta.tuyo', { coche: t(`coche.${id}.nombre`) }))].filter(Boolean);
     const marks = [r.zombies.total && t('cuenta.banistas', { n: r.zombies.killed, total: r.zombies.total }), r.rivals.total && t('cuenta.rivales', { n: r.rivals.down, total: r.rivals.total })].filter(Boolean);
     const sello = t(r.win ? 'cuenta.pagado' : 'cuenta.moroso');
-    const p = page('fin', `${tide(680, 800)}<div class="hoja"><h1 class="m gastado">${r.title}</h1><p class="bajada">${r.phrase}</p>${news.map((x) => `<p class="aviso-r m">${x}</p>`).join('')}<div class="pila"></div></div>
-<div class="papel cuenta"><h2 class="m">${t('cuenta.local')}</h2><p class="dir">${t('cuenta.mesa', { puesto: r.position, dificultad: r.difficulty, vueltas: t(r.laps === 1 ? 'cuenta.vuelta1' : 'cuenta.vueltasN', { n: r.laps }) })}${marks.length ? ` ${marks.join(', ')}.` : ''}</p>
+    const mesa = () => `${t('cuenta.mesa', { puesto: r.position, dificultad: r.difficulty, vueltas: t(r.laps === 1 ? 'cuenta.vuelta1' : 'cuenta.vueltasN', { n: r.laps }) })}${marks.length ? ` ${marks.join(', ')}.` : ''}`;
+    const p = page('fin', `${tide(680, 800)}<div class="hoja"><h1 class="m gastado">${r.title}</h1><p class="bajada">${r.phrase}</p>${ctx.net ? '<ol class="ordre"></ol>' : ''}${news.map((x) => `<p class="aviso-r m">${x}</p>`).join('')}<div class="pila"></div></div>
+<div class="papel cuenta"><h2 class="m">${t('cuenta.local')}</h2><p class="dir">${mesa()}</p>
 ${lines.map((l) => `<div class="linea m ${l[2] < 0 ? 'menos' : ''}"><span>${t('cuenta.' + l[0])}</span>${l[1] !== '' ? `<small>${typeof l[1] === 'number' ? '×' : ''}${l[1]}</small>` : ''}<u></u><b data-n="${l[2]}" style="font-weight:400">0</b></div>`).join('')}
 <div class="linea total m"><span>${t('cuenta.total')}</span><u style="border:0"></u><b data-n="${r.credits}" style="font-weight:400">0</b></div><div class="extras">${X.map(([a, b]) => `<span>${t('cuenta.' + a)}<b>${b}</b></span>`).join('')}</div><div class="sello m gastado2 ${sello.length > 7 ? 'largo' : ''}">${sello}</div></div>`);
     p.querySelector('.pila').append(nav.button(t('cuenta.otra'), () => g.restart()), nav.button(t('cuenta.garaje'), () => open('garaje')), nav.button(t('cuenta.menu'), () => g.toMenu()));
     nav.back = () => g.toMenu();
+    // en una sala, quien ha llegado y quien aun corre; se pone al dia con cada novedad (evento 'sala')
+    p.ordre = () => { const o = p.querySelector('.ordre'); if (!o || !ctx.net) return; p.querySelector('.dir').textContent = mesa(); o.innerHTML = ctx.net.taula.map((f, i) => `<li class="${f.jo ? 'jo ' : ''}${f.k}"><i class="m">${f.k === 'ha' ? i + 1 : ''}</i><b class="m">${f.jo ? t('sala.tu') : f.nom}</b><span>${f.k === 'ha' ? g.fmt(f.temps) : f.k === 'cec' ? '—' : t(f.k === 'fora' ? 'sala.rinde' : 'sala.corre')}</span></li>`).join(''); }; p.ordre();
     // recuento: línea a línea, con las cifras corriendo. Cualquier tecla no lo salta: dura menos de cuatro segundos.
     const L = [...p.querySelectorAll('.linea')]; let T = -0.75, seen = -1; // espera a que caiga la cuenta
     p.tick = (dt) => {

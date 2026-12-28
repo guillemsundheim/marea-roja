@@ -83,7 +83,7 @@ export async function createZombies(ctx) {
   const setClip = (z, c, restart) => { if (z.clip === c && !restart) return; z.clip0 = z.clip; z.ph0 = z.ph; z.clip = c; z.ph = CLIPS[c].once ? 0 : random(); z.blend = 1; };
   /** Hay alguien mirando ese sitio: 0 no, 1 de lejos, 2 de cerca. Asi se sabe si un esquiador puede desaparecer o salir de la nada. */
   const veu = (x, y, z) => { sph.center.set(x, y + 1, z); sph.radius = 3; return !near(x, z, 125) || !fr.intersectsSphere(sph) ? 0 : near(x, z, 55) ? 2 : 1; };
-  /** En una sala cuenta tambien lo que ve el otro. */
+  /** En una sala cuenta tambien lo que ven los demas. */
   const veuen = (x, y, z) => max(veu(x, y, z), comu?.aprop(x, z) ? 1 : 0);
   let alive = N, killed = 0; const stats = { ms: 0, ai: 0, draw: 0, visible: 0, active: 0 };
 

@@ -111,7 +111,7 @@ export class DamageModel {
 
   wreck() {
     const { car, ctx } = this; if (car.wrecked) return; car.wrecked = true; car.hp = 0; car.fire = 1; car.smoke = 1; this.burnT = 0; car.nitroOn = false;
-    const by = car.lastHitBy && ctx.time.t - car.lastHitT < 6 ? car.lastHitBy : null;
+    const by = car.per = car.lastHitBy && ctx.time.t - car.lastHitT < 6 ? car.lastHitBy : null; // per: en una sala, su dueño lo cuenta a los demas
     for (const g of this.glass) if (!g.broken) this.shatter(g);
     for (const p of this.parts) if (!p.gone && (p.type !== 'other' || Math.random() < 0.6) && Math.random() < 0.85) this.detach(p, 1.8);
     const a = Math.random() < 0.5 ? 0 : 1; this.detachWheel(a, 1.4); if (Math.random() < 0.7) this.detachWheel(a ? 2 : 3, 1.4);

@@ -1,5 +1,5 @@
 // Por donde ira un coche a partir de su ultima foto. Lo usa quien lo ve (remot.js), para adelantarlo al instante de ahora, y su
-// dueño (index.js), para saber cuanto se equivoca el otro y mandarle foto nueva solo cuando hace falta.
+// dueño (index.js), para saber cuanto se equivocan los demas y mandar foto nueva solo cuando hace falta.
 import { clamp } from '../core/noise.js';
 export const AVANCE = 0.35; // s que se adelanta como mucho
 const EJES = ['x', 'y', 'z'];

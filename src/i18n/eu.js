@@ -15,7 +15,7 @@ export default {
     recuperando: 'Txartel grafikoa berrabiarazi egin da. Irudia berreskuratzen…',
   },
   menu: {
-    elegir: 'Aukeratu autoa', mapa: 'Aukeratu mapa', rapida: 'Abiatu zuzenean', amigo: 'Lagun baten aurka', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
+    elegir: 'Aukeratu autoa', mapa: 'Aukeratu mapa', rapida: 'Abiatu zuzenean', amigo: 'Lagunen aurka', ajustes: 'Ezarpenak', controles: 'Kontrolak', donar: 'Erosi garagardo bat', volver: 'Itzuli',
     seguro: 'Ziur? Sakatu berriro',
     reparto: 'Marea <i>da</i>Marrazoa <i>eta harekin batera,</i>Kahuna, Tía Chelo, Avi Quimet <i>eta</i>Rita Revolts <i>eta, izar gonbidatu gisa,</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>eta</i>Padre Marejada <i>eta ehunka</i>bainulari <i>asegururik gabe</i>', // reparto de cine: los nombres de los pilotos no se traducen; el del coche, sí
   },
@@ -241,15 +241,16 @@ export default {
     position: ['Kendu hortik, sutan noa eta', 'Ezkerretik eta keinukaririk gabe', 'Autoeskolan debekatutako aurreratzea'],
   },
   sala: {
-    titulo: 'Buruz buru', bajada: 'Sortu gela bat eta bidali esteka. Irekitzen duena zure aurka lehiatuko da, dagoen lekuan dagoela.', crear: 'Sortu gela', enviar: 'Bidali esteka', copiado: 'Esteka kopiatuta',
-    copialo: 'Kopiatu behetik', invita: 'Ausartzen zara? Irteera-lerroan zain naukazu.', salir: 'Irten gelatik', reintentar: 'Saiatu berriro', tu: 'Zu', amigo: 'Zure laguna', falta: 'Oraindik ez da iritsi',
-    esta: 'Gelan', listo: 'Lehiatzeko prest', corre: 'Lasterketan', cortado: 'Konexiorik gabe', manda: 'Bidali esteka lagunari. Irekitzen duenean, hemen agertuko da.',
-    dos: 'Zure laguna hemen da. Aukeratu autoak, eta lehiara.', solo: 'Zure laguna oraindik ez da iritsi', espero: 'Zure laguna ere prest egoteko zain', toca: 'Zure laguna prest dago. Zure txanda da',
-    sigue: 'Zure laguna oraindik lasterketan dago', seFue: 'Zure laguna gelatik irten da', carga: '{nombre} kargatzeko zain', fuera: '{nombre} joan da', acaba: '{nombre} iritsi da',
-    perdido: '{nombre}: seinalerik ez', conecta: 'Gelan sartzen', corte: 'Konexioa eten da. Berriro sartzen.', llena: 'Gela honetan bi daude dagoeneko. Beste bat sor dezakezu.',
+    titulo: 'Denak denen aurka', bajada: 'Sortu gela bat eta bidali esteka. Gehienez lau sartzen zarete, zaudeten lekuan zaudetela.', crear: 'Sortu gela', enviar: 'Bidali esteka', copiado: 'Esteka kopiatuta',
+    copialo: 'Kopiatu behetik', invita: 'Ausartzen zara? Irteera-lerroan zain naukazu.', salir: 'Irten gelatik', reintentar: 'Saiatu berriro', tu: 'Zu', jugador: '{n}. jokalaria', falta: 'Leku librea',
+    esta: 'Gelan', listo: 'Lehiatzeko prest', corre: 'Lasterketan', cortado: 'Konexiorik gabe', manda: 'Bidali esteka lagunei. Irekitzen dutenean, hemen agertuko dira.',
+    sois: 'Dagoeneko {n} zarete. Aukeratu autoak, eta lehiara.', solo: 'Oraindik ez da beste inor iritsi', espero: 'Lehiatzeko prest: {n}/{total}', toca: 'Denak prest daude. Zu bakarrik falta zara',
+    sigue: 'Lasterketa ez da oraindik amaitu', seFue: 'Gelan ez da beste inor geratzen', carga: 'Denek kargatu arte zain', fuera: '{nombre} joan da', acaba: '{nombre} iritsi da',
+    perdido: '{nombre}: seinalerik ez', conecta: 'Gelan sartzen', corte: 'Konexioa eten da. Berriro sartzen.', llena: 'Gela honetan lau daude dagoeneko. Beste bat sor dezakezu.',
     version: 'Jokoa eguneratu da. Saiatu berriro.', relevo: 'Gela beste fitxa batean ireki duzu.', fallo: 'Orain ezin da gelan sartu. Begiratu konexioa edo saiatu geroago.',
     pausa: 'Hemen lasterketa ez da gelditzen.', sola: 'Konexioa galdu da: hau zure kontura amaituko duzu',
     nocarga: 'Ezin izan dira autoak kargatu. Begiratu konexioa eta saiatu berriro.',
+    salida: '{s} s barru aterako zarete', apunta: '{s} s barru aterako dira. Oraindik garaiz zabiltza', sinTi: 'Beste lasterketa bat hasi dute zu gabe: hau zure kontura amaituko duzu', rinde: 'Erretiratuta',
   },
   mapas: {
     titulo: 'Hotza ala beroa?', bajada: 'Zonbiak denetan daude. Zuk tenperatura baino ez duzu aukeratzen.',

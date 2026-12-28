@@ -1,4 +1,4 @@
-// La sala de dos jugadores en casa: sirve dist/ y hace de Cloudflare con el mismo codigo (sala/sala.js), todo por un puerto.
+// Las salas en casa: sirve dist/ y hace de Cloudflare con el mismo codigo (sala/sala.js), todo por un puerto.
 // node tools/sala.mjs [--puerto=8340] [--anada=ms --vaiva=ms --tall=0..1] [--son=ms] [--diario=fichero]   Enlace: http://<ip>:<puerto>
 // anada: retraso de cada tramo (subida y bajada); vaiva: lo que baila; tall: probabilidad de un corte de 300 ms por mensaje.
 // son: tras ese rato sin nada que hacer la sala se duerme y olvida la memoria, como un Durable Object (alli son 10 s).
@@ -72,10 +72,11 @@ class Casa {
   getWebSocketAutoResponseTimestamp(h) { return h.latido; }
   /** La sala, despertandola si dormia. */
   get viva() { this.ultimo = hora(); return this.sala ??= new Sala(this); }
-  mira() { // dormir solo se puede sin temporizadores pendientes: ni carrera ni nadie a quien se guarde el sitio
-    const s = this.sala; if (s && !s.cursa && s.gent.every((g) => g.ws) && hora() - this.ultimo > SON) { this.sala = null; this.siestas++; log(`[${this.codi}] se duerme`); }
+  mira() { // dormir solo se puede sin temporizadores pendientes: ni carrera, ni salida anunciada, ni nadie a quien se guarde el sitio
+    const s = this.sala, tornen = s && !this.getWebSockets().length && [...s.fugits.values()].some((t) => t > Date.now()); // estan recargando con otro mapa
+    if (s && !tornen && !s.cursa && !s.surt && s.gent.every((g) => g.ws) && hora() - this.ultimo > SON) { this.sala = null; this.siestas++; log(`[${this.codi}] se duerme`); }
     if (++this.seg >= 5 || !this.seg) { if (this.cuenta) log(`[${this.codi}] ${(this.cuenta / 5).toFixed(1)} mensajes/s`); this.seg = this.cuenta = 0; }
-    if (!this.getWebSockets().length && (!s || !s.gent.length)) { clearInterval(this.reloj); salas.delete(this.codi); }
+    if (!tornen && !this.getWebSockets().length && (!s || !s.gent.length)) { clearInterval(this.reloj); salas.delete(this.codi); }
   }
   entra(h) {
     if (this.viva.llena) return false; this.hilos.add(h);

@@ -95,15 +95,17 @@ export class VehicleDriver {
     }
   }
 
-  /** Nieve y hielo: polvo largo detras, abanico hacia fuera al derrapar y virutas donde el suelo es hielo. */
+  /** Nieve y hielo, rueda a rueda: el dibujo suelta la nieve hacia arriba y casi parada respecto al suelo (o hacia atras si patina), y al derrapar la rueda la empuja de lado. */
   nevada(v, q, i, x, y, z, surf, loose, slip, sp, spinning, k, dt, lod, bx, bz, fx, fz) {
-    if (k < .05) return; const { neu, em } = this, vel = v.velocity, rear = i > 1, lat = vel.x * fz - vel.z * fx, dr = Math.min(1, Math.abs(lat) / 7) * Math.min(1, slip * 1.6 + .3), gel = surf === 'ice';
-    const side = Math.abs(lat) > 1.5 ? -Math.sign(lat) * (.5 + .7 * dr) : (i & 1 ? -.35 : .35); let dx = bx - fz * side, dz = bz + fx * side; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const { neu } = this, vel = v.velocity, rear = i > 1, lat = vel.x * fz - vel.z * fx, dr = Math.min(1, Math.abs(lat) / 7) * Math.min(1, slip * 1.6 + .3), gel = surf === 'ice';
+    if (surf === 'snow') k = Math.min(1, sp / 18 + slip * .6 + spinning / 16) * (rear ? 1 : .65); if (k < .05) return; // en la honda ya vuela a poca marcha
+    const W = Math.min(34, sp + spinning), side = i & 1 ? -1 : 1, ob = (.25 + .025 * W) * side, ex = vel.x + bx * W * .84 + fz * ob, ez = vel.z + bz * W * .84 - fx * ob; // velocidad con que sale: la del coche menos la del dibujo, algo abierta hacia fuera
     q.dust += dt * (4 + 24 * k + 26 * dr) * (gel ? .16 : .25 + .75 * loose) * lod;
-    while (q.dust > 1) { q.dust--; neu.pols(x, y, z, vel.x * .30 + bx * spinning * .18 + dx * dr * 3, .2 + 1.3 * k + 1.2 * dr, vel.z * .30 + bz * spinning * .18 + dz * dr * 3, Math.min(1, (k * .75 + dr * .6) * (gel ? .4 : .45 + .55 * loose))); }
-    if (i === 2 && !gel && sp > 9) { const o = v.wheels[3]?.point ?? v.wheels[2].point, e = Math.min(1, (sp - 9) / 22) * (.45 + .55 * loose); q.smoke += dt * (6 + 22 * e) * lod; while (q.smoke > 1) { q.smoke--; neu.estela((x + o.x) / 2, (y + o.y) / 2, (z + o.z) / 2, vel.x, vel.z, e); } }
+    while (q.dust > 1) { q.dust--; neu.pols(x, y, z, vel.x * .30 + ex * .3, (.2 + 1.3 * k + 1.2 * dr) * (.1 + 1.4 * loose), vel.z * .30 + ez * .3, Math.min(1, (k * .75 + dr * .6) * (gel ? .4 : .45 + .55 * loose))); }
+    if (rear && !gel && sp > 6) { const e = Math.min(1, (sp - 6) / 22) * (.45 + .55 * loose); q.smoke += dt * (4 + 12 * e) * lod; while (q.smoke > 1) { q.smoke--; neu.estela(x, y, z, vel.x, vel.z, e, .1 + .9 * loose); } }
     q.spray += dt * (10 + 40 * k + 34 * dr) * (gel ? .5 : .30 + .70 * loose) * lod;
-    while (q.spray > 1) { q.spray--; if (gel) neu.gel(x, y, z, dx, dz, 1.5 + sp * .3 + spinning * .3, .25 + .5 * k + .8 * dr); else neu.raig(x, y, z, dx, dz, 2 + sp * .24 + spinning * .3 + 3 * dr, 1.3 + 4.2 * k + 1.6 * dr, .3 + .7 * k + .4 * dr, loose, y); }
+    if (gel) { const l = Math.hypot(ex, ez) || 1; while (q.spray > 1) { q.spray--; neu.gel(x, y, z, ex / l, ez / l, 1.5 + sp * .3 + spinning * .3, .25 + .5 * k + .8 * dr); } }
+    else while (q.spray > 1) { q.spray--; neu.raig(x, y, z, ex, ez, .5 + .05 * W + 1.4 * dr, (Math.min(6.4, 1 + W * .27) * (.45 + .55 * k) + 1.4 * dr) * (rear ? 1 : .6) * (.35 + .65 * loose), .3 + .7 * k + .4 * dr, loose, y); }
   }
 
   engine(v, s, dt, lod) {

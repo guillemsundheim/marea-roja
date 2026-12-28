@@ -3,6 +3,9 @@
 //  - ChunkSystem: trozos 3D que giran (cristal, astillas, chapa, hormigon, confeti, hojas)
 import * as THREE from 'three';
 import { lightGLSL, softGLSL, ballisticGLSL } from './shared.js';
+import { DEF } from '../core/track.js';
+
+const NEU = !!DEF.neu; // solo los mapas nevados cambian el texto de los sombreadores
 
 export const STREAK = { spark: 0, drop: 1, blood: 2, grain: 3, ember: 4 };
 export const CHUNK = { rock: 0, glass: 1, wood: 2, metal: 3, confetti: 4, leaf: 5, gore: 6 };
@@ -73,7 +76,8 @@ void main(){
     vec3 sun = SUN_R * vis, amb = mix(uGroundColor, uSkyColor, 0.6) * sv;
     if (vType == 1) c = aC.rgb * (sun * (0.5 + 9.0 * back * fract(aE.z * 13.7) * fract(aE.z * 13.7)) + amb * 0.7); // agua: brilla a contraluz
     else if (vType == 2) c = aC.rgb * (sun * (0.7 + 0.7 * back) + amb);
-    else c = aC.rgb * (sun * (0.8 + 1.6 * back) + amb);
+${NEU ? `    else if (aC.b > aC.r) { float g = fract(aE.z * 41.7); c = aC.rgb * (sun * (0.50 + 2.8 * back + 7.0 * step(0.86, g) * pow(abs(sin(uTime * (7.0 + 9.0 * g) + g * 311.0)), 16.0)) + amb * vec3(0.84, 0.94, 1.08)); } // nieve: gris azulada de cara, encendida contra el sol y algun cristal que destella
+` : ''}    else c = aC.rgb * (sun * (0.8 + 1.6 * back) + amb);
     al = aC.a * cover * (1.0 - smoothstep(0.75, 1.0, a)) * (vType == 1 ? 1.0 - rest : 1.0); c *= al; vBack = back;
   }
   vS = applyAtmosphere(vec3(0.0), p1); vT = applyAtmosphere(vec3(1.0), p1) - vS; vCol = vec4(c, al);
@@ -117,7 +121,7 @@ uniform float uTime; uniform vec3 uWind;
 ${lightGLSL}
 ${shared.vis}
 ${ballisticGLSL}
-varying vec3 vW; varying vec4 vCol; varying vec2 vVis; flat varying int vType; varying float vSeed; varying vec3 vO;
+varying vec3 vW; varying vec4 vCol; varying vec2 vVis; flat varying int vType; varying float vSeed; varying vec3 vO;${NEU ? ' varying vec4 vRod;' : ''}
 float h1(float n){ return fract(sin(n * 91.345) * 47453.5453); }
 void main(){
   float t = uTime - aA.w; vType = int(aE.w + 0.5); vSeed = aE.z;
@@ -129,12 +133,14 @@ void main(){
   else if (vType == 2) p.xy *= mix(1.0, 0.25, step(0.0, p.z)); // astilla en punta
   else if (vType == 0 || vType == 6 || vType == 3) p *= 0.25 + 1.25 * vec3(h1(aE.z * 7.0 + vid), h1(aE.z * 11.0 + vid), h1(aE.z * 13.0 + vid));
   else if (vType == 5) { p.x *= 1.0 - 1.6 * p.z * p.z; p.y += p.z * p.z * 6.0; }
-  vO = p; p *= aD.xyz;
+${NEU ? `  vRod = vec4(0.0); if (vType == 0 && aC.b > aC.r * 1.04 && aC.r > 0.7) { p = normalize(position) * (0.40 + 0.30 * h1(aE.z * 7.0 + vid)); vRod = vec4(normalize(position), 1.0); } // terron de nieve: redondeado
+` : ''}  vO = p; p *= aD.xyz;
   // gira mientras vuela; al posarse acaba tumbado (multiplo de PI sobre un eje horizontal)
   float an = aD.w * t, settle = aD.w * aB.w; float lie = floor(an / 3.14159265 + 0.5) * 3.14159265; an = mix(an, lie, rest); 
   float yaw = aE.z * 40.0 + (flutter ? t * 2.0 * (1.0 - rest) : 0.0), cy = cos(yaw), sy = sin(yaw), ca = cos(an), sa = sin(an);
   p = vec3(p.x, ca * p.y - sa * p.z, sa * p.y + ca * p.z); p = vec3(cy * p.x + sy * p.z, p.y, -sy * p.x + cy * p.z);
-  float a = t / aB.w; p *= 1.0 - smoothstep(0.86, 1.0, a);
+${NEU ? `  vRod.xyz = vec3(vRod.x, ca * vRod.y - sa * vRod.z, sa * vRod.y + ca * vRod.z); vRod.xyz = vec3(cy * vRod.x + sy * vRod.z, vRod.y, -sy * vRod.x + cy * vRod.z);
+` : ''}  float a = t / aB.w; p *= 1.0 - smoothstep(0.86, 1.0, a);
   vec3 w = c + p; w.y += aD.y * 0.5; vW = w; vVis = vec2(fxSunVis(c), fxSkyVis(c)); vCol = aC;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`,
@@ -142,15 +148,15 @@ void main(){
 precision highp float;
 ${lightGLSL}
 ${shared.fog}
-varying vec3 vW; varying vec4 vCol; varying vec2 vVis; flat varying int vType; varying float vSeed; varying vec3 vO;
+varying vec3 vW; varying vec4 vCol; varying vec2 vVis; flat varying int vType; varying float vSeed; varying vec3 vO;${NEU ? ' varying vec4 vRod;' : ''}
 void main(){
   vec3 n = normalize(cross(dFdx(vW), dFdy(vW))), v = normalize(cameraPosition - vW); if (dot(n, v) < 0.0) n = -n;
-  float ndl = dot(n, uSunDir), thin = (vType == 4 || vType == 5) ? 0.55 : vType == 1 ? 0.8 : 0.0;
+${NEU ? '  if (vRod.w > 0.5) n = normalize(mix(n, vRod.xyz, 0.75) + 1e-4);\n' : ''}  float ndl = dot(n, uSunDir), thin = (vType == 4 || vType == 5) ? 0.55 : vType == 1 ? 0.8 : 0.0;
   vec3 sun = uSunColor * vVis.x, amb = mix(uGroundColor, uSkyColor, n.y * 0.5 + 0.5) * vVis.y;
   vec3 h = normalize(uSunDir + v); float sp = pow(max(0.0, dot(n, h)), vType == 1 ? 220.0 : 40.0), fr = pow(1.0 - max(0.0, dot(n, v)), 5.0);
   vec3 alb = vCol.rgb;
   if (vType == 2) alb *= 0.72 + 0.5 * fract(sin(floor(vO.x * 9.0 + vSeed * 40.0) * 12.9) * 43758.5); // veta
-  float l = max(0.0, ndl) + thin * max(0.0, -ndl);
+  float l = max(0.0, ndl) + thin * max(0.0, -ndl);${NEU ? ' if (vRod.w > 0.5) l = max(0.0, ndl * 0.72 + 0.28);' : ''}
   vec3 c = alb * (sun * l * 0.3183 + amb) ;
   vec3 fd = uFlash.xyz - vW; c += alb * uFlashColor * uFlash.w / (1.0 + dot(fd, fd)) * 0.4;
   c += vCol.a * (sun * sp * (vType == 1 ? 9.0 : 1.4) * step(0.0, ndl) + uSkyColor * vVis.y * (0.04 + fr) * 0.9);

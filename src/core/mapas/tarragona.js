@@ -7,6 +7,7 @@ import { fbm, clamp, lerp, smoothstep } from '../noise.js';
 import { costa } from '../costa.js';
 import { abre } from './relleu.js';
 import RELLEU from './tarragona_relleu.js';
+import { urba } from '../../world/props/mapas/tarragona_ciutat_dades.js'; // solo datos, sin three
 
 /** x, y, z, semiancho de calzada */
 const CP = [
@@ -85,11 +86,12 @@ const VORES = [
 ];
 
 export default {
-  id: 'tarragona', mar: { mapa: { z0: 60 }, cinta: [-640, 656], escuma: { x0: -420, z0: 90 }, roques: [[-246, -140], [400, 620]] }, CP,
+  id: 'tarragona', mar: { mapa: { z0: 60 }, cinta: [-640, 656], escuma: { x0: -420, z0: 90 }, roques: [[-246, -140], [400, 620]],
+    vida: { rang: [-560, 380], volta: [-620, 900], velers: [[-260, 420, 1.3], [40, 260, -1.2], [300, 520, 1.8], [560, 340, -2.0], [820, 620, -1.1], [-120, 760, 1.5]], boies: { n: 26, x0: -190, pas: 21, D: 82 }, balises: [], barques: [], patins: [[60, 48, 2.2], [150, 55, 1.0], [-40, 50, -0.7]], carguer: [-1500, 3000], fondejats: [[-760, 1500, -0.5, 1], [250, 2050, -0.42, 0], [1250, 1650, -0.55, 1], [-1900, 2300, -0.46, 0]], gavines: [[-190, 120, 12], [-190, -20, 46], [0, 0, 36], [120, 135, 10], [300, 150, 12], [440, 330, 26]] } }, CP,
   /** Direccion hacia el sol: mediodia de Santa Tecla (23 de septiembre), sobre el mar. */
   sol: [0.12, 0.68, 0.73],
   horneado: { FILE: 'tarragona.bin', LIGHT: 'movil/tarragona.bin', caixa: { x: 900, z0: -960, z1: 560 } }, filas: 660,
-  defensa: [[1, 1972, 2049]], fachadas: 'font', ciutat: true, gespa: [380, 470], desnivells: true,
+  defensa: [[1, 1972, 2049]], fachadas: 'font', rebot: [27, 35, 9, 20], ciutat: true, gespa: [380, 470], desnivells: true,
   /** Boveda del circo: mas alta que un tunel de carretera, con ventanas y luz de dia en las bocas. talus: caida de la cubierta fuera de los muros. */
   volta: { half: 1.3, spring: 2.2, top: 9.3, roof: 11, llum: 7.6, talus: 12, color: [1, 0.86, 0.66], sol: true },
   capes: { steel: 'roma_carreu', dirt: 'roma_saulo' },
@@ -292,6 +294,7 @@ function create(E) {
       if (a <= p.hw) return 'asphalt'; const sw = sidewalk(p.s)[p.lat < 0 ? 0 : 1];
       if (sw && a <= p.hw + sw) return inRange(p.s, ZONES.muralla) ? 'dirt' : 'paving'; if (!sw && a <= p.hw + 0.6) return 'curb';
     }
+    if (p.dist < p.hw + 22.1 && inRange(p.s, ZONES.font, -2)) return 'paving';
     if (enArena(x, z) && elip(x, z).d < 26) return elip(x, z).d < 0 || (drecera(x, z)?.d ?? 9) < 0 ? 'dirt' : 'rock';
     if ((drecera(x, z)?.d ?? 9) < 0.5) return 'dirt'; if (terraceAt(x, z) > 0) return 'paving';
     const h = heightAt(x, z), d = coastZ(x) - z, r = rockyShore(x, z) > 0.5; if (h < -0.25) return 'water'; if (h < 0.55 && !r) return 'wetSand'; if (d < 56 && !r) return 'sand';
@@ -310,11 +313,12 @@ function create(E) {
   const MURALLA = { NE: [[425, -374], [417, -387], [412, -420], [408, -470], [403, -500], [372, -521], [340, -546], [313, -568], [285, -588], [266, -599]], E0: 2076, E1: 2446, EX: 10.2, GX: 3 };
   /** Jardin, pinar o ladera con hierba (1) frente a tierra batida (0). */
   function verd(x, z, p) {
-    const n = 0.35 * fbm(x / 24, z / 24, 3, 88), k = camp(x, z); let v = k > 0 ? 0.62 * k : 0;
+    if (p && p.dist < p.hw + 22.5 && inRange(p.s, ZONES.font, -2)) return 0; // la plaza va enlosada hasta las fachadas
+    const n = urba(x, z, p) ? 0 : 0.35 * fbm(x / 24, z / 24, 3, 88), k = camp(x, z); let v = k > 0 ? 0.62 * k : 0;
     if (enArena(x, z, 60)) v = Math.max(v, 0.85 * smoothstep(24, 34, elip(x, z).d)); v = Math.max(v, 0.7 * smoothstep(-250, -200, x) * smoothstep(345, 300, x) * smoothstep(-78, -52, z) * smoothstep(96, 84, z));
     { const c = circ(x, z); if (c.d < 110 && c.v > 20) v = c.d < 17 ? 0 : Math.max(v, 0.95 * smoothstep(17, 19.5, c.d) * smoothstep(110, 88, c.d) * smoothstep(48, 40, Math.max(c.w, -8 - c.w))); else if (c.d < 1) v = 0; v = Math.max(v, 0.95 * smoothstep(17, 10, outR(SOLARS.PRETORI, x, z))); } // cesped al pie de la fachada del circo; dentro, arena
     v = Math.max(v, 0.6 * smoothstep(110, 165, x) * smoothstep(-572, -608, z)); // sotobosque del pinar
-    if (p && p.dist < 62) v = Math.max(v, 0.75 * smoothstep(62, 30, p.dist) * Math.max(inner(p.s, ZONES.muralla, 24), inner(p.s, ZONES.cantonada, 24), inner(p.s, ZONES.pretori, 24)));
+    if (p && p.dist < 62) v = Math.max(v, 0.75 * smoothstep(62, 30, p.dist) * Math.max(inner(p.s, ZONES.muralla, 24), inner(p.s, ZONES.cantonada, 24), inner(p.s, ZONES.pretori, 24), inner(p.s, ZONES.baixada, 24)));
     return clamp(v + n, 0, 1);
   }
   /** Mascaras: [arena, hierba, roca, borde de carretera, sierra]. Devuelve la distancia a la orilla. */

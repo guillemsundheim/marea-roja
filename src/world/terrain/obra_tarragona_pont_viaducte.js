@@ -34,7 +34,7 @@ export function viaducte(M) {
     // pretil: zocalo, paño y albardilla; por fuera, cornisa sobre canecillos
     M.ribbon(A0, B + X0, (s) => { const { c, e, h } = prof(s, side); return mirall(side, [[c - 0.07, 0.02], [c - 0.07, Math.min(h, 0.24)], [c, Math.min(h, 0.30)], [c, h - 0.14], [c - 0.06, h - 0.14], [c - 0.06, h - 0.02], [c + 0.05, h + 0.03], [e - 0.05, h + 0.03], [e + 0.06, h - 0.02], [e + 0.06, h - 0.14], [e, h - 0.14], [e, 0.04], [e + 0.24, 0.0], [e + 0.24, -0.20], [e + 0.08, -0.34], [e, -0.34]]); }, ((q) => (side > 0 ? q : q.reverse()))([sill(0.86), sill(0.9), sill(0.96), sill(0.8), sill(1.06), sill(1.08), sill(1.02), sill(1.08), sill(1.06), sill(0.8), sill(0.94), sill(1.0), sill(1.02), sill(0.62), OMBRA]), { step: 2.5 });
     for (const s of [A0, B + X0]) { const { c, e, h } = prof(s, side), q = [[c - 0.07, -0.4], [e, -0.4], [e, h + 0.02], [c - 0.07, h + 0.02]]; M.cap(s, side > 0 ? q : q.map(([l, y]) => [-l, y]).reverse(), sill(0.95), s < A ? -1 : 1); }
-    CADENES.push([A0 + 0.6, B + X0 - 0.6, side, (s) => cara(s, side) - 0.08, -0.3, 1.4, 0.66, 'wall', 3]);
+    CADENES.push([A0 + 0.6, B + X0 - 0.6, side, (s) => cara(s, side) - 0.08, -0.3, 1.9, 0.66, 'wall', 3]);
     if (!MOVIL) for (let s = A - 2; s < B + 2; s += 1.12) { if (groundY(s, side * (w(s) + 0.4)) > y0(s) - 0.6) continue; M.box(s, side * (w(s) + 0.09), -0.44, [0.34, 0.20, 0.24], sill(0.78)); }
     // estribos macizos
     for (const [u, v] of [[A - X0 + 2, ARCS[0].a - EST], [ARCS.at(-1).b + EST, B + X0 - 2]]) { const m = Math.max(1, Math.round((v - u) / 2.5)); for (let i = 0; i < m; i++) { const p = lerp(u, v, i / m), q = lerp(u, v, (i + 1) / m); pany(side, p, q, Math.min(y0(p) - 1, fons(p, side * w(p))), Math.min(y0(q) - 1, fons(q, side * w(q)))); } }

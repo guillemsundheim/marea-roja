@@ -19,6 +19,8 @@ const pedra = (p, f = 1) => { const n = fbm((p.x + p.z) / 12, p.y / 5, 3, 191), 
 const ATALL = (() => { let a = null, b = null; for (let l = lDe(0); l < lDe(70); l += 0.5) { const v = O.viaAt(l), d = O.drecera(v.x, v.z); if (d && d.d < 0.4) { a ??= l; b = l; } } return [a, b]; })();
 /** Tramos [l0, l1] en los que la via va sobre un tablero y la caja del balasto se estrecha. */
 const PONT = (() => { const e = (l, o) => { const p = viaP(l, o, 0), q = T.project(p.x, p.z, {}); return Math.abs(q.lat) - q.hw; }, c = sAt(298, 75), lc = lDe(298); void c; const r = {}; for (const o of [-2.35, 0, 2.35]) { let a = lc, b = lc; while (e(a, o) < 3.4) a -= 0.25; while (e(b, o) < 3.4) b += 0.25; r[o] = [a, b]; } return r; })();
+/** Corte de la arcada del terraplen: el mismo atajo, medido en la cara de la arcada, que queda 5 m mar adentro y el atajo cruza en diagonal. */
+const ATALL_MUR = (() => { let a = null, b = null; for (let l = lDe(0); l < lDe(70); l += 0.5) { const v = O.viaAt(l); if ([4.4, 5.7].some((o) => (O.drecera(v.x - v.tz * o, v.z + v.tx * o)?.d ?? 9) < 0.4)) { a ??= l; b = l; } } return [a, b]; })();
 export const estret = (l) => (l > PONT[2.35][0] - 1.5 && l < PONT[-2.35][1] + 1.5) || (l > ATALL[0] - 1 && l < ATALL[1] + 1);
 
 export function via(M) { balast(M); mursPlatja(M); pontFerro(M); boca(M); }
@@ -33,7 +35,7 @@ function balast(M) {
 // ---------------------------------------------------------------- muro de arcos
 const FACE = 5.5, REC = 4.92, BAY = 4.2, MIG = 1.6, ALT = 0.36; // cara, fondo del nicho, modulo, media luz, cota del pretil
 function mursPlatja(M) {
-  const trams = [[lDe(x0), ATALL[0]], [ATALL[1], lDe(x1) + 0.1]], NA = MOVIL ? 5 : 8, G = (l, o) => { const p = viaP(l, o, 0); return ground(p.x, p.z) - p.y; };
+  const trams = [[lDe(x0), ATALL_MUR[0]], [ATALL_MUR[1], lDe(x1) + 0.1]], NA = MOVIL ? 5 : 8, G = (l, o) => { const p = viaP(l, o, 0); return ground(p.x, p.z) - p.y; };
   for (const [l0, l1] of trams) {
     const n = Math.round((l1 - l0) / BAY), w = (l1 - l0) / n, P = Array.from({ length: n + 1 }, (_, i) => { const v = O.viaAt(l0 + w * i); return [v.x, v.y, v.z]; });
     // pretil y cornisa

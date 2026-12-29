@@ -44,7 +44,7 @@ export function fites(k, ctx) {
   };
   if (M.tg_hotel_d) { ala('tg_hotel_d', 5.6, 38, 9); ala('tg_hotel_e', -38, -5.6, 8); }
   // ---- Roger de Lluria, en la punta del Balco: la bajada gira ante el, asi que se ve de frente desde s 3000 y, desde la playa, recortado sobre el muro
-  const [Lx, Lz] = [-213, -8.6]; gran('tg_lluria', Lx, k.ground(Lx, Lz) - 0.05, Lz, 1.95, [[0, 2.1, 0, 2.6, 2.1, 2.6]]); k.take(Lx, Lz, 6);
+  const [Lx, Lz] = [-214.2, -12.7]; gran('tg_lluria', Lx, k.ground(Lx, Lz) - 0.05, Lz, 1.95, [[0, 2.1, 0, 2.6, 2.1, 2.6]]); k.take(Lx, Lz, 6);
   // farolas de globos en el paseo del Balco: asoman por encima del muro
   if (M.ta_fanal) for (let s = 2952; s < 3085; s += 21) { const p = k.T.sample(s, 13.9, {}), y = k.ground(p.x, p.z); if (y > k.T.sample(s, 0, {}).y + 5) k.put('ta_fanal', p.x, p.z, { ry: p.heading, rad: 0.3 }); }
   for (const [r, w] of [[A, 9], [H, 12]]) for (let u = -r.L; u <= r.L; u += 9) for (const v of [-w / 2, w / 2]) { const [x, z] = lloc(r, u, v); k.take(x, z, 9); }

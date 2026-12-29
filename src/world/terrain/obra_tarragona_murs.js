@@ -58,10 +58,10 @@ function augusta(M) {
 function jardinera(M, side, a, b, { h = 0.66, m = MAMP_B, w = 0.9, planta = [0.40, 0.62, 0.28], alt = 1.16, e = (s) => pl(s, side) - 0.1, f = (s) => e(s) + obre(a, b, s, 1.4, 6), back = null, sol = SOL.calc, flor = null, tope = planta ? alt : h + 0.08 } = {}) {
   const g = 0.32; // el seto da la altura que para a un coche
   solat(M, side, a, b, (s) => f(s) + 0.05, sol); faixa(M, side, a, b, perfil(f, g, () => h, { peu: 0, cop: 0.09, back: back ?? (() => 0.2) }), mats(m)); cadena(side, a, b, (s) => f(s) - 0.05, tope, 0.9);
-  if (planta) tanca(M, side, a + 1, b - 1, (s) => f(s) + g + 0.02, w, () => 0, (s) => alt - 0.02 + 0.12 * fbm(s / 5, 3, 2, 7), { to: planta, id: Math.round(a) }); if (flor && !MOVIL) flors(M, side, a + 1.2, b - 1.2, (s) => f(s) + g + 0.05, w * 0.8, alt + 0.02, flor);
+  if (planta) tanca(M, side, a + 1, b - 1, (s) => f(s) + g + 0.02, w, () => 0, (s) => alt - 0.02 + 0.12 * fbm(s / 5, 3, 2, 7), { to: planta, id: Math.round(a) }); if (flor && !MOVIL) flors(M, side, a + 1.2, b - 1.2, (s) => f(s) + g + 0.05, w * 0.8, (s) => alt - 0.02 + 0.12 * fbm(s / 5, 3, 2, 7) + 0.16 * fbm(s / 0.9, 3.1, 2, 180 + Math.round(a)) + 0.10 * fbm(s / 3.7, 1, 2, 190 + Math.round(a)), flor);
 }
 /** Flores de lantana: cuadraditos sueltos sobre el seto. */
-function flors(M, side, a, b, e, w, h, cols) { for (let s = a, i = 0; s < b; s += 0.16, i++) { const c = cols[i % cols.length], q = s + 0.1 * h1(i), o = e(q) + w * h1(i + 0.3) - 0.12, y = h + 0.10 * h1(i * 1.7) - 0.45 * Math.max(0, 0.25 - h1(i + 0.3)), r = 0.045 + 0.03 * h1(i * 2.3), p = punts(q, side, o, y), n = T.sample(q, 0, {}); M.quad(q, V(p.x - n.tx * r, p.y, p.z - n.tz * r), V(p.x + n.tx * r, p.y, p.z + n.tz * r), V(p.x + n.tx * r + n.rx * side * r, p.y + r * 1.6, p.z + n.tz * r + n.rz * side * r), V(p.x - n.tx * r + n.rx * side * r, p.y + r * 1.6, p.z - n.tz * r + n.rz * side * r), { layer: L.concrete, tint: c }); } }
+function flors(M, side, a, b, e, w, h, cols) { for (let s = a, i = 0; s < b; s += 0.16, i++) { const c = cols[i % cols.length], q = s + 0.1 * h1(i), o = e(q) + w * h1(i + 0.3) - 0.12, y = h(q) - 0.06 + 0.05 * h1(i * 1.7) - 0.45 * Math.max(0, 0.25 - h1(i + 0.3)), r = 0.045 + 0.03 * h1(i * 2.3), p = punts(q, side, o, y), n = T.sample(q, 0, {}); M.quad(q, V(p.x - n.tx * r, p.y, p.z - n.tz * r), V(p.x + n.tx * r, p.y, p.z + n.tz * r), V(p.x + n.tx * r + n.rx * side * r, p.y + r * 1.6, p.z + n.tz * r + n.rz * side * r), V(p.x - n.tx * r + n.rx * side * r, p.y + r * 1.6, p.z - n.tz * r + n.rz * side * r), { layer: L.concrete, tint: c }); } }
 const LANT = [[1.9, 0.42, 0.10], [2.0, 0.85, 0.12], [1.7, 0.30, 0.16]];
 
 /** Horquilla del Pretori: jardin a los dos lados; el de dentro impide cortar la curva. */
@@ -108,7 +108,7 @@ function falsaBraga(M) {
 
 /** Bajada del Balco: pretil bajo a la izquierda, con el mar detras, de la boca del atajo al viaducto. */
 function baixada(M) {
-  const a = 2921, b = 3119, e = (s) => pl(s, -1) - 0.40 + obre(a, b, s, 1.4, 7) * (s < 3000 ? 1 : 0); solat(M, -1, a, b, (s) => e(s) + 0.05, SOL.calc); pretilReixa(M, -1, a, b, e, { zoc: 0.62, tot: 1.02, tope: 1.5, m: { ...CARREU_G, tint: [1.02, 1.0, 0.98] } });
+  const a = 2932, b = 3119, e = (s) => pl(s, -1) - 0.40 + obre(a, b, s, 2.4, 10) * (s < 3000 ? 1 : 0); solat(M, -1, a, b, (s) => e(s) + 0.05, SOL.calc); pretilReixa(M, -1, a, b, e, { zoc: 0.62, tot: 1.02, tope: 1.5, m: { ...CARREU_G, tint: [1.02, 1.0, 0.98] } });
 }
 
 /** Choques del murete de la playa (road.js, promenade), con las puntas en rampa en el grupo del mundo para que tambien las ruedas suban por ellas. */

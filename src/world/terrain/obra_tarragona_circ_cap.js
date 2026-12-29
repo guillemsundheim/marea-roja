@@ -74,7 +74,7 @@ function pas(M) {
 
 /** Muros de la arena por el norte y por levante, con el terreno de la ciudad detras. */
 function arena(M) {
-  const v = C.v0, P2 = (w, v_) => [C.x + v_ * C.nx + w * C.nz, C.z + v_ * C.nz - w * C.nx], fe = fW(C.w1, C.r), e = 0.45, w0 = -34; // hasta meterse en la pared de la boveda
+  const v = C.v0, P2 = (w, v_) => [C.x + v_ * C.nx + w * C.nz, C.z + v_ * C.nz - w * C.nx], fe = fW(C.w1, C.r), e = 0.45, w0 = -32.05; // hasta meterse en la pared de la boveda, sin asomar por dentro
   const pts = [P2(w0, v - e), P2(C.w1 + e, v - e), XZ(C.r + 1.5, fW(C.w1 + e, C.r + 1.5))], cam = cami(pts.slice().reverse()), peu = () => C.y, alt = (u) => { const q = cam.at(u); return Math.max(C.y + 2.6, terra(q.x - q.nx * 2.2, q.z - q.nz * 2.2) + 0.95) + 0.25 * fbm(u / 4, 3, 2, 361); };
   muralla(M, cam, { alt, peu, gruix: 0.9, id: 55, menjat: 0.35, pedac: 1.1, relleu: MOVIL ? 0 : 0.6, pas: 6 }); { const Q = pts.map(([x, z]) => [x, C.y, z]); xoc([Q[0], Q[1]], 1.1, 0.5, 4.2); xoc([Q[1], Q[2]], 1.1, 0.5, 4.2); }
   // hileras de cimientos en la arena, a ras: la barrera de los carros y los muros medievales

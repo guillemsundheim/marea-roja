@@ -35,12 +35,15 @@ export function ciutat(k, ctx) {
     if (est === EST.BALCONS) for (let i = 0; i < nb; i++) { posa('b_tcorn', i + 0.5, c.top - 0.05); if (estil.balustre && Q[1] > 0.45) posa('b_tbal', i + 0.5, c.top + 0.1, 1, '#ffffff', 1, -0.16); }
   }
 
+  /** Cota maxima de un tejado en (x, z) para que desde la curva del Pretori se vea la Catedral por encima; sin limite fuera de esa vista. */
+  const ULLS = [660, 690, 720, 745].map((s) => { const p = P(s, -2); return [p.x, p.y + 2.2, p.z]; });
+  function sostreCat(x, z, R = 7) { let y = 1e9; for (const e of ULLS) { const d = Math.hypot(x - e[0], z - e[2]), a = Math.atan2(x - e[0], e[2] - z), m = R / d; if (d > 12 && d < 330 && a > Math.atan2(143 - e[0], e[2] + 464) - m && a < Math.atan2(238 - e[0], e[2] + 466) + m) y = Math.min(y, e[1] + (60 - e[1]) * d / 320 - 1.6); } return y; }
   /** Hilera de casas a lo largo de la calzada, entre s0 y s1. lat(s): distancia de la fachada al eje. estil: { ample:[min,max], plantes:[min,max], fons:[min,max], h0, fh, colors, vell: parte de casas viejas, teula, velam, balustre }. */
   function front(s0, s1, costat, lat, estil) {
     const lots = [], baralla = []; let s = s0; const color = () => { if (!baralla.length) { baralla.push(...estil.colors); for (let i = baralla.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [baralla[i], baralla[j]] = [baralla[j], baralla[i]]; } } return baralla.pop(); }; // sin repetir color hasta gastarlos todos
     while (s < s1 - 3) { let w = rnd(...estil.ample); if (s1 - s - w < 4) w = s1 - s; const vell = r() < estil.vell; lots.push({ a: s, b: s + w, vell, n: Math.round(rnd(estil.plantes[0] - 0.49, estil.plantes[1] + 0.49)) - (vell && estil.plantes[1] > 4 ? 1 : 0), d: rnd(...estil.fons), wall: color(), llavor: Math.floor(r() * 256), h0: estil.h0 ?? 3.9, fh: (estil.fh ?? 3.1) * rnd(0.96, 1.06) }); s += w; }
     const en = (q, l) => { const p = P(q, costat * l); return [p.x, p.z]; };
-    for (const l of lots) { const la = lat(l.a), lb = lat(l.b); l.A = en(l.a, la); l.B = en(l.b, lb); l.A2 = en(l.a, la + l.d); l.B2 = en(l.b, lb + l.d); const c = [l.A, l.B, [(l.A[0] + l.B[0]) / 2, (l.A[1] + l.B[1]) / 2]].map((p) => ground(p[0], p[1])), e = [l.A2, l.B2].map((p) => ground(p[0], p[1])); l.y0 = Math.max(...c) + 0.05; l.peu = [Math.min(...c) - 0.4, Math.min(...e, l.y0) - 0.5]; l.top = l.y0 + l.h0 + (l.n - 1) * l.fh; }
+    for (const l of lots) { const la = lat(l.a), lb = lat(l.b); l.A = en(l.a, la); l.B = en(l.b, lb); l.A2 = en(l.a, la + l.d); l.B2 = en(l.b, lb + l.d); const c = [l.A, l.B, [(l.A[0] + l.B[0]) / 2, (l.A[1] + l.B[1]) / 2]].map((p) => ground(p[0], p[1])), e = [l.A2, l.B2].map((p) => ground(p[0], p[1])); l.y0 = Math.max(...c) + 0.05; { const lim = sostreCat((l.A2[0] + l.B2[0]) / 2, (l.A2[1] + l.B2[1]) / 2); while (l.n > 1 && l.y0 + l.h0 + (l.n - 1) * (l.fh ?? 3) > lim) l.n--; } l.peu = [Math.min(...c) - 0.4, Math.min(...e, l.y0) - 0.5]; l.top = l.y0 + l.h0 + (l.n - 1) * l.fh; }
     lots.forEach((l, i) => {
       const o = { ...l, rec: pannells ? 0.42 : 0, est: l.vell ? EST.VELLA : EST.BALCONS, nb: Math.max(1, Math.round(Math.hypot(l.B[0] - l.A[0], l.B[1] - l.A[1]) / (l.vell ? 3.2 : 2.9))), roof: r() < estil.teula ? 'teula' : 'terrat', tops: [lots[i - 1]?.top ?? -1e3, lots[i + 1]?.top ?? -1e3], nivel: 0, estil, front: true };
       if (costat > 0) { [o.A, o.B] = [o.B, o.A]; [o.A2, o.B2] = [o.B2, o.A2]; o.tops.reverse(); }
@@ -70,7 +73,7 @@ export function ciutat(k, ctx) {
   function caseta(a, b, na, nb, w, d, o) {
     const nx = na * U[0] + nb * V[0], nz = na * U[1] + nb * V[1], [x, z] = mon(a, b), rx = nz, rz = -nx, c = (u, v) => [x + rx * u - nx * v, z + rz * u - nz * v], A = c(-w / 2, 0), B = c(w / 2, 0), A2 = c(-w / 2, d), B2 = c(w / 2, d), m = c(0, d / 2);
     for (const q of [A, B, A2, B2, m]) if (!net(q[0], q[1], o.aire ?? 1)) return null; if (!free(m[0], m[1], Math.min(w, d) * 0.42) || o.veto?.(m[0], m[1])) return null;
-    const g = [A, B, A2, B2].map((q) => ground(q[0], q[1])), y0 = Math.max(g[0], g[1]) + 0.05; return { A, B, A2, B2, y0, peu: [Math.min(g[0], g[1]) - 0.5, Math.min(g[2], g[3], y0) - 0.5], top: y0 + (o.n - 1) * (o.fh ?? 3) + (o.h0 ?? 3.3), cx: m[0], cz: m[1], ...o };
+    const g = [A, B, A2, B2].map((q) => ground(q[0], q[1])), y0 = Math.max(g[0], g[1]) + 0.05, lim = sostreCat(m[0], m[1]); while (o.n > 1 && y0 + (o.h0 ?? 3.3) + (o.n - 1) * (o.fh ?? 3) > lim) o.n--; if (y0 + (o.h0 ?? 3.3) > lim + 1.5) return null; return { A, B, A2, B2, y0, peu: [Math.min(g[0], g[1]) - 0.5, Math.min(g[2], g[3], y0) - 0.5], top: y0 + (o.n - 1) * (o.fh ?? 3) + (o.h0 ?? 3.3), cx: m[0], cz: m[1], ...o };
   }
   /** Hilera entre medianeras a lo largo de U (dir 0) o de V (dir 1), desde (a, b), larg metros, mirando a sg. */
   function filera(a, b, dir, larg, sg, d, gen) {

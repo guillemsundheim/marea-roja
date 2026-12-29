@@ -47,7 +47,7 @@ export function createStyle(ctx, game) {
     const v = ctx.vehicles?.player; if (!live() || !v) return;
     if (!e.car && !e.byPlayer) return;
     game.zombiesKilled++; game.stats.kills++;
-    if (e.sec) { const got = (e.points || RULES.killBase) * combo.mult; game.addCredits(got, 'atropello'); game.stats.killCredits += got; game.addTime(0.4 * game.diff.kill, 'atropello'); return; } // los que caen de lo alto del castell: el derrumbe se cobra aparte, y en cadena valdrian una fortuna
+    if (e.sec) { const got = e.points || RULES.killBase; game.addCredits(got, 'atropello'); game.stats.killCredits += got; game.addTime(0.4 * game.diff.kill, 'atropello'); return; } // los que caen de lo alto del castell: el derrumbe se cobra aparte, y en cadena valdrian una fortuna
     recent.push(now); recent = recent.filter((t) => now - t < 0.55);
     const kmh = Math.abs(v.speedKmh ?? 0), n = recent.length, kd = kindDeck(e.kind), sub = [];
     const zs = ctx.zombies, left = zs?.total ? 1 - (zs.alive ?? zs.total) / zs.total : 0; // cuantos menos quedan, más tiempo da cada uno: el exterminio tiene que salir a cuenta

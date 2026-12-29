@@ -114,10 +114,15 @@ const axisGLSL = ({ K, p, x0, x1, z0, z1 }, px, pz, out0) => /* glsl */`
 function tunnelGLSL() {
   const v = track.DEF.volta, r = v ? Math.max(track.sample(track.ZONES.tunel[0] + 9).hw, track.sample(track.ZONES.tunel[1] - 9).hw) + v.half + 1.2 : 0; // boveda propia: su ancho y su alto
   const A = axis(track.ZONES.tunel, 6), px = A.z1 - A.z0 > A.x1 - A.x0 ? 12 : 2; // la caja, holgada hacia los hastiales
+  const C = v && track.LLOC?.CIRC, [ca, cb] = C ? [C.arcs[1], C.arcs[0]].map((d) => track.sample(track.ZONES.tunel[1] - 7 - d, -C.cant)) : [], cl = C ? Math.hypot(cb.x - ca.x, cb.z - ca.z) : 1; // pared calada hacia la arena: por fuera es calle, y por sus arcos entra cielo
+  const calat = C ? `
+  { vec2 cv = p.xz - vec2(${f(ca.x)}, ${f(ca.z)}); float ct = dot(cv, vec2(${f((cb.x - ca.x) / cl)}, ${f((cb.z - ca.z) / cl)})), cg = dot(cv, vec2(${f((cb.z - ca.z) / cl)}, ${f((ca.x - cb.x) / cl)}));
+    float ck = smoothstep(-1.0, 1.0, ct) * (1.0 - smoothstep(${f(cl - 1)}, ${f(cl + 1)}, ct));
+    inside *= 1.0 - ck * step(-3.0, cg) * smoothstep(${f(C ? C.cant - 0.6 : 0)}, ${f(C ? C.cant - 0.1 : 0)}, best); d = min(d, 6.0 + 1.3 * max(0.0, -cg) + 99.0 * (1.0 - ck)); }` : '';
   return /* glsl */`
 float mrSkyVis(vec3 p){${axisGLSL(A, px, 9, '1.0')}
   float inside = (1.0 - smoothstep(${v ? `${f(r)}, ${f(r + 1)}` : track.DEF.cova ? '10.5, 11.5' : '8.6, 9.6'}, best)) * (1.0 - smoothstep(${v ? `${f(v.top + 1.4)}, ${f(v.top + 2.4)}` : '8.5, 9.5'}, p.y - y));
-  float d = min(u, 1.0-u) * ${f(A.len)};
+  float d = min(u, 1.0-u) * ${f(A.len)};${calat}
   return mix(1.0, 0.025 + 0.975*exp(-max(0.0, d-1.0)/11.0), inside * smoothstep(0.0, 2.0, d));
 }`;
 }
@@ -129,10 +134,10 @@ float mrSkyVis(vec3 p){${axisGLSL(A, px, 9, '1.0')}
  * lamps: [[x, y, z]...] en mundo; color: [r, g, b]; sunRgb: irradiancia del sol.
  */
 export function localLightGLSL({ sunDir, sunRgb, lamps, color }) {
-  const h = Math.hypot(sunDir.x, sunDir.z), T = axis(track.ZONES[track.DEF.fachadas], 9), wall = [0.092, 0.073, 0.054];
+  const h = Math.hypot(sunDir.x, sunDir.z), T = axis(track.ZONES[track.DEF.fachadas], 9), wall = [0.092, 0.073, 0.054], R = track.DEF.rebot ?? [11, 19, 3, 11]; // rebot: a que distancia del eje y a que altura se apaga el rebote de las fachadas
   return /* glsl */`
-float mrTown(vec3 p){${axisGLSL(T, 20, 20, '0.0')}
-  return (1.0 - smoothstep(11.0, 19.0, best)) * smoothstep(0.0, 0.05, min(u, 1.0-u)) * (1.0 - smoothstep(3.0, 11.0, p.y - y));
+float mrTown(vec3 p){${axisGLSL(T, R[1] + 1, R[1] + 1, '0.0')}
+  return (1.0 - smoothstep(${R[0]}.0, ${R[1]}.0, best)) * smoothstep(0.0, 0.05, min(u, 1.0-u)) * (1.0 - smoothstep(${R[2]}.0, ${R[3]}.0, p.y - y));
 }
 vec3 mrAmbient(vec3 E, vec3 p, vec3 N){
   E = mix(E, vec3(dot(E, vec3(0.2126, 0.7152, 0.0722))) * ${v3(LOOK.ambiente.tono)}, ${f(LOOK.ambiente.gris)}) * ${f(LOOK.ambiente.k)};

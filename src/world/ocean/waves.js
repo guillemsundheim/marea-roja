@@ -3,6 +3,8 @@
 //  - rompientes: trenes de olas que avanzan hacia la orilla segun la distancia a costa D
 //  - resaca: lamina de agua que sube y baja por la arena tras cada rompiente
 import { rng, clamp, lerp, smoothstep } from '../../core/noise.js';
+import { COSTA } from '../../core/track.js';
+import { costaGLSL } from '../../core/costa.js';
 
 export const G = 9.81;
 export const NW = 12;
@@ -28,6 +30,11 @@ export const WAVES = (() => {
 const phase = new Float64Array(NW);
 
 // ---------------------------------------------------------------- GLSL
+/** Linea de la costa: la tabla del mapa (track.COSTA) o la formula de Sitges. */
+const COSTA_GLSL = COSTA ? costaGLSL(COSTA) : /* glsl */`float coastZ(float x){
+  float a=(x-440.)/62., b=(x-655.)/88., c=(x-276.)/72.;   // la misma formula que core/track.js
+  return 44.+9.*sin(x/95.+.6)+5.*sin(x/41.)-88.*exp(-a*a)+100.*exp(-b*b)+30.*exp(-c*c*c*c)+60.*smoothstep(520.,700.,-x);
+}`;
 export const WAVES_GLSL = /* glsl */`
 #define NW ${NW}
 #define T_SHORE ${T_SHORE.toFixed(3)}
@@ -35,10 +42,7 @@ export const WAVES_GLSL = /* glsl */`
 uniform vec4 uWave[NW];   // kx, kz, amplitud, fase
 uniform float uShoreP;    // t / T_SHORE (envuelto)
 
-float coastZ(float x){
-  float a=(x-440.)/62., b=(x-655.)/88., c=(x-276.)/72.;   // la misma formula que core/track.js
-  return 44.+9.*sin(x/95.+.6)+5.*sin(x/41.)-88.*exp(-a*a)+100.*exp(-b*b)+30.*exp(-c*c*c*c)+60.*smoothstep(520.,700.,-x);
-}
+${COSTA_GLSL}
 /* Desplazamiento Gerstner; cutoff = longitud de onda minima representable */
 vec3 gerstner(vec2 p,float cutoff){
   vec3 d=vec3(0.);

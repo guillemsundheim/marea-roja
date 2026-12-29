@@ -6,10 +6,11 @@ import { ABISMO, groundY, pushOut } from './ground.js';
 import * as sitges from './mapas/sitges.js';
 import * as montserrat from './mapas/montserrat.js';
 import * as nuria from './mapas/nuria.js';
+import * as tarragona from './mapas/tarragona.js';
 import { CLIP } from './anim.js';
 import { Pista } from './pistes.js';
 
-const MAPAS = { sitges, montserrat, nuria };
+const MAPAS = { sitges, montserrat, nuria, tarragona };
 const MAX = MOVIL ? 165 : 340; // la extincion total debe ser posible en una carrera
 export function layout(ctx, names) {
   const R = rng(20770), out = [], { sample, wrapS, project, START_S } = T, obst = ctx.props?.obstacles ?? [], q = {}, ray = new ctx.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });

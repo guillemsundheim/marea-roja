@@ -82,7 +82,7 @@ export async function createRender(ctx) {
   }
   // Las lamparas del tunel son las del terreno; ese modulo aun no existe, pero su trazado es JS puro
   const layout = await import('../world/terrain/layout.js').catch(() => null), lamps = layout?.tunnelLamps ?? defaultLamps();
-  patchChunks({ fog, sunDir, lamps: lamps.length > 0, local: localLightGLSL({ sunDir, sunRgb, lamps, color: [80, 40, 13.6] }) });
+  patchChunks({ fog, sunDir, lamps: lamps.length > 0, local: localLightGLSL({ sunDir, sunRgb, lamps, color: (track.DEF.volta?.color ?? [1, 0.5, 0.17]).map((c) => c * 80) }) });
   let hold = null, next = null; // calidad pedida cuyos pases aun se compilan
   function applyQuality(name) {
     next = null; quality = name; Q = QUALITIES[name];
@@ -238,6 +238,6 @@ float mrSceneDepth(vec2 uv){ float d = texture2D(tDepth, uv).r; return cameraNF.
 
 /** Respaldo si no esta el trazado del terreno: mismas lamparas sacadas del circuito. */
 function defaultLamps() {
-  const [a, b] = track.ZONES.tunel, out = []; for (let s = a + 11; s < b - 9; s += 11.2) { const p = track.sample(s, 0); out.push([p.x, p.y + 6.35, p.z]); }
+  const [a, b] = track.ZONES.tunel, out = [], alt = track.DEF.volta?.llum ?? 6.35; for (let s = a + 11; s < b - 9; s += 11.2) { const p = track.sample(s, 0); out.push([p.x, p.y + alt, p.z]); }
   return out;
 }

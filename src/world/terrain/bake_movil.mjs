@@ -19,7 +19,7 @@ const base = (d, x, z, size) => {
   if (T.LLOC && size <= 32 && d < 130 && cantoLosa(x, z, size)) return 1;
   if (d > 40 || size > 32) return far(d);
   T.project(x, z, q); const al = Math.abs(q.lat), r = size * 0.75, e = [-4, 0, 4].map((k) => q.hw + (T.sidewalk(T.wrapS(q.s + k))[q.lat < 0 ? 0 : 1] || 0.1)), lo = Math.min(...e), hi = Math.max(...e);
-  const bridge = [0, 1].some((k) => Math.abs(q.s - T.ZONES.puente[k]) < 5) && al < 20, inside = !bridge && al + r < lo - 2; // del todo tapado: no se dibuja, da igual
+  const bridge = T.ZONES.puente && [0, 1].some((k) => Math.abs(q.s - T.ZONES.puente[k]) < 5) && al < 20, inside = !bridge && al + r < lo - 2; // del todo tapado: no se dibuja, da igual
   if (T.inRange(q.s, T.ZONES.tunel, 14) && al - r < 16) return 1;
   return bridge || (!inside && al - r < hi + 1) ? 1 : far(d);
 };

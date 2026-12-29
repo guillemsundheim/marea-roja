@@ -1,6 +1,7 @@
 // Horneados del mar al cargar: detalle de olas (FFT en CPU, animacion en bucle), mapa de costa y textura de espuma.
 import * as THREE from 'three';
 import { rng, clamp, lerp, smoothstep } from '../../core/noise.js';
+import { DEF } from '../../core/track.js';
 
 // ---------------------------------------------------------------- FFT 2D compleja in situ (N potencia de 2)
 function makeFFT(N) {
@@ -98,7 +99,7 @@ export function bakeDetail(aniso = 8) {
 const _tmp = []; const tmp = (i, n) => (_tmp[i] ??= new Float32Array(n));
 
 // ---------------------------------------------------------------- mapa de costa
-export const MAP = { x0: -960, z0: -72, w: 2048, h: 512, c: 4 }; // 1 m/texel la altura; c = m/texel de la distancia
+export const MAP = { x0: -960, z0: -72, w: 2048, h: 512, c: 4, ...DEF.mar.mapa }; // 1 m/texel la altura; c = m/texel de la distancia
 export function bakeShore(track) {
   const { x0, z0, w, h, c } = MAP, half = THREE.DataUtils.toHalfFloat;
   // distancia con signo a la orilla (D > 0 mar adentro) y direccion hacia el mar

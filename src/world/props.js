@@ -7,9 +7,10 @@ import { Landmarks } from './props/landmarks.js';
 import { populate as sitges } from './props/mapas/sitges.js';
 import { populate as montserrat } from './props/mapas/montserrat.js';
 import { populate as nuria } from './props/mapas/nuria.js';
+import { populate as tarragona } from './props/mapas/tarragona.js';
 import { omplirOmbra } from '../render/neu_llum.js';
 
-const MAPAS = { sitges, montserrat, nuria };
+const MAPAS = { sitges, montserrat, nuria, tarragona };
 
 export async function createProps(ctx) {
   const t0 = performance.now(), assets = await loadAssets(ctx), t1 = performance.now();

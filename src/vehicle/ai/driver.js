@@ -152,8 +152,8 @@ export class Driver {
     if (car.nitro < 0.06 || !straight || (this.runS && this.gapDist < 70)) this.nitroOn = false;
 
     // --- atascos, vuelcos y extravios
-    const off = tp.dist > hw + FAR || (Math.abs(tp.lat) < hw + SIDE && tp.y - car.pos.y > 2.5);
-    this.lostT = cut ? (Math.abs(this.cutPos.lat) > this.cut.half + 3 && Math.abs(tp.lat) > hw + 1.5 ? this.lostT + h : 0) : off ? this.lostT + h : MONT && Math.abs(tp.lat) > hw + 2.5 ? this.lostT + h * 0.5 : 0; // por fuera del pretil no hay por donde volver: a los 4-5 s, grua
+    const off = tp.dist > hw + (this.runS ? 34 : FAR) || (Math.abs(tp.lat) < hw + SIDE && tp.y - car.pos.y > 2.5);
+    this.lostT = cut ? (Math.abs(this.cutPos.lat) > this.cut.half + 3 && Math.abs(tp.lat) > hw + 1.5 ? this.lostT + h : 0) : off ? this.lostT + h : MONT && !this.runS && Math.abs(tp.lat) > hw + 2.5 ? this.lostT + h * 0.5 : 0; // por fuera del pretil no hay por donde volver: a los 4-5 s, grua
     if (car.progress > this.markP + 6 || !this.markP) { this.markP = car.progress; this.markT = 0; } else this.markT += h;
     if (cut && this.cutPos.i > this.cutMark + 2) { this.cutMark = this.cutPos.i; this.markT = 0; this.markP = 0; }
     if (this.revT > 0) {
@@ -221,7 +221,7 @@ export class Driver {
     if (this.mode === 'attack') { this.mode = 'race'; this.target = null; this.modeT = lerp(6, 1.2, a) * (0.6 + rnd()); return; }
     this.modeT = 0.5 + rnd() * 0.7;
     const will = a ** 0.7, wild = this.difficulty > 0.8; let best = null, bs = 0.14, lead = null, pack = false;
-    for (const o of list) { if (!o.wrecked && (!lead || o.progress > lead.progress)) lead = o; if (o !== car && o.ai?.mode === 'attack' && o.ai.target === player) pack = true; }
+    for (const o of list) { if (!o.wrecked && (!lead || (o.race?.progress ?? o.progress) > (lead.race?.progress ?? lead.progress))) lead = o; if (o !== car && o.ai?.mode === 'attack' && o.ai.target === player) pack = true; }
     for (const o of list) {
       if (o === car || o.wrecked || o.ghost) continue;
       const ds = Math.abs(deltaS(o.trackPos.s, car.trackPos.s)); if (ds > 60) continue;

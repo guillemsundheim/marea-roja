@@ -10,7 +10,7 @@ import { OMBRA, uniformsLlum } from '../../render/neu_llum.js';
 import * as neu from '../../render/neu_terreny.js'; // suelo, calzada y hielo del mapa nevado: cadenas vacias en los demas
 
 /** Metros hasta la boca mas cercana, a lo largo del tunel (uTun: su caja en planta). */
-const boca = (p) => NEU ? `(uTun.w - uTun.z > uTun.y - uTun.x ? min(${p}.z - uTun.z, uTun.w - ${p}.z) : min(${p}.x - uTun.x, uTun.y - ${p}.x))` : `min(${p}.x - uTun.x, uTun.y - ${p}.x)`;
+const boca = (p) => NEU || DEF.volta ? `(uTun.w - uTun.z > uTun.y - uTun.x ? min(${p}.z - uTun.z, uTun.w - ${p}.z) : min(${p}.x - uTun.x, uTun.y - ${p}.x))` : `min(${p}.x - uTun.x, uTun.y - ${p}.x)`;
 
 const COMMON = /* glsl */`
 uniform sampler2DArray tLayA; uniform sampler2DArray tLayB; uniform sampler2D tWear;
@@ -398,7 +398,7 @@ ${neu.OBRA}  // pie batido por el mar
 export function createMaterials(tex, { lamps, tunnelBox, crosswalks, decals, startS, length, decalTexture, sol }) {
   const V4 = (a) => new THREE.Vector4(...a);
   const shared = { ...(NEU && { sol, tNeu: { value: neu.mapaNeu() }, ...uniformsLlum() }),
-    ...tex.uniforms, uLamp: { value: lamps.map((l) => V4([...l, 0])) }, uTun: { value: V4(tunnelBox) }, uLampColor: { value: new THREE.Color(1.0, 0.50, 0.17).multiplyScalar(80) },
+    ...tex.uniforms, uLamp: { value: lamps.map((l) => V4([...l, 0])) }, uTun: { value: V4(tunnelBox) }, uLampColor: { value: new THREE.Color(...(DEF.volta?.color ?? [1.0, 0.50, 0.17])).multiplyScalar(80) },
     uCross: { value: crosswalks.map((s) => V4([s, 0, 0, 0])) }, uStart: { value: startS }, uLen: { value: length }, tDecal: { value: decalTexture }, uDecal: { value: decals.map(V4) },
   };
   const ground = build(shared, 'ground', {
@@ -410,7 +410,7 @@ export function createMaterials(tex, { lamps, tunnelBox, crosswalks, decals, sta
   const road = build(shared, 'road', { pars: ROAD_PARS, vpars: 'attribute vec4 aR; attribute vec4 aQ; varying vec4 vR; varying vec4 vQ;\n', vert: 'vR = aR; vQ = aQ;', surface: ROAD });
   Object.assign(road.defines, { CROSS: crosswalks.length, DECALS: decals.length });
   const bp = { pars: BUILT_PARS + 'float band_(float x, float w){ float a = fwidth(x); return smoothstep(w + a, w - a, abs(x)); }\n', vpars: 'attribute vec2 aUv; attribute vec4 aL; attribute vec3 aTint; varying vec2 vUV2; varying vec4 vL; varying vec3 vTint;\n', vert: 'vUV2 = aUv; vL = aL; vTint = aTint;', surface: BUILT };
-  const built = build(shared, 'built', bp); road.defines.INDOOR = built.defines.INDOOR = 1;
+  const built = build(shared, 'built', bp); if (!DEF.volta?.sol) road.defines.INDOOR = built.defines.INDOOR = 1; /* volta.sol: boveda con ventanas, la sombra ya la dan los mapas de sombra */
   const gel = NEU && build({ ...shared, uGelT: { value: 0 } }, 'gel', { pars: neu.GEL_PARS, vpars: 'attribute vec2 aGel; varying vec2 vG;\n', vert: neu.GEL_VERT, surface: neu.GEL });
   return { ground, rocks, road, built, shared, gel };
 }

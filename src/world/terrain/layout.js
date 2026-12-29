@@ -8,14 +8,17 @@ export const len = ([a, b]) => wrapS(b - a);
 export const taper = (s, r, f) => { if (!r) return 0; const [a, b] = r, l = wrapS(b - a), d = wrapS(s - a); return d > l ? 0 : smoothstep(0, f, Math.min(d, l - d)); };
 
 // ---------------------------------------------------------------- tunel
-export const PORTAL_A = Z.tunel[0] + 7, PORTAL_B = Z.tunel[1] - 7;
-export const VAULT = { half: 1.4, spring: 3.0, top: 7.1, roof: 9.1 }; // half: fuera del semiancho
+/** Tuneles de la vuelta: la zona 'tunel' y, si las hay, 'tunel2', 'tunel3'... a, b: planos de las bocas. PORTAL_A/B: los del primero. */
+export const TUNELS = Object.keys(Z).filter((k) => /^tunel\d*$/.test(k)).map((k) => ({ zona: k, a: Z[k][0] + 7, b: Z[k][1] - 7 }));
+export const PORTAL_A = TUNELS[0]?.a ?? 1e6, PORTAL_B = TUNELS[0]?.b ?? -1e6;
+const MT_TALUS = T.LLOC ? 2.4 : 0.55;
+export const VAULT = { half: 1.4, spring: 3.0, top: 7.1, roof: 9.1, llum: 6.35, talus: MT_TALUS, ...DEF.volta }; // half: fuera del semiancho; talus: caida de la cubierta fuera de los muros
 /** Distancia (m) al interior del tunel desde el plano de la boca mas cercana; negativa fuera. */
-export const tunnelDepth = (s) => Math.min(s - PORTAL_A, PORTAL_B - s);
+export const tunnelDepth = (s) => { let m = -1e6; for (const t of TUNELS) m = Math.max(m, Math.min(s - t.a, t.b - s)); return m; };
 export const tunnelLamps = [];
-for (let s = PORTAL_A + 4; s < PORTAL_B - 2; s += 11.2) { const p = sample(s, 0); tunnelLamps.push([p.x, p.y + 6.35, p.z]); }
+for (const t of TUNELS) for (let s = t.a + 4; s < t.b - 2; s += 11.2) { const p = sample(s, 0); tunnelLamps.push([p.x, p.y + VAULT.llum, p.z]); }
 /** Caja del tunel en planta [x0, x1, z0, z1]: 11 m a los lados y 5 mas alla de las bocas. */
-export const tunnelBox = (() => { const b = [1e9, -1e9, 1e9, -1e9], a = sample(PORTAL_A), c = sample(PORTAL_B), [mx, mz] = Math.abs(c.x - a.x) > Math.abs(c.z - a.z) ? [5, 11] : [11, 5]; for (let s = PORTAL_A - 6; s < PORTAL_B + 6; s += 4) { const p = sample(s); b[0] = Math.min(b[0], p.x - mx); b[1] = Math.max(b[1], p.x + mx); b[2] = Math.min(b[2], p.z - mz); b[3] = Math.max(b[3], p.z + mz); } return b; })();
+export const tunnelBoxes = TUNELS.map(({ a: A, b: B }) => { const b = [1e9, -1e9, 1e9, -1e9], a = sample(A), c = sample(B), [mx, mz] = Math.abs(c.x - a.x) > Math.abs(c.z - a.z) ? [5, 11] : [11, 5]; for (let s = A - 6; s < B + 6; s += 4) { const p = sample(s); b[0] = Math.min(b[0], p.x - mx); b[1] = Math.max(b[1], p.x + mx); b[2] = Math.min(b[2], p.z - mz); b[3] = Math.max(b[3], p.z + mz); } return b; }), tunnelBox = tunnelBoxes[0] ?? [1e6, 1e6, 1e6, 1e6];
 /** Muro guia de la entrada: arranca escondido tras el final del quitamiedos derecho y se cierra en diagonal hasta la aleta. */
 export const GUIDE = { a: PORTAL_A - 51, b: PORTAL_A - 15.6, side: 1 };
 /** Distancia de su cara al borde de la calzada. */
@@ -23,7 +26,7 @@ export const guideOff = (s) => 2.43 + 2.0 * clamp((GUIDE.b - s) / (GUIDE.b - GUI
 const _t = {};
 /** 0 = luz de dia, 1 = lo mas oscuro del tunel. */
 export function tunnelDarkness(x, z) {
-  if (x < tunnelBox[0] || x > tunnelBox[1] || z < tunnelBox[2] || z > tunnelBox[3]) return 0;
+  if (!tunnelBoxes.some((b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3])) return MT?.fosca?.(x, z) ?? 0; // fosca: bovedas fuera de la calzada
   const p = project(x, z, _t); if (Math.abs(p.lat) > p.hw + VAULT.half + 0.6) return 0;
   const d = tunnelDepth(p.s); return d <= 0 ? 0 : 0.96 * (1 - Math.exp(-d / 11));
 }
@@ -37,7 +40,7 @@ for (let i = 0; i < 10 && Z.paseo; i++) { const s = wrapS(Z.paseo[0] + 36 + i * 
 export const gapDist = (s) => { let m = 1e9; for (const g of beachGaps) { const d = Math.abs(wrapS(s - g.s + LENGTH / 2) - LENGTH / 2) - g.w / 2; if (d < m) m = d; } return m; };
 /** Altura del bordillo: baja en los cruces y muere en los extremos de cada tramo de acera. */
 export function curbHeight(s, zone) {
-  let h = 0.12 * taper(s, Z[zone], 4); if (zone === 'tunel') h = 0.12 * smoothstep(-9, -5, tunnelDepth(s));
+  let h = 0.12 * taper(s, Z[zone], 4); if (/^tunel/.test(zone)) h = 0.12 * smoothstep(-9, -5, tunnelDepth(s));
   for (const c of CROSSWALKS) h *= lerp(0.12, 1, smoothstep(2.4, 3.6, Math.abs(s - c)));
   return h;
 }
@@ -76,7 +79,7 @@ const N1 = Math.ceil(LENGTH), kf = new Float32Array(N1), dl = new Float32Array(N
   }
   // cuneta de hormigon en el lado del monte
   const r = new Float32Array(N1);
-  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i) || DEF.neu) continue; /* con nieve, la cuneta esta llena */ const p = sample(i); for (const s of [-1, 1]) { if (MT && (enBoca(i, s, 5) || i > N1 - 26 || i < 12)) continue; const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
+  for (let i = 0; i < N1; i++) { if (!plain(i) || kf[i] > 0 || punta(i) || DEF.neu || DEF.ciutat) continue; /* con nieve, la cuneta esta llena; en la ciudad no la hay */ const p = sample(i); for (const s of [-1, 1]) { if (MT && (enBoca(i, s, 5) || i > N1 - 26 || i < 12)) continue; const q = sample(i, s * (p.hw + 9)); if (T.heightAt(q.x, q.z) - p.y > 1.3) r[i] = s; } }
   const m = r.map(Math.abs); spread(m, 0, 6); fade(m, dtc, 5); let last = 1; for (let i = 0; i < N1; i++) { if (r[i]) last = r[i]; dtc[i] *= last; }
 }
 /** Une huecos cortos y quita tramos sueltos. */
@@ -96,7 +99,7 @@ export const RAIL_LAT = 1.45;
 /** Los extremos se abren hacia fuera: nadie se clava de frente en la punta. Junto al puente o al tunel empalman con su muro. */
 export function railFlare({ a, b, fa, fb }, s) {
   if (fa) return fa[0] * (1 - smoothstep(0, fa[1], s - a)) + fb[0] * (1 - smoothstep(0, fb[1], b - s));
-  const end = (e) => (Math.abs(e - Z.puente[0]) < 9 ? 0.19 : Math.abs(e - PORTAL_A) < 45 ? 1.0 : 0.75);
+  const end = (e) => (Z.puente && Math.abs(e - Z.puente[0]) < 9 ? 0.19 : Math.abs(e - PORTAL_A) < 45 ? 1.0 : 0.75);
   return end(a) * (1 - smoothstep(0, 6, s - a)) + end(b) * (1 - smoothstep(0, 6, b - s));
 }
 
@@ -104,7 +107,7 @@ if (MT) for (const r of rails) for (const [k, q, d] of [['a', 'fa', -1], ['b', '
   const e = r[k], hay = (o, l) => { const p = sample(wrapS(e + d * o), 0, {}), c = sample(wrapS(e + d * o), r.side * (p.hw + l), {}); return T.heightAt(c.x, c.z) - p.y; };
   if (MT.fusta && rails.some((o) => o !== r && o.side === r.side && Math.abs(wrapS((d < 0 ? o.b : o.a) - e + LENGTH / 2) - LENGTH / 2) < 2.5)) r[q] = [0, 1]; // cambia de chapa a troncos: seguidas
   else if (MT.galeria && d < 0 && Math.abs(e - PORTAL_B) < 20) { r.a = MT.galeria[1] - 0.5; r[q] = [0.6, 9]; }
-  else if (Math.abs(e - Z.puente[k === 'a' ? 1 : 0]) < 9) r[q] = [0.19, 6]; else if (PRETIL && Math.min(Math.abs(e - PRETIL.a), Math.abs(e - PRETIL.b)) < 4) r[q] = [0.08, 4];
+  else if (Z.puente && Math.abs(e - Z.puente[k === 'a' ? 1 : 0]) < 9) r[q] = [0.19, 6]; else if (PRETIL && Math.min(Math.abs(e - PRETIL.a), Math.abs(e - PRETIL.b)) < 4) r[q] = [0.08, 4];
   else if (d > 0 && Math.abs(e - PORTAL_A) < 20) { r.b = PORTAL_A - 15; r[q] = MT.railBoca ?? [2.1, 11]; } else if (d < 0 && Math.abs(e - PORTAL_B) < 20) { r.a = PORTAL_B + 15; r[q] = [2.1, 11]; } // detras del muro guia de la boca
   else if (hay(12, 5) > 0.7 && !enBoca(wrapS(e + d * 4), r.side)) { r[k] = Math.max(1, Math.min(LENGTH - 1, e + d * 20)); r[q] = [3.4, 15]; } // sale de la roca del desmonte unos metros antes de que se acabe
   else r[q] = MT.puntaBoca && d < 0 ? MT.puntaBoca : [1.5, 10]; // el arranque, de cara al trafico, se abre mas
@@ -125,7 +128,7 @@ function sierra(x, z, p) { const a = smoothstep(70, 125, p.dist); if (T.detailAt
 export const farHeight = reliefAt;
 /** Costa y llanos de fuera de BOUNDS, antes de erosionar (solo bake). farBase.d: distancia a la orilla. */
 export function farBase(x, z) {
-  if (T.farHeight) { farBase.d = 1e4; return T.farHeight(x, z); }
+  if (T.farHeight) { farBase.d = T.MAR ? T.coastZ(x) - z : 1e4; return T.farHeight(x, z); }
   const B = T.BOUNDS, e = Math.hypot(Math.max(B.minX - x, 0, x - B.maxX), Math.max(B.minZ - z, 0, z - B.maxZ)); farBase.d = T.coastZ(x) - z;
   if (e <= 0) return T.naturalHeight(x, z);
   const f = smoothstep(0, 900, e), cz = T.coastZ(x) + f * (260 * fbm(x / 620, 3.7, 3, 61) + 90 * fbm(x / 170, 9.1, 3, 62)), d = (farBase.d = cz - z);
@@ -140,15 +143,15 @@ export function groundAt(x, z, out = {}) {
   const B = T.BOUNDS; if (x < B.minX || x > B.maxX || z < B.minZ || z > B.maxZ) { out.far = 1; return farHeight(x, z); }
   out.far = 0; if (p.dist > 90) return MT && T.detailAt(x, z) ? MT.subsol(x, z, sierra(x, z, p), p) : sierra(x, z, p);
   const { s, lat, hw, y } = p, al = Math.abs(lat);
-  if (inRange(s, Z.tunel, 30)) {
+  if (TUNELS.some((t) => inRange(s, Z[t.zona], 30))) {
     const di = tunnelDepth(s), over = 1.15 * Math.max(0, al - 11.5), top = y + VAULT.roof + 0.5 + over + (MT ? (MT.llom ? 0.3 * clamp(di, 0, 2.4) + 2.6 * Math.max(0, di - 2.4) : 2.6 * Math.max(0, di)) : Math.max(0, di)); // llom: rellano sobre la portada, para que el canto de la malla quede escondido tras la albardilla
-    if (di > 0.4) { out.lid = 1; const n = T.naturalHeight(x, z); return Math.max(Math.min(n, top + smoothstep(18, 40, al) * 60), y + VAULT.roof - (MT ? 2.4 : 0.55) * Math.max(0, al - (MT ? 13 : 11))); }
+    if (di > 0.4) { out.lid = 1; const n = T.naturalHeight(x, z); return Math.max(Math.min(n, top + smoothstep(18, 40, al) * 60), y + VAULT.roof - VAULT.talus * Math.max(0, al - (MT ? 13 : 11))); }
     const h = sink(T.heightAt(x, z), s, al, lat, hw, y); return di > -14 ? Math.min(h, top + smoothstep(18, 40, al) * 60) : h;
   }
   const h = T.heightAt(x, z); return sink(MT ? MT.subsol(x, z, h, p) : h, s, al, lat, hw, y);
 }
 /** Distancia al extremo del tramo de acera: ahi el terreno no se hunde, o quedaria un hoyo al acabar la losa. */
-const endDist = (s) => { for (const [z] of SIDEWALKS) if (inRange(s, Z[z])) { const d = wrapS(s - Z[z][0]); return z === 'tunel' ? 9 : Math.min(d, len(Z[z]) - d); } return 9; };
+const endDist = (s) => { for (const [z] of SIDEWALKS) if (inRange(s, Z[z])) { const d = wrapS(s - Z[z][0]); return /^tunel/.test(z) ? 9 : Math.min(d, len(Z[z]) - d); } return 9; };
 function sink(h, s, al, lat, hw, y) {
   const sw = T.sidewalk(s)[lat < 0 ? 0 : 1], e = sw ? hw + sw - 0.25 : hw + (pianoAt(s) > 0 ? 0.5 : -0.15);
   if (al < e) h = Math.min(h, y - 0.025 - 0.45 * smoothstep(e, e - 0.9, al) * (sw ? smoothstep(0.5, 3, endDist(s)) : 1));

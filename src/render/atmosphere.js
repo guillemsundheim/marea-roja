@@ -112,10 +112,11 @@ const axisGLSL = ({ K, p, x0, x1, z0, z1 }, px, pz, out0) => /* glsl */`
 
 /** El tunel no ve el cielo: visibilidad analitica a lo largo de su eje (constantes sacadas del circuito). */
 function tunnelGLSL() {
+  const v = track.DEF.volta, r = v ? Math.max(track.sample(track.ZONES.tunel[0] + 9).hw, track.sample(track.ZONES.tunel[1] - 9).hw) + v.half + 1.2 : 0; // boveda propia: su ancho y su alto
   const A = axis(track.ZONES.tunel, 6), px = A.z1 - A.z0 > A.x1 - A.x0 ? 12 : 2; // la caja, holgada hacia los hastiales
   return /* glsl */`
 float mrSkyVis(vec3 p){${axisGLSL(A, px, 9, '1.0')}
-  float inside = (1.0 - smoothstep(${track.DEF.cova ? '10.5, 11.5' : '8.6, 9.6'}, best)) * (1.0 - smoothstep(8.5, 9.5, p.y - y));
+  float inside = (1.0 - smoothstep(${v ? `${f(r)}, ${f(r + 1)}` : track.DEF.cova ? '10.5, 11.5' : '8.6, 9.6'}, best)) * (1.0 - smoothstep(${v ? `${f(v.top + 1.4)}, ${f(v.top + 2.4)}` : '8.5, 9.5'}, p.y - y));
   float d = min(u, 1.0-u) * ${f(A.len)};
   return mix(1.0, 0.025 + 0.975*exp(-max(0.0, d-1.0)/11.0), inside * smoothstep(0.0, 2.0, d));
 }`;

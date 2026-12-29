@@ -49,15 +49,17 @@ export function sowRocks() {
   // taludes y acantilados cerca de la pista
   const max = T.LLOC ? 620 : 1500; for (let i = 0; i < 26000 && count < max; i++) {
     const s = r() * T.LENGTH, side = r() < 0.5 ? -1 : 1, lat = side * (10 + r() ** 1.4 * 75), q0 = T.sample(s, lat, {}), { x, z } = q0; if (!free(x, z)) continue;
-    const cape = T.MAR ? smoothstep(545, 610, x) + smoothstep(-605, -665, x) : 0, sl = slope(x, z); if (r() > (sl - 0.42) * 0.9 + cape * 0.10 - 0.02 || T.LLOC && sl > 1.25) continue; // en los cortados de Montserrat, ninguna colgada
+    const cape = T.MAR ? T.LLOC ? T.rockyShore(x, z) : smoothstep(545, 610, x) + smoothstep(-605, -665, x) : 0, sl = slope(x, z); if (r() > (sl - 0.42) * 0.9 + cape * 0.10 - 0.02 || T.LLOC && sl > 1.25) continue; // en los cortados de Montserrat, ninguna colgada
     if (T.coastZ(x) - z < 60 && cape < 0.3) continue; const y = T.heightAt(x, z); if (y < -7) continue;
     put(x, z, (0.35 + 2.6 * r() ** 3.2) * (1 + cape * 0.45), p.dist < 38);
   }
   if (!T.MAR) return out;
   // orilla rocosa del cabo, islotes y escollera
+  const ROQUES = T.DEF.mar.roques, triaRoca = (r) => { const [a, b] = ROQUES[Math.floor(r() * ROQUES.length)]; return a + r() * (b - a); }; // DEF.mar.roques: tramos de x con orilla de roca
   for (let i = 0; i < 9000 && count < 2100; i++) {
-    const x = r() < 0.86 ? 530 + r() * 330 : -820 + r() * 170, d = (r() - 0.62) * 34, z = T.coastZ(x) - d; if (!free(x, z)) continue; const y = T.heightAt(x, z); if (y < -8 || y > 7) continue; if (r() > 0.55) continue; put(x, z, 0.5 + 3.4 * r() ** 2.6, p.dist < 45);
+    const x = ROQUES ? triaRoca(r) : r() < 0.86 ? 530 + r() * 330 : -820 + r() * 170, d = (r() - 0.62) * 34, z = T.coastZ(x) - d; if (!free(x, z)) continue; const y = T.heightAt(x, z); if (y < -8 || y > 7) continue; if (r() > 0.55) continue; put(x, z, 0.5 + 3.4 * r() ** 2.6, p.dist < 45);
   }
+  if (T.PUNTA) {
   // la Punta: bloques dorados al pie de los muros y rompiente, y los espigones de escollera
   const suelta = (x, z, d) => x < 250 && z < 69 && d < -1; // playa por donde pasa un coche: ahi no se dejan bloques sin choque
   const built = (x, z) => T.terraceAt(x, z, T.project(x, z, p)) > 0 || (x > 228 && x < 263 && z > 44 && z < 55.5);
@@ -65,6 +67,7 @@ export function sowRocks() {
   // la punta de poniente, al pie de la escalinata: bloques apretados contra el muro. El choque es una caja lisa (props/sitges.js): entre cascos redondos se encajan los coches
   for (let x = 238.6; x < 262.5; x += 2.1) for (let z = 56.1; z < 64; z += 2.3) put(x + r() * 0.7, z + r() * 0.5, 1.25 + r() * 0.55, false);
   for (let i = 0, n = 0; i < 900 && n < 60; i++) { const x = 238 + r() * 26, z = 64 + r() * 14, d = T.puntaRock(x, z); if (d < -7 || built(x, z) || suelta(x, z, d)) continue; put(x, z, 1.1 + 1.9 * r() * (d < 4 ? 1 : 0.6), false); n++; }
+  }
   for (const [gx, len] of T.GROYNES) for (let d = -4; d < len + 3; d += 0.62) { const c = T.coastZ(gx), w = d < 0 ? 1.6 : 3.4; put(gx + (r() * 2 - 1) * w, c + d, 0.75 + r() * 0.95, d < 12); if (r() < 0.6) put(gx + (r() * 2 - 1) * 1.3, c + d, 0.8 + r() * 0.8, false); }
   return out;
 }

@@ -63,7 +63,7 @@ export function buildRelief(log = () => {}) {
     for (let k = 0; k < n * n; k++) {
       const x = (k % n) * dx - RELIEF.half, z = ((k / n) | 0) * dx - RELIEF.half, base = farBase(x, z), inB = x > B.minX && x < B.maxX && z > B.minZ && z < B.maxZ, dist = inB ? T.project(x, z, p).dist : 999;
       const edge = x <= -RELIEF.half || z <= -RELIEF.half || x >= RELIEF.half - dx || z >= RELIEF.half - dx, shore = farBase.d,
-        w = smoothstep(90, 220, dist); // lejos de la pista la costa baja en cala: si no, la orilla fija dejaria una cresta afilada
+        w = T.still?.(x, z) ? 0 : smoothstep(90, 220, dist); // lejos de la pista la costa baja en cala: si no, la orilla fija dejaria una cresta afilada
       fixed[k] = edge || shore < lerp(46, 14, w) || dist < 78 || (inB && insideLoop(x, z)) || T.still?.(x, z) ? 1 : 0; h[k] = shore > 0 ? lerp(base, Math.min(base, 2.5 + 0.4 * shore), w) : base; if (shore > 46) h[k] = Math.max(h[k], 2.5); U[k] = shore;
     }
     // distancia a lo fijo (chaflan) -> levantamiento

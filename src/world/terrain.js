@@ -18,7 +18,7 @@ import * as layout from './terrain/layout.js';
 import { cotxesOmbra } from '../render/neu_llum.js';
 
 /** Obra propia de cada mapa (DEF.obra): build(M) la dibuja, fisica(phys, R, GROUPS) pone sus choques; si las hay, cova() da el tunel sin revestir, malles(mats, mesh) pone mallas sueltas y update(dt) las mueve. */
-const OBRES = { montserrat: () => import('./terrain/obra_montserrat.js'), nuria: () => import('./terrain/obra_nuria.js') };
+const OBRES = { montserrat: () => import('./terrain/obra_montserrat.js'), nuria: () => import('./terrain/obra_nuria.js'), tarragona: () => import('./terrain/obra_tarragona.js') };
 // Descargas y descompresion: empiezan al importar el modulo, mientras render hornea el cielo.
 let ready = Promise.all([loadWorld(), loadLayers(), OBRES[T.DEF.obra] && need(OBRES[T.DEF.obra])]); ready.catch(() => {}); // el fallo se notifica en createTerrain
 

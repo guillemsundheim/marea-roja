@@ -16,7 +16,7 @@ export function buildRoad() {
     const rows = Math.round(len), pos = [], nor = [], aR = [], aQ = [], idx = [], K = 11;
     for (let i = 0; i <= rows; i++) {
       const s = c * len + (len * i) / rows, sw = T.sidewalk(s)[0] > 0, zoneP = taper(s, Z.paseo, 30), cur = T.inRange(s, Z.curvas) ? smoothstep(2520, 2700, s) : 0;
-      const q0 = T.sample(s, 0, {}), sand = !T.MAR ? 0 : clamp(Math.max(zoneP, cur, T.inRange(s, Z.puente) ? 0.35 * smoothstep(740, 688, s) : 0, s > 617 && s < 700 ? 0.7 * smoothstep(700, 617, s) : 0), 0, 1);
+      const q0 = T.sample(s, 0, {}), sand = T.DEF.sorra ? T.DEF.sorra(s, T) : !T.MAR ? 0 : clamp(Math.max(zoneP, cur, T.inRange(s, Z.puente) ? 0.35 * smoothstep(740, 688, s) : 0, s > 617 && s < 700 ? 0.7 * smoothstep(700, 617, s) : 0), 0, 1);
       const ex = sw ? 0.02 : 0.62;
       for (let j = 0; j < K; j++) {
         const lat = lerp(-q0.hw - ex, q0.hw + ex, j / (K - 1)); T.sample(s, lat, p); pos.push(p.x, p.y, p.z);
@@ -47,11 +47,13 @@ const ranges = (z) => { const [a, b] = Z[z]; return b > a ? [[a, b]] : [[a, T.LE
 const mir = (side, prof) => (side > 0 ? prof : prof.map(([l, h]) => [-l, h]).reverse());
 const mrr = (side, m) => (side > 0 ? m : m.slice().reverse());
 
+/** Pavimento de las aceras propias de un mapa (DEF.voreres): { zona: { layer: 'cobble', tint, sand } }. */
+const VORERES = Object.fromEntries(Object.entries(T.DEF.voreres ?? {}).map(([z, m]) => [z, { ...m, layer: L[m.layer] }]));
 export function buildEdges(M) {
   const stone = { layer: L.concrete, fx: 2, tint: [1.02, 1.0, 0.98] }, stoneS = { ...stone, sand: 0.3 };
   for (const [zone, wl, wr] of SIDEWALKS) for (const side of [-1, 1]) {
     const w = side < 0 ? wl : wr, paseo = zone === 'paseo', curb = paseo ? stoneS : stone;
-    const pave = { paseo: { layer: L.paving, sand: side > 0 ? 0.30 : 0.16 }, pueblo: { layer: L.cobble }, puente: { layer: L.concrete, tint: [0.9, 0.88, 0.84] }, tunel: { layer: L.concrete, tint: [0.62, 0.59, 0.55] }, plaza: { layer: L.masonry, tint: [0.92, 1.03, 1.42] } }[zone];
+    const pave = { paseo: { layer: L.paving, sand: side > 0 ? 0.30 : 0.16 }, pueblo: { layer: L.cobble }, puente: { layer: L.concrete, tint: [0.9, 0.88, 0.84] }, tunel: { layer: L.concrete, tint: [0.62, 0.59, 0.55] }, plaza: { layer: L.masonry, tint: [0.92, 1.03, 1.42] }, ...VORERES }[zone];
     const wall = { layer: paseo ? L.masonry : L.concrete, sand: 0, tint: [0.95, 0.93, 0.9] };
     for (let [a, b] of ranges(zone)) {
       if (zone === 'tunel') { a -= 9; b += 9; }

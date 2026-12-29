@@ -6,10 +6,11 @@ import { MAPA } from './mapa.js';
 import sitges from './mapas/sitges.js';
 import montserrat from './mapas/montserrat.js';
 import nuria from './mapas/nuria.js';
+import tarragona from './mapas/tarragona.js';
 
 export { MAPA };
 /** Definicion del mapa que se juega: { id, CP, BOUNDS, start, zones(sNear), create(E), ... }. */
-export const DEF = { sitges, montserrat, nuria }[MAPA];
+export const DEF = { sitges, montserrat, nuria, tarragona }[MAPA];
 export const BOUNDS = DEF.BOUNDS;
 const CP = DEF.CP;
 
@@ -100,7 +101,7 @@ const inner = (s, r, f) => { if (!r) return 0; const l = wrapS(r[1] - r[0]), d =
 // ---------------------------------------------------------------- terreno
 const _p = {};
 const LAND = { // lo que un mapa sin mar ni Punta no define
-  LLOC: null, coastZ: () => 1e4, rockyShore: () => 0, PUNTA: null, GROYNES: [], puntaRock: () => -99, streetAt: () => ({ d: 1e9, l: 0, n: false }), streetY: () => 0,
+  LLOC: null, coastZ: () => 1e4, COSTA: null, rockyShore: () => 0, PUNTA: null, GROYNES: [], puntaRock: () => -99, streetAt: () => ({ d: 1e9, l: 0, n: false }), streetY: () => 0,
   terraceAt: () => NaN, apron: () => 0, detailAt: () => 0, terrace: (x, z, h) => h, naturalHeight: () => 1, sidewalk: () => [0, 0], surfaceAt: () => 'asphalt', ferm: () => false, heightAt: explanada, farHeight: null, still: null, uplift: () => 1, masks: null,
 };
 const E = { MAPA, LENGTH, N, DS, S, ZONES, BOUNDS, wrapS, sample, project, inRange, inner, explanada, heightAt: (x, z) => heightAt(x, z), normalAt };
@@ -109,6 +110,8 @@ export const {
   LLOC,
   /** Costa: z de la orilla (altura natural 0) para cada x. Tierra en z < coastZ(x). */
   coastZ,
+  /** La misma costa en tabla { x0, pas, z } (core/costa.js), para los sombreadores del mar; nulo: la formula de Sitges. */
+  COSTA,
   /** Orilla de roca (1) o de arena (0). */
   rockyShore,
   /** La Punta de Sitges y sus accesos (ver mapas/sitges.js); nulo en otros mapas. */

@@ -11,7 +11,7 @@ const Z = T.ZONES, V = (x, y, z) => new THREE.Vector3(x, y, z), hwAt = (s) => T.
 const groundY = (s, lat) => { const p = T.sample(s, lat, {}); return groundAt(p.x, p.z, {}); };
 
 // ---------------------------------------------------------------- puente
-export const BRIDGE = { a: Z.puente[0], b: Z.puente[1], rail: 1.75, arch: 2.75 };
+export const BRIDGE = { a: Z.puente?.[0] ?? 1e6, b: Z.puente?.[1] ?? -1e6, rail: 1.75, arch: 2.75 };
 /** Arcos: [s0, s1, flecha]. */
 export const ARCHES = (() => { const { a, b } = BRIDGE, l = b - a; return [[a + 9, a + l * 0.29, 9.5], [a + l * 0.29, a + l * 0.71, 16.5], [a + l * 0.71, b - 9, 9.5]]; })();
 

@@ -3,7 +3,7 @@ import * as T from '../../core/track.js';
 
 const { BOUNDS: BB } = T, W = Math.ceil(BB.maxX - BB.minX) + 2, H = Math.ceil(BB.maxZ - BB.minZ) + 2, grid = new Float32Array(W * H).fill(NaN), p = {}, floor = Math.floor;
 /** Mapa con vacio: los zombis miran donde pisan, los cuerpos resbalan por el talud y lo que cae al mar de nubes se retira. */
-export const ABISMO = !T.MAR, NUBES = T.DEF.fons ?? 34;
+export const ABISMO = !T.MAR || !!T.DEF.desnivells, NUBES = T.DEF.fons ?? 34;
 /** Lago helado: se pisa la placa, medio metro por encima del fondo que da heightAt; en el agua abierta, el pozo. */
 const GEL = T.LLOC?.llac ? T.LLOC.LLAC_Y : -1e9, cota = (x, z) => { const h = T.heightAt(x, z); return h < GEL && T.LLOC.llac(x, z) < 0.3 && T.LLOC.aigua(x, z) === null ? GEL : h; };
 /** Altura exacta: calzada, acera (con bordillo), tablero del puente o terreno. */

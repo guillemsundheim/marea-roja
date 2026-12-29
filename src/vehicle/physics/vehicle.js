@@ -306,7 +306,7 @@ export class Vehicle {
     if (kind === 'prop' || kind === 'static' || kind === 'ramp') return 'paving';
     const s = track.surfaceAt(p.x, p.z);
     // bajo el puente surfaceAt responde por la calzada de arriba
-    if (s === 'asphalt' && this.pos.y < this.trackPos.y - 2.5) return !track.MAR ? track.DEF.neu ? 'snow' : 'dirt' : p.y < 0 ? 'water' : 'wetSand';
+    if (s === 'asphalt' && this.pos.y < this.trackPos.y - 2.5) return !track.MAR || track.LLOC && p.y > 2 ? track.DEF.neu ? 'snow' : 'dirt' : p.y < 0 ? 'water' : 'wetSand';
     return s;
   }
 
@@ -348,7 +348,7 @@ export class Vehicle {
   /** Caidas de los mapas de montana: el coche que acaba muy por debajo de la carretera, o en otro tramo sin haber ido por un
    *  atajo, vuelve a donde se salio. Asi caerse nunca adelanta. */
   watchFall(h) {
-    const tp = this.trackPos, ds = gapS(tp.s, this.hopS); this.hopS = tp.s; if (Math.abs(ds) > HOP) this.hop += ds;
+    const tp = this.trackPos, ds = gapS(tp.s, this.hopS); this.hopS = tp.s; if (Math.abs(ds) > HOP) this.hop = gapS(this.hop + ds, 0); // en un circuito en anillo la calzada mas cercana puede saltar de lado a lado: sin envolver, la suma acaba en una vuelta de mas
     const road = this.contacts > 1 && Math.abs(tp.lat) < tp.hw + 1 && tp.dist < tp.hw + 1 && Math.abs(this.pos.y - tp.y) < 1.5;
     const cut = Math.abs(this.hop) > HOP && Math.abs(this.hop) < CUT && JOC.atajos.some((z) => track.inRange(this.safeS, track.ZONES[z], JOC.margen) && track.inRange(tp.s, track.ZONES[z], JOC.margen)), same = cut || Math.abs(this.hop) <= HOP;
     if (road && same) { this.mark(); return; }
@@ -423,6 +423,7 @@ export class Vehicle {
     const p = track.sample(bs, best);
     this.setPose(p.x, p.y + 0.35, p.z, p.heading);
     if (!this.wrecked) { this.setGhost(true); this.ghostT = 1.6; }
+    if (this.ai) this.ai.markP = 0;
     this.ctx.events.emit('car:recovered', { car: this });
   }
   setGhost(on) { this.ghost = !!on; this.ghostT = 0; for (const c of this.colliders) c.setCollisionGroups(on ? GROUPS.carGhost : GROUPS.car); }

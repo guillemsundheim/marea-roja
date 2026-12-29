@@ -4,19 +4,22 @@ import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
 import { WAVES_GLSL, NW } from './waves.js';
 import { MAP, TILE } from './bake.js';
+import { BOUNDS, COSTA, DEF } from '../../core/track.js';
+import { costaUniform } from '../../core/costa.js';
 
 const LOW = ['movil', 'baja'];
-const RIB = { x0: -720, x1: 720, chunk: MOVIL ? 144 : 72, o0: -17, o1: 74 };
-const f = (x) => { const s = String(x); return /[.e]/.test(s) ? s : s + '.0'; };
+/** Franja de x con rompientes y resaca (DEF.mar.cinta). */
+const [CX0, CX1] = DEF.mar?.cinta ?? [-720, 720], RIB = { x0: CX0, x1: CX1, chunk: MOVIL ? 144 : 72, o0: -17, o1: 74 };
+const f = (x) => { const s = String(x); return /[.e]/.test(s) ? s : s + '.0'; }, e = (x) => (Number.isInteger(x) ? x + '.' : String(x));
 
 const COMMON = /* glsl */`
 uniform sampler2D uSdf, uHeight;
 vec4 shoreMap(vec2 p){ vec4 m=texture2D(uSdf,(p-vec2(${f(MAP.x0)},${f(MAP.z0)}))/vec2(${f(MAP.w)},${f(MAP.h)}));
-  m.x=mix(m.x,max(m.x,110.),smoothstep(-20.,40.,max(p.x-900.,-820.-p.x))); return m; }  // fuera del mapa la costa lejana es del terreno
+  m.x=mix(m.x,max(m.x,110.),smoothstep(-20.,40.,max(p.x-${e(BOUNDS.maxX)},${e(BOUNDS.minX)}-p.x))); return m; }  // fuera del mapa la costa lejana es del terreno
 float bedH(vec2 p){ return texture2D(uHeight,(p-vec2(${f(MAP.x0)},${f(MAP.z0)}))/vec2(${f(MAP.w)},${f(MAP.h)})).r; }
 /* Cuanto mar de fondo queda a distancia D de la costa */
 float swellAtt(float D,float rock){ return mix(.08+.92*smoothstep(4.,55.,D),.3+.7*smoothstep(0.,22.,D),rock)*smoothstep(-5.,2.,D); }
-bool inRibbon(vec2 p){ float o=p.y-coastZ(p.x); return abs(p.x)<${f(RIB.x1 - 3)}&&o<${f(RIB.o1 - 4)}; }   // solape para que no asomen grietas
+bool inRibbon(vec2 p){ float o=p.y-coastZ(p.x); return ${RIB.x0 === -RIB.x1 ? `abs(p.x)<${f(RIB.x1 - 3)}` : `p.x>${f(RIB.x0 + 3)}&&p.x<${f(RIB.x1 - 3)}`}&&o<${f(RIB.o1 - 4)}; }   // solape para que no asomen grietas
 `;
 
 const VS = /* glsl */`
@@ -348,7 +351,7 @@ vec3 applyAtmosphere(vec3 c,vec3 w){ vec3 d=w-cameraPosition; float l=length(d);
 
 export function createSurface(ctx, baked, ripples) {
   const u = {
-    uWave: { value: Array.from({ length: NW }, () => new THREE.Vector4()) }, uShoreP: { value: 0 }, uT: { value: 0 },
+    uWave: { value: Array.from({ length: NW }, () => new THREE.Vector4()) }, uShoreP: { value: 0 }, uCosta: { value: COSTA && costaUniform(COSTA) }, uT: { value: 0 },
     uSdf: { value: baked.shore.sdf }, uHeight: { value: baked.shore.height }, uDetail: { value: baked.detail }, uFoam: { value: baked.foam },
     uGrid: { value: new THREE.Vector2() }, uNear2: { value: 0.3 }, uPix: { value: 0.001 }, uSub: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
     uInvP: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() }, uView: { value: new THREE.Matrix4() },

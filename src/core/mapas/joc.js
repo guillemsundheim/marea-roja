@@ -53,4 +53,9 @@ export const JOC = {
       { ojo: [262, 139, 70], mira: [322, 149, 146], va: [6, 1.5, 6], fov: 50 }, // el telesilla
     ],
   },
+  tarragona: {
+    caida: 9, corte: 900, atajos: ['curtArena', 'curtTallafoc'], margen: 30, atajosIA: true, tiempo: 1.44,
+    bidones: [[-4, 0], [581, -640]], // uno en la arena y otro en el cortafuegos
+    garaje: null, postales: null,
+  },
 }[MAPA];

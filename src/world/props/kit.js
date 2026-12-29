@@ -68,11 +68,11 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
     }
   };
   /** Gradas con publico, banderas, vallas, altavoces y neumaticos junto a la meta. lat, ds: lado de las gradas y avance del grupo respecto a la meta. */
-  const grades = []; const salida = ({ lat = -16.6, ds = -16 } = {}) => {
+  const grades = []; const salida = ({ lat = -16.6, ds = -16, buit } = {}) => { // buit(s, lat): donde no va ni mastil ni valla
     const graderio = [], cara = lat > 0 ? -1 : 1; for (let i = -2; i <= 1; i++) { const s = S0 + ds + i * 14.2; graderio.push(s); const p = T.sample(wrap(s), lat, {}), x = p.x, z = p.z; grades.push({ x, z, y: T.sample(wrap(s), 0, {}).y + 0.05, ry: face(wrap(s), cara) }); put('grandstand', x, z, { ry: face(wrap(s), cara), y: T.sample(wrap(s), 0, {}).y + 0.05, rad: 6, ...(T.LLOC?.nevada ? { a: SEC } : null) }); publico(x, T.sample(wrap(s), 0, {}).y + 0.05, z, face(wrap(s), cara)); }
     const bot = T.LLOC?.ESCALA, salt = (s) => bot && Math.abs(T.sample(wrap(s), 0, {}).x - (bot.x0 + bot.x1) / 2) < 13; // ni un mastil donde se cae saltando la escalinata
-    for (let i = 0; i < 14; i++) { const s = S0 - 54 + i * 6; if (!nearCross(s, 3) && !salt(s)) at(T.LLOC ? 'flagpole' : i % 5 === 3 ? 'flagpole_half' : 'flagbanner', s, -12.5, { ry: VIENTO + rnd(-0.35, 0.35), a: T.LLOC ? 4 : i % 5 === 3 ? i % 4 : (i * 3) % 8, rad: 0.4 }); } // en la montana, senyeres (a: 4) en vez de banderas de playa
-    for (let i = 0; i < 12; i++) { const s = S0 - 40 + i * 3.6; if (!nearCross(s, 3)) at('fence', s, -10.2, { ry: face(wrap(s), 1), rad: 0.5 }); }
+    for (let i = 0; i < 14; i++) { const s = S0 - 54 + i * 6; if (!nearCross(s, 3) && !salt(s) && !buit?.(s, -12.5)) at(T.LLOC ? 'flagpole' : i % 5 === 3 ? 'flagpole_half' : 'flagbanner', s, -12.5, { ry: VIENTO + rnd(-0.35, 0.35), a: T.LLOC ? 4 : i % 5 === 3 ? i % 4 : (i * 3) % 8, rad: 0.4 }); } // en la montana, senyeres (a: 4) en vez de banderas de playa
+    for (let i = 0; i < 12; i++) { const s = S0 - 40 + i * 3.6; if (!nearCross(s, 3) && !buit?.(s, -10.2)) at('fence', s, -10.2, { ry: face(wrap(s), 1), rad: 0.5 }); }
     for (const l of [-11.8, lat > 0 ? 11.4 : 12.6]) for (const d of [-3, 3.2]) at('speaker', S0 + d, l, { ry: face(S0, l < 0 ? 1 : -1), rad: 0.6 });
     for (let i = 0; i < 5; i++) at('tires', S0 + 6 + i * 2.75, -10.4, { ry: face(S0, 1), rad: 1 });
   };
@@ -86,9 +86,9 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
     else { o(0, lejos, 'barrel'); o(0.9, lejos + 0.2, 'barrel'); o(-1.1, lejos + 0.2, 'crate'); o(2.2, 0.7, 'hay'); o(3.5, 0.8, 'hay'); }
   };
   const railed = (s, side) => rails.some((q) => q.side === side && s > q.a - 3 && s < q.b + 3);
-  /** Neumaticos y paneles direccionales por fuera de las curvas cerradas entre a y b; salta(s) excluye tramos. */
-  const curvas = (a, b, salta) => {
-    for (let s = a; s < b; s += 2.75) { if (salta?.(s)) continue; const p = T.sample(s, 0, {}), k = p.k; if (Math.abs(k) < 0.0085) continue; const side = T.sample(s + 6, 0, {}).heading - p.heading > 0 ? 1 : -1, hw = p.hw, out = side * 1; if (railed(s, out)) { if (Math.floor(s / 2.75) % 5 === 0) at(out > 0 ? 'sign_chevron_i' : 'sign_chevron', s, out * (hw + 2.3), { ry: along(s) + Math.PI, rad: 0.5 }); continue; } const q = T.sample(s, out * (hw + 2.2), {}); if (free(q.x, q.z, 0.9)) { put('tires', q.x, q.z, { ry: face(s, -out), rad: 1 }); if (Math.floor(s / 2.75) % 5 === 0) at(out > 0 ? 'sign_chevron_i' : 'sign_chevron', s, out * (hw + 3.4), { ry: along(s) + Math.PI, rad: 0.5 }); } }
+  /** Neumaticos y paneles direccionales por fuera de las curvas cerradas entre a y b; salta(s) excluye tramos; marge(s, lado): [m de los neumaticos, m de los paneles] al asfalto, o null para nada. */
+  const curvas = (a, b, salta, marge) => {
+    for (let s = a; s < b; s += 2.75) { if (salta?.(s)) continue; const p = T.sample(s, 0, {}), k = p.k; if (Math.abs(k) < 0.0085) continue; const side = T.sample(s + 6, 0, {}).heading - p.heading > 0 ? 1 : -1, hw = p.hw, out = side * 1, mg = marge ? marge(s, out) : [2.2, 3.4]; if (!mg) continue; if (railed(s, out)) { if (Math.floor(s / 2.75) % 5 === 0) at(out > 0 ? 'sign_chevron_i' : 'sign_chevron', s, out * (hw + 2.3), { ry: along(s) + Math.PI, rad: 0.5 }); continue; } const q = T.sample(s, out * (hw + mg[0]), {}); if (free(q.x, q.z, 0.9)) { put('tires', q.x, q.z, { ry: face(s, -out), rad: 1 }); if (Math.floor(s / 2.75) % 5 === 0) at(out > 0 ? 'sign_chevron_i' : 'sign_chevron', s, out * (hw + mg[1]), { ry: along(s) + Math.PI, rad: 0.5 }); } }
   };
   /** n intentos de vegetacion entre dos avances: fn(s, lado, semiancho). */
   const wild = (n, fn, [a, b] = [0, T.LENGTH]) => { for (let i = 0; i < n; i++) { const s = a + r() * (b - a), side = r() < 0.5 ? -1 : 1, p0 = T.sample(s, 0, {}), hw = p0.hw; fn(s, side, hw); } };

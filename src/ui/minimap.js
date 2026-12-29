@@ -5,9 +5,10 @@ import { drawIcon } from './icons.js';
 import { TYPE } from '../game/powerupTypes.js';
 import { carta as montserrat } from './carta.js';
 import { carta as nuria } from './carta_nuria.js';
+import { carta as tarragona } from './carta_tarragona.js';
 
-/** Fondo del plano de los mapas de tierra adentro (DEF.carta). */
-const CARTES = { montserrat, nuria };
+/** Fondo del plano, por DEF.carta o por el nombre del mapa; Sitges no tiene y se dibuja aqui. */
+const CARTES = { montserrat, nuria, tarragona };
 
 export function createMinimap(ctx, cv) {
   const g = cv.getContext('2d'), box = watch(cv), T = ctx.track, { S, N, DS } = T, B = T.BOUNDS;
@@ -17,7 +18,7 @@ export function createMinimap(ctx, cv) {
   { const [a, b] = T.ZONES.tunel, l = T.wrapS(b - a); for (let s = 0; s <= l; s += 6) { const q = T.sample(a + s); tunnel.lineTo(q.x, q.z); } }
   // la Punta: plaza, calle y la planta de la iglesia
   const punta = new Path2D(), church = new Path2D(), F = T.PUNTA; if (F) { for (let z = 63; z > -4; z -= 3) for (let x = F.x0 + 1.5; x < F.x1; x += 3) if (T.terraceAt(x, z, T.project(x, z)) > 6.5) punta.rect(x - 1.6, z - 1.6, 3.2, 3.2); const { x, z } = F.church; church.rect(x, z - 8, 38, 16); church.rect(x + 20, z - 13, 9, 26); church.rect(x - 1, z - 13, 9, 26); }
-  const fondo = CARTES[T.DEF.carta]?.(T) ?? null, MX = (B.minX + B.maxX) / 2, MZ = (B.minZ + B.maxZ) / 2; // centro del plano entero
+  const fondo = CARTES[T.DEF.carta ?? T.DEF.id]?.(T) ?? null, MX = (B.minX + B.maxX) / 2, MZ = (B.minZ + B.maxZ) / 2; // centro del plano entero
   const start = T.sample(T.START_S), cps = T.CHECKPOINTS.map((s) => T.sample(s)), shape = Array.from({ length: 20 }, (_, i) => { const a = (i / 20) * Math.PI * 2 + 0.08, r = 0.965 + Math.sin(i * 9.1) * 0.022; return [Math.cos(a) * r, Math.sin(a) * r]; });
   const arrow = (x, y, a, s, col, borde = C.tinta) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, -s); g.lineTo(s * 0.72, s * 0.8); g.lineTo(0, s * 0.42); g.lineTo(-s * 0.72, s * 0.8); g.closePath(); g.lineWidth = s * 0.5; g.strokeStyle = borde; g.lineJoin = 'round'; g.stroke(); g.fillStyle = col; g.fill(); g.restore(); };
   /** Lo que no se mueve: playa, mar y carretera. `m` = metros que ocupa un trazo de 1 unidad del marcador. */

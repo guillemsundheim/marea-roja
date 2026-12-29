@@ -33,7 +33,7 @@ Object.assign(RANGE, {
 for (const k of ['monestir', 'cova', 'pobles', 'cecilia', 'miquel']) RANGE['retol_' + k] = [70, 420, 60];
 
 /** Movil: modelo lejano mucho antes, lo menudo se corta pronto y solo da sombra lo que de verdad la echa de menos, dentro de la unica cascada. */
-const BIG = /^(p_|b_|mt_|nu_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress|alzina|pi_|xiprer|avet)/, CASTS = /^(palm_|pine|cypress|mt_|nu_|alzina|pi_|xiprer|avet|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
+const BIG = /^(p_|b_|mt_|nu_|tg_|lighthouse|gantry|sg_(esg|mar|esc|aju|erm))/, TREE = /^(palm_|pine|cypress|alzina|pi_|xiprer|avet)/, CASTS = /^(palm_|pine|cypress|mt_|nu_|tg_|alzina|pi_|xiprer|avet|lamp$|sg_|parasol|sunbed|gantry|grandstand|tires|awning|b_|p_village|p_win|p_door|kiosk|lifeguard|chiringuito|billboard)/;
 const APART = /^palm_[bc]$/, LASTS = /^(arch_street|bouga_wall|agave_flor|geranium)/; // el modelo lejano de esas palmeras se nota mucho; lo otro son pocos y se les ve aparecer
 function lightRange(name, [lod, cut, shadow, lod2], radius) {
   if (lod2) return [lod * (name[0] === 'a' ? 0.55 : 0.35), /^(alzinar|avetar)$/.test(name) ? 800 : name[0] === 'a' ? 360 : 560, shadow && 26, lod2 * 0.84]; // monte: tres niveles; la copa de 47 triangulos se ve de papel a menos de 100 m

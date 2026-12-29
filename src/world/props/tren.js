@@ -141,3 +141,24 @@ export function trenNuria(ctx) {
   tren.horario(passos, ciclo); tren.T0 = ESTACIO - 1 / 240; tren.estacio = A; tren.tunel = B; tren.alEmpezar(); tren.place(tren.T0);
   return tren;
 }
+
+/** Regional de la costa: tres coches entre la estacion de poniente y el tunel, sin pasos a nivel (la via va por alto). A la salida espera a
+ *  que quien juega llegue al viaducto o al paseo para cruzarse con el; si no viene nadie, se va a su hora. */
+export function trenTarragona(ctx) {
+  const L = ctx.track.LLOC, Z = ctx.track.ZONES, LARG = 17.2, HUEC = 0.46, MIG = 1.5 * LARG + HUEC, e = L.ESTACIO, A = Math.max(MIG + 4, e ? L.via(e.x, e.z).l : 0), B = L.viaBoca + MIG + 3, PARA = 9, TUNEL = 8;
+  const V = viatge(A, B, () => 23, 0.8), T1 = PARA + V.dura, T2 = T1 + TUNEL, ciclo = T2 + V.dura;
+  const pos = (T) => { const t = ((T % ciclo) + ciclo) % ciclo; return t < PARA ? A : t < T1 ? V.at(t - PARA) : t < T2 ? B : V.at(ciclo - t); }, at = (d) => { const p = L.viaAt(d); return [p.x, p.y, p.z]; };
+  // paradas: instante en que ya puede salir, punto de la carretera donde se quiere el cruce, lo que tarda el tren en llegar alli y lo mas que espera
+  const lp = L.via(ctx.track.sample(Z.puente[0] + 45, 0, {}).x, ctx.track.sample(Z.puente[0] + 45, 0, {}).z).l, fins = (l0, l) => { for (let t = 0; t < V.dura; t += 0.1) if (Math.abs(pos((l0 === A ? PARA : T2) + t) - l) < 3) return t; return V.dura; };
+  const PAR = [{ t: PARA, s: Z.puente[0] + 20, v: fins(A, lp), max: 32 }, { t: T2, s: Z.paseo[0] + 60, v: fins(B, L.viaBoca - 330), max: 32 }]; let esperat = 0, previa = 0, ritme = 32;
+  const reten = (tren, h) => {
+    const me = ctx.vehicles?.player ?? ctx.vehicles?.list?.[0]; if (me && !me.frozen) ritme += (Math.min(48, Math.max(22, me.speedAbs)) - ritme) * Math.min(1, h / 7);
+    if (previa > 0) { previa -= h; return true; } const t = ((tren.T % ciclo) + ciclo) % ciclo, q = PAR.find((x) => t < x.t && t + h >= x.t); if (!q) return false;
+    if (me?.trackPos && (esperat += h) < q.max && wrapS(q.s - me.trackPos.s) / ritme > q.v) return true;
+    esperat = 0; return false;
+  };
+  const tren = createTren(ctx, { via: { at }, pos, reten, largo: LARG, hueco: HUEC, coches: 3, ancho: 2.94, alto: 3.9, bajo: 0.2, morro: 1.9, punta: 0.3 });
+  tren.alEmpezar = () => { esperat = 1e3; previa = 0; ritme = 32; }; // en la parrilla el tren ya va hacia el paseo: pasa por encima de la salida
+  tren.horario([], ciclo); tren.T0 = T2 + fins(B, L.viaBoca - 90); tren.estacio = A; tren.tunel = B; tren.alEmpezar(); tren.place(tren.T0);
+  return tren;
+}

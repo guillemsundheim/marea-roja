@@ -95,6 +95,7 @@ export const ditchAt = (s) => at(dtc, s);
 export const rails = [];
 const fus = (i) => !!MT?.fusta?.(i);
 for (const [side, r] of [[-1, dl], [1, dr]]) for (let i = 0, s = -1; i <= N1; i++) { if (i < N1 && r[i] && (s < 0 || fus(i) === fus(s))) { if (s < 0) s = i; } else if (s >= 0) { rails.push({ side, a: s, b: i - 1, ...(fus(s) && { fusta: true }) }); s = i < N1 && r[i] ? i : -1; } }
+for (const [side, a, b] of DEF.defensa ?? []) { for (let i = rails.length; i--;) if (rails[i].side === side && rails[i].b > a && rails[i].a < b) rails.splice(i, 1); rails.push({ side, a, b }); } // tramos fijados por el mapa: [lado, principio, fin]
 export const RAIL_LAT = 1.45;
 /** Los extremos se abren hacia fuera: nadie se clava de frente en la punta. Junto al puente o al tunel empalman con su muro. */
 export function railFlare({ a, b, fa, fb }, s) {

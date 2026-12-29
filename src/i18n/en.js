@@ -126,7 +126,7 @@ export default {
     titulo: 'Settings', bajada: 'They save themselves, which is more than the bathers managed.', idioma: 'Language',
     calidad: 'Quality', movil: 'Phone', baja: 'Low', media: 'Medium', alta: 'High', ultra: 'Ultra',
     volumen: 'Volume', musica: 'Music', efectos: 'Effects', giro: 'Steering response', marcador: 'HUD size',
-    credito: 'Núria terrain: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0, adapted.',
+    credito: 'Núria terrain: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0. Tarragona terrain: MDT02 © Instituto Geográfico Nacional, CC BY 4.0, scne.es. Both adapted.',
   },
   controles: {
     titulo: 'Controls', bajada: 'Time runs out. Earn more by running people over, hitting rivals and passing checkpoints. The arrow keys work too.', teclado: 'Keyboard', mando: 'Gamepad',
@@ -161,6 +161,7 @@ export default {
   aviso: { // rótulos grandes (cortos) y su línea de debajo ("...Sub")
     cohorte: '{n} legionaries in a row',
     arena: '{n} in the amphitheatre',
+    castell: '{n} castellers on the ground',
     tu: 'You', ganado: 'You win', perdido: 'You lose',
     ultima: 'Final lap', vuelta: 'Lap {n}', mejorVuelta: '{tiempo}, your best lap',
     atajo: 'Shortcut', atajoSub: 'Allowed, but that checkpoint adds no time', saltado: 'Checkpoints missed', saltadoSub: 'Go back to the last one or press R', saltadoToca: 'Go back to the last one or tap the hook',
@@ -175,7 +176,8 @@ export default {
     cohorte: 'Cohort',
     arena: 'In the arena',
     atropello: 'Run over', enVuelo: 'Mid-air kill', pisoton: 'Stomp', granizado: 'Crushed ice', reves: 'In reverse', deLado: 'Sideways', nitro: 'On nitro', fondo: 'Flat out', remojo: 'Soaked',
-    doble: 'Double', triple: 'Triple', multiple: 'Multiple ×{n}', golpe: 'Hit', golpazo: 'Big hit', aereo: 'Aerial hit', desguace: 'Takedown', pieza: 'Loose part', destrozo: 'Breakage',
+    doble: 'Double', triple: 'Triple',
+    castell: 'Human tower', multiple: 'Multiple ×{n}', golpe: 'Hit', golpazo: 'Big hit', aereo: 'Aerial hit', desguace: 'Takedown', pieza: 'Loose part', destrozo: 'Breakage',
     vuelo: 'Jump', blando: 'Jump with a soft landing', derrape: 'Drift', agua: 'Into the sea', abismo: 'Into the ravine', tren: 'Train wreck', eslalon: 'Slalom', barrera: 'Beat the train',
   },
   bidon: { // potenciadores: el nombre va pintado en el bidón, así que corto
@@ -205,8 +207,9 @@ export default {
     legionary: ['Fall out!', 'One man down in the cohort', 'So much for the tortoise', 'That shield was cardboard', 'National service completed'],
     gladiator: ['Thumbs down', 'The crowd wanted more', 'Lost the fight and the helmet', 'We who are about to die salute you'],
     senator: ['Session adjourned', 'Motion carried. So was he', 'You too, Brutus?', 'Toga: dry clean only'],
-    guide: ['This concludes the tour', 'Follow the umbrella. What\'s left of it', 'No questions, please', 'Tips welcome'],
     casteller: ['Human tower: demolished', 'Weak foundations', 'Down they all come', 'Tower of none'],
+    charioteer: ['Chariot written off', 'Lost the reins', 'Cardboard horses, real crash', 'No lap of honour today', 'Overdue for a service'],
+    castell: ['Timber!', 'Down comes the tower', 'Mind your heads!', 'Four storeys down to none'],
     cohort: ['Cohort dismissed!', 'The legion calls in sick!', 'Formation? What formation?'],
     arena: ['Bread and circuses!', 'The crowd wants an encore!', 'Thumbs up!', 'No lions needed today!'],
     kill: ['Sunbed now available', 'Should have waited an hour after lunch', 'No more swimming for this one', 'Beach body, sold as seen', 'Factor 50 was not enough', 'One fewer in the chip queue', 'Nap extended indefinitely', 'Lightly salted', 'Turn over for an even tan', 'Wish you weren\'t here', 'A little something from the seaside', 'Windscreen souvenir', 'That got the sand off', 'Early checkout'],
@@ -293,7 +296,9 @@ export default {
           },
         },
         cuenta: { local: 'The Bacchus Arms', banistas: 'Romans {n} of {total}' },
+        golpe: { tren: 'Train strike' },
         aviso: {
+          tren: '{piloto} boarded the train without a ticket',
           resucitadoSub: 'Like the legionaries, but insured',
           quedaUnoSub: 'Last one out, put out the torches',
           quedanSub: 'Romans still standing',
@@ -320,6 +325,8 @@ export default {
           },
         },
         frases: {
+          train: { 0: 'Caught the 10:15!' },
+          trainMe: { 1: 'The tracks aren\'t a bus lane either' },
           kill: ['Thumbs down', 'Sic transit', 'To the museum, case three', 'Sandals, one careful owner', 'Rest in pieces', 'One fewer in the museum queue', 'One of a kind. Two now', 'End of the tour', 'That one is history', 'Windscreen souvenir', 'Brand new ruin', 'All roads lead to the bonnet'],
           drift: { 2: 'Roman road, swept' },
           fast: { 2: 'They heard that in Rome' },

@@ -126,7 +126,7 @@ export default {
     titulo: 'Axustes', bajada: 'Gárdanse eles sós, coma a area no traxe de baño.', idioma: 'Idioma',
     calidad: 'Calidade', movil: 'Móbil', baja: 'Baixa', media: 'Media', alta: 'Alta', ultra: 'Ultra',
     volumen: 'Volume', musica: 'Música', efectos: 'Efectos', giro: 'Xiro do volante', marcador: 'Tamaño marcador',
-    credito: 'Relevo de Núria: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0, adaptado.',
+    credito: 'Relevo de Núria: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0. Relevo de Tarragona: MDT02 © Instituto Geográfico Nacional, CC BY 4.0, scne.es. Adaptados.',
   },
   controles: {
     titulo: 'Controis', bajada: 'O tempo acábase. Gáñase atropelando, golpeando e pasando controis. Tamén valen as frechas.', teclado: 'Teclado', mando: 'Mando',
@@ -161,6 +161,7 @@ export default {
   aviso: {
     cohorte: '{n} lexionarios en fila',
     arena: '{n} na area do anfiteatro',
+    castell: '{n} castellers polo chan',
     tu: 'Ti', ganado: 'Gañaches', perdido: 'Perdiches',
     ultima: 'Última volta', vuelta: 'Volta {n}', mejorVuelta: '{tiempo}, a túa mellor volta',
     atajo: 'Atallo', atajoSub: 'Vale, pero ese control non dá tempo', saltado: 'Saltaches controis', saltadoSub: 'Volve ao último ou preme R', saltadoToca: 'Volve ao último ou toca o gancho',
@@ -175,7 +176,8 @@ export default {
     cohorte: 'Cohorte',
     arena: 'Na area',
     atropello: 'Atropelo', enVuelo: 'Atropelo en voo', pisoton: 'Esmagado', granizado: 'Sorbete', reves: 'Marcha atrás', deLado: 'De lado', nitro: 'Con nitro', fondo: 'A toda máquina', remojo: 'A remollo',
-    doble: 'Dobre', triple: 'Triplo', multiple: 'Múltiple ×{n}', golpe: 'Golpe', golpazo: 'Trompazo', aereo: 'Golpe aéreo', desguace: 'Á chatarra', pieza: 'Peza solta', destrozo: 'Estrago',
+    doble: 'Dobre', triple: 'Triplo',
+    castell: 'Torre humana', multiple: 'Múltiple ×{n}', golpe: 'Golpe', golpazo: 'Trompazo', aereo: 'Golpe aéreo', desguace: 'Á chatarra', pieza: 'Peza solta', destrozo: 'Estrago',
     vuelo: 'Voo', blando: 'Voo con aterraxe suave', derrape: 'Derrapaxe', agua: 'Á auga', abismo: 'Ao barranco', tren: 'Cremalleira', eslalon: 'Eslálom', barrera: 'Diante do tren',
   },
   bidon: {
@@ -205,8 +207,9 @@ export default {
     legionary: ['Rompan filas!', 'Cohorte cunha baixa', 'A tartaruga non aguantou', 'O escudo era de cartón pedra', 'Servizo militar cumprido'],
     gladiator: ['Polgar abaixo', 'O público quería máis', 'Perdeu o combate e o casco', 'Os que van morrer saúdante'],
     senator: ['Levántase a sesión', 'Moción aprobada por atropelo', 'Ti tamén, meu fillo?', 'Toga para a tinturaría'],
-    guide: ['A visita remata aquí', 'Sigan o paraugas. O que quede del', 'Non admite preguntas', 'Propina incluída'],
     casteller: ['Torre humana, ao chan', 'Torre de cero pisos', 'Veuse todo abaixo', 'Falloulle a base'],
+    charioteer: ['Cuadriga para chatarra', 'Perdeu as rendas', 'Carro sen ITV', 'Cabalos de cartón, golpe de verdade', 'Hoxe non hai volta de honra'],
+    castell: ['Torre abaixo!', 'Abriuse a base', 'Subir custa, baixar non', 'De catro pisos a ningún'],
     cohort: ['Cohorte disolta!', 'A lexión pide a baixa!', 'Formación? Que formación?'],
     arena: ['Pan e circo!', 'O público pide outra!', 'Polgar arriba!', 'Hoxe non facían falta leóns!'],
     kill: ['Toalla libre', 'Sen facer a dixestión', 'Este xa non se baña', 'Operación bikini rematada', 'O factor 50 non abondou', 'Un menos na cola do chiringuito', 'Fin da sesta', 'Ben de sal', 'Volta e volta', 'Fíxoselle tarde', 'Recordo da costa', 'Mosquito de parabrisas', 'Sacudícheslle a area', 'Marchou sen pagar', 'Malo será que se erga'],
@@ -293,7 +296,9 @@ export default {
           },
         },
         cuenta: { local: 'Taberna Baco', banistas: 'Romanos {n} de {total}' },
+        golpe: { tren: 'Choque co tren' },
         aviso: {
+          tren: '{piloto} subiu ao tren sen billete',
           resucitadoSub: 'Coma os lexionarios, pero con seguro',
           quedaUnoSub: 'O último que apague os fachos',
           quedanSub: 'Romanos en pé',
@@ -320,6 +325,8 @@ export default {
           },
         },
         frases: {
+          train: { 0: 'Colleu o tren!' },
+          trainMe: { 1: 'A vía tampouco é un carril bus' },
           kill: ['Polgar abaixo', 'Sic transit', 'Ao museo, vitrina tres', 'Sandalias de segunda man', 'Descanse en anacos', 'Un menos na cola do museo', 'Peza única, agora dúas', 'Fin da visita', 'Pasou á historia', 'Mosquito de parabrisas', 'Ruína nova', 'Malo será que se erga'],
           drift: { 2: 'Calzada romana varrida' },
           fast: { 2: 'Oírono en Roma' },

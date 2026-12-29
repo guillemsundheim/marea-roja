@@ -28,7 +28,7 @@ export function createAudio(ctx, opts = {}) {
   }
   /** Tira la salida de sonido y abre otra. Los sonidos ya cocinados y la musica compuesta se conservan. */
   function reopen() {
-    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.viento = S.pinar = S.cable = S.tren = S.timbre = S.eco = S.mx = null;
+    if (opts.ac || !(S.mx || S.bad)) return; const old = S.ac; for (const s of S.cars.values()) s.end(); S.cars.clear(); S.amb = {}; S.sea = S.fire = S.viento = S.pinar = S.cable = S.tren = S.timbre = S.gent = S.marxa = S.carro = S.eco = S.mx = null;
     old?.close().catch(() => {}); S.bad = false; S.starting = open(true);
   }
   if (!opts.ac) {
@@ -79,7 +79,7 @@ export function createAudio(ctx, opts = {}) {
     if (q.gain > .3) { S.mx.duck(.75 * q.gain, .5); heat(.3 * q.gain); }
   });
   ev.on('shockwave', (e) => play('onda', { pos: e.position, gain: 1, ref: 15 }));
-  ev.on('race:countdown', (e) => { ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }); if (e.n === 3 && (sierra || neu)) { campanas([2, 1, 2, 0], 1.35, .55); S.bellT = rnd(90, 150); } });
+  ev.on('race:countdown', (e) => { ui(e.n > 0 ? 'cuenta' : 'ya', .95, { cool: .2 }); if (e.n === 3 && (sierra || neu)) { campanas([2, 1, 2, 0], 1.35, .55); S.bellT = rnd(90, 150); } if (e.n === 3 && urbs) play('corn', { variant: 0, gain: .8, bus: 'amb', jitter: 0, cool: 5 }); });
   ev.on('race:checkpoint', (e) => { if (!e.car || me(e.car)) ui('control', .8); });
   ev.on('race:lap', (e) => { if (!e.car || me(e.car)) { ui('vuelta', .9); heat(.2); } });
   ev.on('race:end', (e) => { ui(e.result === 'derrota' ? 'malo' : 'grande', 1, { cool: .5 }); S.mx?.duck(.6, 1.2); });
@@ -95,7 +95,7 @@ export function createAudio(ctx, opts = {}) {
   ev.on('action:horn', () => { const p = ctx.vehicles?.player; if (p && !p.wrecked && (S.state === 'race' || S.state === 'countdown') && !ctx.paused) horn(p); });
 
   // ------------------------------------------------------------ ambiente
-  const TT = ctx.track, L = TT?.LLOC, sierra = TT?.DEF.so === 'montserrat', neu = !!TT?.DEF.neu, TORRE = neu ? { x: 0, y: 130, z: -3 } : { x: -50, y: 158, z: -69 }, mar = !TT || TT.MAR, paso = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const TT = ctx.track, L = TT?.LLOC, sierra = TT?.DEF.so === 'montserrat', neu = !!TT?.DEF.neu, urbs = TT?.DEF.so === 'tarragona', TORRE = urbs ? { x: L.CATEDRAL.x, y: L.CATEDRAL.y + 34, z: L.CATEDRAL.z } : neu ? { x: 0, y: 130, z: -3 } : { x: -50, y: 158, z: -69 }, mar = !TT || TT.MAR, paso = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
   /** Si ahi el muro es de nieve apilada (y no de piedra ni de hormigon). */
   const deNieve = (p) => { const q = TT.project(p.x, p.z); return L.mur(q.s, Math.sign(q.lat || 1)) > .3; };
   /** Toque del monasterio: cada golpe, una campana; se oye desde lejos, apagado por la distancia. */
@@ -138,14 +138,36 @@ export function createAudio(ctx, opts = {}) {
     if ((S.gullT -= dt) <= 0) { S.gullT = rnd(6, 15); if (S.tun < .3) { const a = rnd(0, 6.283), r = rnd(16, 50); play('m_gralla', { rate: rnd(.92, 1.08), bus: 'amb', pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(18, 45), z: e.z + Math.sin(a) * r }, gain: rnd(.5, .9), ref: 30 }); } }
     if ((S.bellT -= dt) <= 0) { S.bellT = rnd(130, 230); campanas([1, 0, 2].slice(0, 2 + (Math.random() * 2 | 0)), rnd(1.6, 1.9), .7); }
   }
+  /** Ciudad romana en fiestas: vencejos en los tejados, la placa llena con sus grallas, trompas en la muralla, la legion y las cuadrigas que pasan, el tren y, de tarde en tarde, la campana de la Catedral. */
+  function ciutat(dt, out) {
+    const { mx } = S, e = mx.ear, t = ctx.time.t; if (!S.gent) { S.gent = mx.strip('amb'); S.marxa = mx.strip('sfx'); S.carro = mx.strip('sfx'); S.tren = mx.strip('sfx'); S.falT = 2; S.grallaT = 1; S.cornT = rnd(12, 30); S.buscaT = 0; }
+    { const q = mx.place(PLACA, 34, .9), k = clamp((q.gain - .1) / .9); if (k > 0) loops('b_festa', S.gent.in)?.set(1); mx.set(S.gent.gain.gain, .85 * k * out, .4); mx.set(S.gent.pan.pan, q.pan * .7, .3); mx.set(S.gent.lp.frequency, Math.max(900, q.lp), .3); }
+    if ((S.buscaT -= dt) <= 0) { S.buscaT = .25; S.fila = S.auri = null; let a = 2500, b = 3600; for (const o of ctx.zombies?.list ?? []) { if (!o.alive || o.fuera || !(o.pq?.v > .4)) continue; const l = /legion|centur/.test(o.kind), c = !l && /auriga|chariot/.test(o.kind); if (!l && !c) continue; const d = (o.x - e.x) ** 2 + (o.z - e.z) ** 2; if (l && d < a) { a = d; S.fila = o; } else if (c && d < b) { b = d; S.auri = o; } } }
+    for (const [o, st, n, ref, g] of [[S.fila, S.marxa, 'b_marxa', 9, .9], [S.auri, S.carro, 'b_carro', 12, 1]]) { if (o && o.alive) { const q = mx.place(o, ref); loops(n, st.in)?.set(1, n === 'b_carro' ? clamp((o.pq?.v ?? 9) / 9, .6, 1.25) : 1, .2); mx.set(st.pan.pan, q.pan, .15); mx.set(st.lp.frequency, q.lp, .15); mx.set(st.gain.gain, ctx.paused ? 0 : q.gain * g, .15); } else mx.set(st.gain.gain, 0, .3); }
+    const tr = ctx.props?.tren; if (tr?.vagons?.length) {
+      let w = tr.vagons[0], d = 1e9; for (const v of tr.vagons) { const q = Math.hypot(v.position.x - e.x, v.position.y - e.y, v.position.z - e.z); if (q < d) { d = q; w = v; } }
+      const v = Math.abs(tr.vel ?? 0), hondo = tr.d > (L.viaBoca ?? 1e9), k = .85 * Math.exp(-d / 48) * clamp(v / 2) * (hondo ? .35 : 1), q = mx.place(w.position, 13);
+      if (k > .008) loops('b_rodalia', S.tren.in)?.set(1, clamp(v / 17, .4, 1.3), .15); mx.set(S.tren.gain.gain, ctx.paused ? 0 : k * out, .12); mx.set(S.tren.pan.pan, q.pan * .8, .1); mx.set(S.tren.lp.frequency, hondo ? 520 : Math.max(1200, q.lp), .15);
+      if (!ctx.paused) { const cerca = d < 150 && v > 3; if (cerca && !S.trenC && Math.random() < .7) { const n = tr.vagons[tr.vel >= 0 ? 0 : tr.vagons.length - 1]; play('tren_botzina', { pos: n.position, variant: 0, gain: .8, ref: 24, jitter: 0, cool: 20 }); } S.trenC = cerca; }
+    }
+    if (ctx.paused) return; const fora = S.tun < .3;
+    if ((S.falT -= dt) <= 0) { S.falT = rnd(4, 11); if (fora && e.y > 14) { const a = rnd(0, 6.283), r = rnd(12, 40); play('falciot', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(8, 20), z: e.z + Math.sin(a) * r }, gain: rnd(.5, .95), rate: rnd(.92, 1.08), bus: 'amb', ref: 20 }); } }
+    if ((S.grallaT -= dt) <= 0) { const d = Math.hypot(PLACA.x - e.x, PLACA.z - e.z), sona = d < 230 && fora; S.grallaT = sona ? rnd(9, 18) : 1; if (sona) play('gralla', { pos: PLACA, gain: .9, ref: 30, roll: .9, bus: 'amb', jitter: 0, cool: 6 }); }
+    if ((S.cornT -= dt) <= 0) { let c = null, cd = 210; for (const p of CORNS) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (d < cd) { cd = d; c = p; } } S.cornT = c ? rnd(40, 85) : 3; if (c) play('corn', { pos: c, gain: .8, ref: 34, roll: .9, bus: 'amb', jitter: .02 }); }
+    if ((S.bellT -= dt) <= 0) { S.bellT = rnd(170, 290); if (fora) campanas([0, 1, 0].slice(0, 2 + (Math.random() * 2 | 0)), rnd(1.9, 2.3), .5); }
+  }
+  /** Donde toca la fiesta (centro de la placa) y donde suenan las trompas: la arena, la muralla del paseo y la de poniente. */
+  const PLACA = urbs ? (() => { const z = TT.ZONES.font, m = TT.sample(z[0] + TT.wrapS(z[1] - z[0]) * .45, 0, {}); return { x: m.x, y: m.y + 4, z: m.z }; })() : null;
+  const CORNS = urbs ? [{ x: 0, y: L.ARENA.y + 8, z: 0 }, ...['antoni', 'muralla'].map((n) => { const z = TT.ZONES[n], m = TT.sample(z[0] + TT.wrapS(z[1] - z[0]) * .5, -14, {}); return { x: m.x, y: m.y + 9, z: m.z }; })] : [];
   const PILONS = neu ? (L.CADIRES?.P ?? []).map(([x, z, h]) => [x, TT.heightAt(x, z), z, h]) : [], _t = {};
   const loops = (n, out, v) => S.amb[n] ?? (S.amb[n] = S.mx.loop(n, out, v));
   function ambience(dt) {
     const { mx } = S, e = mx.ear, T = ctx.track; S.zoneT -= dt; if (S.zoneT <= 0 && T) { S.zoneT = .2; const p = T.project(e.x, e.z), inT = T.inRange(p.s, T.ZONES.tunel) && Math.abs(p.lat ?? 0) < p.hw + 4 && e.y < T.heightAt(e.x, e.z) + 8; S.inTunnel = inT ? 1 : 0; if (neu) S.gorja = T.inRange(p.s, T.ZONES.gorja) || T.inRange(p.s, T.ZONES.puente) ? 1 : 0; S.coast = T.MAR ? T.coastZ(e.x) - e.z : 1e4; }
-    S.tun += ((S.inTunnel ?? 0) - S.tun) * Math.min(1, dt * 4); const d = Math.max(0, S.coast ?? 40), out = 1 - S.tun * .85; S.shore = Math.exp(-d / 75);
+    S.tun += ((S.inTunnel ?? 0) - S.tun) * Math.min(1, dt * 4); let d = Math.max(0, S.coast ?? 40); if (T?.COSTA) d = Math.hypot(d, Math.max(0, e.y - 12)); const out = 1 - S.tun * .85; S.shore = Math.exp(-d / 75);
     mx.set(mx.wet.tunel.gain, S.tun * .55, .1); mx.set(mx.wet.calle.gain, (neu ? .045 : .10) * out, .1);
     if (sierra) monte(dt, out); else if (neu) valle(dt, out); else if (mar) {
     if (!S.sea) S.sea = mx.strip('amb'); loops('b_mar', S.sea.in)?.set(1); mx.set(S.sea.gain.gain, (.05 + .75 * S.shore) * out * (.6 + .4 * Math.exp(-Math.max(0, e.y - 4) / 40)), .3); mx.set(S.sea.pan.pan, d > 6 ? clamp(e.rz * .55 * Math.min(1, d / 40), -.6, .6) : 0, .15); mx.set(S.sea.lp.frequency, 1600 + 14000 * Math.exp(-d / 60), .3); }
+    if (urbs) ciutat(dt, out);
     loops('b_tunel', mx.bus.amb)?.set(S.tun * .8, 1, .2);
     if (ctx.paused) return;
     if (mar && (S.gullT -= dt) <= 0) { S.gullT = rnd(3.5, 10); if (d < 160 && S.tun < .3) { const a = rnd(0, 6.283), r = rnd(18, 60); play('gaviota', { pos: { x: e.x + Math.cos(a) * r, y: e.y + rnd(9, 22), z: e.z + Math.abs(Math.sin(a)) * r }, gain: rnd(.6, 1), rate: rnd(.9, 1.12), bus: 'amb', ref: 20 }); } }

@@ -25,6 +25,11 @@ export function kindDeck(kind = '') {
   if (/debut/.test(k)) return 'beginner';
   if (/taula|snowb/.test(k)) return 'snowboarder';
   if (/trineu|sled/.test(k)) return 'sledge';
+  if (/legion|centuri/.test(k)) return 'legionary';
+  if (/gladi/.test(k)) return 'gladiator';
+  if (/senad/.test(k)) return 'senator';
+  if (/casteller/.test(k)) return 'casteller';
+  if (/auriga/.test(k)) return 'charioteer';
   if (/gord|big|fat|barr|turista/.test(k)) return 'big';
   return null;
 }

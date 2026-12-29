@@ -25,7 +25,20 @@ export const CLIPS = [
   { name: 'taula', n: 32, dur: 2.8, dist: 0, nieve: 1 },
   { name: 'trineu', n: 32, dur: 1.4, dist: 0, nieve: 1 },
   { name: 'assegut', n: 32, dur: 4.6, dist: 0, nieve: 1 },
+  // Tarraco: igual, solo para quien los usa (USA)
+  { name: 'marxa', n: 32, dur: 1.0, dist: 1.5, nieve: 1 },
+  { name: 'testudo', n: 32, dur: 1.0, dist: 1.5, nieve: 1 },
+  { name: 'pinya', n: 24, dur: 2.6, dist: 0, nieve: 1 },
+  { name: 'tronc', n: 24, dur: 2.2, dist: 0, nieve: 1 },
+  { name: 'aleta', n: 32, dur: 3.0, dist: 0, nieve: 1 },
+  { name: 'esgrima', n: 40, dur: 1.9, dist: 0, nieve: 1 },
+  { name: 'auriga', n: 32, dur: 0.62, dist: 2.7, nieve: 1 },
+  { name: 'guardia', n: 40, dur: 6.5, dist: 0, nieve: 1 },
+  { name: 'seu', n: 40, dur: 4.4, dist: 0, nieve: 1 },
+  { name: 'discurs', n: 40, dur: 5.2, dist: 0, nieve: 1 },
 ];
+/** Ciclos propios de cada tipo de Tarraco. */
+const USA = { legionari: ['marxa', 'testudo', 'guardia'], centurio: ['marxa'], casteller: ['pinya', 'tronc', 'aleta'], gladiador: ['esgrima'], auriga: ['auriga'], senador: ['seu', 'discurs'] };
 /** Quien usa los ciclos de nieve, y con que estilo: 0 esquis, 2 tabla, 3 trineo. De cada estilo solo se hornea lo que gasta: la textura no puede pasar de 4096 filas. */
 export const NIEVE = { esquiador: 0, monitor: 0, debutant: 0, taula: 2, trineu: 3 };
 const GASTA = { 0: ['esqui', 'cursa', 'falca', 'remar', 'cua', 'salt', 'caiguda'], 2: ['taula', 'remar', 'cua', 'salt', 'caiguda', 'assegut'], 3: ['trineu', 'caiguda'] };
@@ -130,6 +143,54 @@ const POSE = {
     const s = w(p), c = w(p, 1, 0.25), q = w(p, 2, 0.1); [P.fL, P.fR] = pies(0.02, 0.50, 12, 0, 1); P.fL.y = P.fR.y = 0.16; P.fL.pitch = P.fR.pitch = -38; P.root = [0.02 * s, -0.755 + 0.012 * q, -0.10]; P.hips = [-14 + 2 * q, 3 * c, 5 * s]; P.spine = [6 + 3 * c, 3 * s, 5 * s]; P.chest = [8 + 3 * q, 4 * c, 5 * s]; P.neck = [2, 0, -6 * s]; P.head = [-12 + 6 * q, 6 * c, 8 * s]; P.jaw = 22 + 6 * q;
     P.aL = [140 + 16 * s, 26 + 8 * c, 0, 28 + 12 * q, -20]; P.aR = [140 - 16 * s, 26 - 8 * c, 0, 28 - 12 * q, -20];
   },
+  // ---- Tarraco. Los marcos del escudo, el pilum y el tridente (zombie_tarragona.py) salen de invertir estos brazos: si cambian los angulos, hay que recalcularlos
+  marxa(p, P) { // paso de legion: rodilla arriba, escudo delante con el antebrazo cruzado, pilum tieso
+    P.fL = { x: 0.0, yaw: 4, ...step(p, 0.58, 1.5, 0.02, 0.13) }; P.fR = { x: 0.0, yaw: 4, ...step(p + 0.5, 0.58, 1.5, 0.02, 0.13) };
+    const s = w(p, 1, -0.05), c = w(p, 1, 0.2), q = w(p, 2, 0.1); P.root = [0.03 * s, -0.035 + 0.022 * q, 0]; P.hips = [2, -6 * c, 3 * s]; P.spine = [3, 5 * c, -3 * s]; P.chest = [4 + q, 4 * c, -2 * s]; P.neck = [4, 0, 6 * s]; P.head = [-10 + 4 * q, 0, 9 * s]; P.jaw = 8 + 6 * q;
+    P.aL = [45 + 2 * q, 1, -66, 67, 0]; P.aR = [2 - 6 * c, 21, 6, 97 + 3 * q, 6]; P.acc = 0;
+  },
+  testudo(p, P) { // agachados y con el escudo de tejado
+    P.fL = { x: 0.02, yaw: 8, ...step(p, 0.62, 1.5, 0.04, 0.07) }; P.fR = { x: 0.02, yaw: 8, ...step(p + 0.5, 0.62, 1.5, 0.04, 0.07) };
+    const s = w(p, 1, -0.05), c = w(p, 1, 0.2), q = w(p, 2, 0.1); P.root = [0.03 * s, -0.14 + 0.018 * q, 0]; P.hips = [10, -5 * c, 3 * s]; P.spine = [8, 4 * c, -3 * s]; P.chest = [2 + q, 3 * c, -2 * s]; P.neck = [6, 0, 5 * s]; P.head = [-6 + 3 * q, 0, 6 * s]; P.jaw = 6 + 5 * q;
+    P.aL = [186 + 2 * q, 28, -48, 17, -6]; P.aR = [6 - 6 * c, 20, 6, 92, 6]; P.acc = 0;
+  },
+  pinya(p, P) { // la base del castell: volcados hacia el centro, brazos arriba y una pierna atras
+    const s = w(p), q = w(p, 3, 0.1), t = w(p, 8); P.root = [0.015 * s, -0.07 - 0.01 * q, 0.10]; P.hips = [17 + q, 3 * s, 0]; P.spine = [8, 0, -2 * s]; P.chest = [2 + q, 0, 0]; P.neck = [14, 0, 0]; P.head = [16 + 3 * q, 0, 5 * s]; P.jaw = 10 + 5 * t;
+    P.aL = [128 + 3 * s, 4, 0, 14 + 3 * t, 6]; P.aR = [132 - 3 * s, 4, 0, 14 - 3 * t, 6]; P.fL = { x: 0.03, z: 0.16, y: 0, pitch: 0, yaw: 6, h: 0 }; P.fR = { x: 0.03, z: -0.30, y: 0, pitch: 24, yaw: 14, h: 0.03 };
+  },
+  tronc(p, P) { // de pie sobre los hombros de otros, cogidos a los de al lado y temblando como hojas
+    const s = w(p), t = w(p, 7), u = w(p, 5, 0.3); P.root = [0.006 * t, -0.05 - 0.004 * u, 0]; P.hips = [3 + 0.5 * t, 0, 0.8 * s]; P.spine = [2, 0, -0.8 * s + 0.4 * u]; P.chest = [2 + 0.5 * u, 0, 0]; P.neck = [16, 0, 0]; P.head = [18 + 2 * t, 0, 3 * s]; P.jaw = 6 + 4 * u;
+    P.aL = [84 + t, 12, 0, 14 + 2 * u, 8]; P.aR = [84 - t, 12, 0, 14 - 2 * u, 8]; P.fL = { x: 0.01, z: -0.03, y: 0, pitch: 0, yaw: 12, h: 0 }; P.fR = { x: 0.01, z: -0.03, y: 0, pitch: 0, yaw: 12, h: 0 };
+  },
+  aleta(p, P) { // arriba del todo: mano en alto y para abajo, con la otra buscando de donde agarrarse
+    const s = w(p), t = w(p, 6), u = ss(0.05, 0.22, p) * (1 - ss(0.62, 0.9, p)); P.root = [0.02 * s, -0.30 + 0.24 * u, 0]; P.hips = [34 - 28 * u, 3 * s, 2 * s]; P.spine = [16 - 14 * u, 0, -3 * s]; P.chest = [8 - 8 * u, 0, -3 * s]; P.neck = [2, 0, 0]; P.head = [-8 - 10 * u, 10 * s, 5 * t]; P.jaw = 10 + 12 * u;
+    P.aR = [70 + 104 * u, 12 - 6 * u, 0, 30 - 24 * u + 4 * t, 0]; P.aL = [60 - 20 * u, 30 + 40 * u, 0, 20 + 6 * t, 0]; P.fL = { x: 0.01, z: 0, y: 0, pitch: 0, yaw: 10, h: 0 }; P.fR = { x: 0.01, z: 0, y: 0, pitch: 0, yaw: 10, h: 0 };
+  },
+  esgrima(p, P) { // medio ciclo se tira a fondo y el otro medio para el golpe y recula: dos cara a cara con medio ciclo de diferencia se devuelven los golpes
+    const a = ss(0.04, 0.16, p) * (1 - ss(0.24, 0.42, p)), b = ss(0.52, 0.62, p) * (1 - ss(0.74, 0.92, p)), q = w(p, 2, 0.1), r = w(p, 1, 0.1);
+    P.root = [0.03 * r, -0.09 - 0.07 * a - 0.03 * b, 0.05 + 0.26 * a - 0.14 * b]; P.hips = [8 + 12 * a - 8 * b, -22 + 40 * a - 10 * b, 0]; P.spine = [8 + 8 * a - 10 * b, 6 * a, 3 * q]; P.chest = [6 + 6 * a - 8 * b, -6 + 14 * a, 0]; P.neck = [0, 8 - 20 * a, 0]; P.head = [-14 - 6 * b, 10 - 24 * a, 6 * q]; P.jaw = 10 + 14 * a;
+    P.aR = [10 + 30 * a - 14 * b, 14, 0, 72 - 44 * a, -6]; P.aL = [54 + 40 * b - 20 * a, 14 + 6 * b, 20, 76 - 10 * b, 0]; P.fL = { x: 0.05, z: 0.22 + 0.34 * a - 0.10 * b, y: 0.05 * sin(PI * min(1, a * 2)) * (1 - a), pitch: 0, yaw: 8, h: 0 }; P.fR = { x: 0.05, z: -0.24 - 0.06 * b, y: 0, pitch: 22 * a, yaw: 34, h: 0.03 * a };
+  },
+  auriga(p, P) { // las piernas corren debajo del carro, que no tiene suelo; arriba, riendas y latigo
+    P.fL = { x: 0.0, yaw: 4, ...step(p, 0.36, 2.7, -0.02, 0.30) }; P.fR = { x: 0.0, yaw: 4, ...step(p + 0.5, 0.36, 2.7, -0.02, 0.30) };
+    const s = w(p, 1, -0.05), c = w(p, 1, 0.12), q = w(p, 2, 0.05); P.root = [0, -0.06 + 0.03 * q, 0]; P.hips = [4, 0, 0]; P.spine = [2, 5 * c, 0]; P.chest = [6 + 2 * q, 4 * c, 2 * s]; P.neck = [-4, 0, 0]; P.head = [-16 + 5 * q, 0, 5 * s]; P.jaw = 18 + 5 * q;
+    P.aL = [62 + 10 * q, 6, 0, 46 - 12 * q, 0]; P.aR = [118 + 34 * s, 22, 0, 44 - 24 * s, -8]; P.acc = 0; P.roda = 360 * p;
+  },
+  guardia(p, P) { // centinela: firme tras el escudo, va cabeceando de sueno hasta que se le cae la cabeza y se despierta de un respingo
+    const k = ss(0.10, 0.62, p) * (1 - ss(0.66, 0.70, p)), j = ss(0.66, 0.70, p) * (1 - ss(0.74, 0.90, p)), s = w(p), q = w(p, 3, 0.1);
+    P.root = [0.02 * s, -0.03 - 0.035 * k + 0.02 * j, 0.03 * k]; P.hips = [1 + 3 * k - 4 * j, 0, 2 * s]; P.spine = [3 + 7 * k - 5 * j, 0, -2 * s]; P.chest = [4 + 7 * k - 6 * j, 0, 0]; P.neck = [4 + 14 * k - 6 * j, 0, 8 * k]; P.head = [-8 + 30 * k - 10 * j, 34 * j * sin(p * 80), 10 * k]; P.jaw = 5 + 14 * k + q;
+    P.aL = [45 + 2 * k, 1, -66, 67, 0]; P.aR = [2, 21, 6, 97 - 3 * k, 6]; P.fL = { x: 0.02, z: 0.04, y: 0, pitch: 0, yaw: 12, h: 0 }; P.fR = { x: 0.02, z: -0.04, y: 0, pitch: 0, yaw: 16, h: 0 }; P.acc = 0;
+  },
+  seu(p, P) { // sentado en la grada: medio ciclo aplaude y el otro medio baja el pulgar. Pies, un escalon mas abajo
+    const a = ss(0.03, 0.10, p) * (1 - ss(0.40, 0.48, p)), b = ss(0.52, 0.62, p) * (1 - ss(0.88, 0.97, p)), t = w(p, 11) * a, s = w(p), v = w(p, 5) * b; [P.fL, P.fR] = pies(0.05, 0.44, 12, 0, 1);
+    P.root = [0.02 * s, -0.42 + 0.02 * abs(t), -0.04]; P.hips = [-6 + 6 * b, 0, 2 * s]; P.spine = [8 + 6 * b, 0, -3 * s]; P.chest = [8 + 2 * t, 8 * b, 0]; P.neck = [4, 0, 4 * s]; P.head = [-14 - 4 * a, 6 * s, 8 * s]; P.jaw = 8 + 16 * max(a, b);
+    P.aL = [58 + 26 * a, 8 - 4 * a - 6 * t, -30 * a, 58 + 20 * a, 6]; P.aR = [58 + 26 * a + 30 * b + 7 * v, 8 - 4 * a - 6 * t + 14 * b, -30 * a, 58 + 20 * a - 46 * b, 6 + 40 * b];
+  },
+  discurs(p, P) { // perora con el brazo en alto, se acalora, y mientras le contestan niega con la cabeza
+    const a = ss(0.04, 0.14, p) * (1 - ss(0.44, 0.54, p)), b = 1 - ss(0.0, 0.08, p) + ss(0.56, 0.64, p), t = w(p, 7) * a, s = w(p), n = w(p, 5) * min(1, b);
+    P.root = [0.03 * s, -0.03, 0.05 * a]; P.hips = [2 + 5 * a, 6 * s, 2 * s]; P.spine = [6 + 2 * t, 5 * a, -2 * s]; P.chest = [8 - 8 * a + 3 * t, 8 * a, 0]; P.neck = [4, 0, 0]; P.head = [-8 - 6 * a + 4 * t, 20 * n, 6 * s]; P.jaw = 5 + 16 * a * (0.6 + 0.4 * w(p, 9));
+    P.aR = [20 + 108 * a + 12 * t, 14 + 12 * a, 0, 34 + 6 * t - 12 * a, 8 - 14 * a]; P.aL = [30 + 6 * a, 8, -20, 86 - 8 * t, 10]; P.fL.z = 0.10; P.fR.z = -0.08;
+  },
   vuelo(p, P) { // aspas de molino
     const s = w(p), c = w(p, 1, 0.25); P.hips = [-10, 0, 0]; P.spine = [-8 + 6 * s, 10 * c, 0]; P.chest = [-10, 12 * s, 0]; P.neck = [-4, 0, 10 * c]; P.head = [-10 + 14 * s, 0, 14 * c]; P.jaw = 20;
     P.aL = [90 + 70 * s, 50 + 24 * c, 0, 28 + 20 * c, -10]; P.aR = [90 - 70 * s, 50 - 24 * c, 0, 28 - 20 * c, -10]; P.fL = { x: 0.16, z: 0.24 * s, y: 0.22 + 0.10 * c, pitch: 30, yaw: 10, h: 0 }; P.fR = { x: 0.16, z: -0.24 * s, y: 0.22 - 0.10 * c, pitch: 30, yaw: 10, h: 0 };
@@ -174,7 +235,7 @@ export class Rig {
       const kd = dir.clone().multiplyScalar(ca).addScaledVector(perp, sa); gp[K].copy(gp[T]).addScaledVector(kd, L.a); aim(kd, pole, gq[T]).multiply(L.qt); gp[F].copy(gp[T]).add(dv); aim(_v.copy(gp[F]).sub(gp[K]).clone(), pole, gq[K]).multiply(L.qs);
       gq[F].setFromEuler(_e.set(f.pitch * D, f.yaw * D * k, (f.roll ?? 0) * D * k, 'YXZ'));
     }
-    for (const b of [B.accA, B.accB]) { const k = t.parent[b] === B.footL || t.parent[b] === B.footR ? 0 : P.acc; loc(b, t.parent[b], eu([k * 0.35, 0, k * 0.5])); } // un esqui no baila en la bota
+    for (const b of [B.accA, B.accB]) { const k = t.parent[b] === B.footL || t.parent[b] === B.footR ? 0 : P.acc; loc(b, t.parent[b], eu([k * 0.35 + (b === B.accB ? P.roda ?? 0 : 0), 0, k * 0.5])); } // un esqui no baila en la bota
     return this;
   }
 }
@@ -186,7 +247,7 @@ export function writeBone(A, o, q, g, j, s) {
 }
 
 export function bakeClips(types) {
-  let H = 0; const W = NB * 3; for (const t of types) t.rows = CLIPS.map((c) => { if (c.nieve && !GASTA[NIEVE[t.name]]?.includes(c.name)) return -1; const r = H; H += c.n + 1; return r; });
+  let H = 0; const W = NB * 3; for (const t of types) t.rows = CLIPS.map((c) => { if (c.nieve && !(USA[t.name] ?? GASTA[NIEVE[t.name]])?.includes(c.name)) return -1; const r = H; H += c.n + 1; return r; });
   const F = new Float32Array(W * H * 4);
   types.forEach((t, ti) => {
     const rig = (t.rig = new Rig(t));

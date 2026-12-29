@@ -9,7 +9,7 @@ import sys, os, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy
 from zombie_sdf import *
-import zombie_tipos as T, zombie_montserrat as TM, zombie_nuria as TN
+import zombie_tipos as T, zombie_montserrat as TM, zombie_nuria as TN, zombie_tarragona as TT
 
 ARG = sys.argv[sys.argv.index('--') + 1:]
 BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'uarmL', 'farmL', 'handL', 'uarmR', 'farmR', 'handR', 'thighL', 'shinL', 'footL', 'thighR', 'shinR', 'footR', 'accA', 'accB', 'jaw']
@@ -279,7 +279,7 @@ def geometry(z, ms):
     from mathutils.kdtree import KDTree
     parts = []; budget = z.malla or dict(turista=(5600, 620, 500), flotador=(5200, 1500, 700), socorrista=(6000, 700), pamela=(6100, 800, 700), surfista=(7600, 700), heladero=(5400, 420, 1100)).get(z.name)
     for i, m in enumerate(ms):
-        p, q = memo('malla%d' % i, lambda: mesh(m, .0045)); D, M, G = ordered(lambda x: m.ev(x), p); log('malla', i, len(p)); has = [bool(z.accA), bool(z.accB)]; acc = -1 if i == 0 else [k for k in (0, 1) if has[k]][i - 1]
+        p, q = memo('malla%d' % i, lambda: mesh(m, .0045 * getattr(z, 'gra', (1, 1, 1))[i])); D, M, G = ordered(lambda x: m.ev(x), p); log('malla', i, len(p)); has = [bool(z.accA), bool(z.accB)]; acc = -1 if i == 0 else [k for k in (0, 1) if has[k]][i - 1]
         W = weights(z, p, G, acc)
         if i == 0: W = smooth_w(W, q, 14, np.isin(M, (T.TEETH, T.EYE)))
         ob = to_mesh('p%d' % i, p, q); hn = z.hs; im = np.ones(len(p), F) * .30
@@ -355,17 +355,68 @@ def en_tira(tri, nv):
     return np.array(out, np.uint16), np.array(seen)
 
 
-def pack(out, dst, types=T.TYPES, apretar=False):
-    """Un .bin con todas las mallas y un .json con el indice. apretar: redondeo de medio milimetro y orden en tira, para que ocupe menos comprimido."""
+def aprima(P, N, C, G, tri, meta):
+    """Baja una malla a `meta` triangulos fundiendo cada vertice con un vecino (error cuadratico mas salto de color). El diezmado de Blender se planta en las
+    chapas de dos caras que comparten vertices (escudos, faldas, el carro): cuatro caras por arista. Devuelve triangulos sobre los mismos vertices."""
+    import heapq
+    T_ = {k: tuple(t) for k, t in enumerate(tri.tolist())}; vt = [set() for _ in P]; Qd = np.zeros((len(P), 4, 4)); C = C.astype(float)[:, :3] / 255
+    def nor(a, b, c): return np.cross(P[b] - P[a], P[c] - P[a])
+    for k, (a, b, c) in T_.items():
+        n = nor(a, b, c); A = np.linalg.norm(n); [vt[v].add(k) for v in (a, b, c)]
+        if A > 1e-12: n = n / A; q = np.append(n, -n @ P[a]); Qd[[a, b, c]] += np.outer(q, q) * A
+    vecins = lambda v: {u for k in vt[v] for u in T_[k]} - {v}
+    def cost(v, u): h = np.append(P[u], 1.); return float(h @ (Qd[v] + Qd[u]) @ h) + 2e-5 * float(((C[v] - C[u]) ** 2).sum()) + 1e-7 * float(((P[v] - P[u]) ** 2).sum()) + (1e-3 if G[v] != G[u] else 0)
+    ver = np.zeros(len(P), int); cua = [(cost(v, u), v, u, 0, 0) for v in range(len(P)) for u in vecins(v)]; heapq.heapify(cua)
+    while len(T_) > meta and cua:
+        _, v, u, a, b = heapq.heappop(cua)
+        if ver[v] != a or ver[u] != b or not vt[v] or not vt[u]: continue
+        mal = False
+        for k in vt[v]:
+            t = T_[k]
+            if u in t: continue
+            n0, n1 = nor(*t), nor(*[u if x == v else x for x in t]); l = np.linalg.norm(n0) * np.linalg.norm(n1)
+            if l < 1e-14 or n0 @ n1 < .25 * l: mal = True; break
+        if mal: continue
+        for k in list(vt[v]):
+            t = T_[k]; [vt[x].discard(k) for x in t]
+            if u in t: del T_[k]; continue
+            T_[k] = t = tuple(u if x == v else x for x in t); [vt[x].add(k) for x in t]
+        Qd[u] += Qd[v]; ver[u] += 1; ver[v] += 1
+        for x in vecins(u): heapq.heappush(cua, (cost(u, x), u, x, ver[u], ver[x])); heapq.heappush(cua, (cost(x, u), x, u, ver[x], ver[u]))
+    return np.array(list(T_.values()))
+
+
+def repinta(out, name, d, i, tri, n=30000):
+    """Color, rugosidad y tinte de los vertices de un nivel sin textura, por minimos cuadrados: que lo interpolado en cada triangulo se parezca a lo pintado en la malla
+    buena. Promediar alrededor de cada vertice no vale en las chapas con ribete: los pocos vertices que quedan caen todos en el borde y el escudo rojo sale amarillo."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils import Vector
+    def foto(k): im = bpy.data.images.load(os.path.join(out, f'{name}_{k}.webp')); im.colorspace_settings.name = 'Non-Color'; w, h = im.size; a = np.empty(w * h * 4, F); im.pixels.foreach_get(a); bpy.data.images.remove(im); return a.reshape(h, w, 4)[::-1, :, :3]
+    rs = np.random.RandomState(2); P0, T0, U0 = d['p0'].astype(float), d['i0'].astype(int), d['u0'] / 65535.; P1 = d[f'p{i}'].astype(float); fn = np.cross(P0[T0[:, 1]] - P0[T0[:, 0]], P0[T0[:, 2]] - P0[T0[:, 0]]); A = np.linalg.norm(fn, axis=1); f = rs.choice(len(T0), n, p=A / A.sum())
+    w = rs.rand(n, 2); g = w.sum(1) > 1; w[g] = 1 - w[g]; w = np.stack([1 - w.sum(1), w[:, 0], w[:, 1]], 1); q = (P0[T0[f]] * w[..., None]).sum(1); uv = (U0[T0[f]] * w[..., None]).sum(1); nq = fn[f] / np.maximum(A[f], 1e-12)[:, None]
+    pren = lambda a: a[np.clip((uv[:, 1] * a.shape[0]).astype(int), 0, a.shape[0] - 1), np.clip((uv[:, 0] * a.shape[1]).astype(int), 0, a.shape[1] - 1)]; C, Mk = pren(foto('color')), pren(foto('mask')); Y = np.concatenate([C ** 2.2 * Mk[:, 1:2] ** .5, Mk[:, :1], Mk[:, 2:]], 1)
+    bvh = BVHTree.FromPolygons(P1.tolist(), tri.tolist()); X = np.zeros((len(P1), len(P1))); B_ = np.zeros((len(P1), 5))
+    for a, na, y in zip(q.tolist(), nq.tolist(), Y):
+        c = [(h[3] + (0 if h[1].dot(Vector(na)) > .2 else .05), h[2], h[0]) for h in bvh.find_nearest_range(a, .06)] or [(0, h[2], h[0]) for h in [bvh.find_nearest(a)]]; _, k, loc = min(c, key=lambda h: h[0]); t = tri[k]; e0, e1, e2 = P1[t[1]] - P1[t[0]], P1[t[2]] - P1[t[0]], np.array(loc) - P1[t[0]]
+        d00, d01, d11, d20, d21 = e0 @ e0, e0 @ e1, e1 @ e1, e2 @ e0, e2 @ e1; D = max(d00 * d11 - d01 * d01, 1e-14); v = np.clip((d11 * d20 - d01 * d21) / D, 0, 1); u = np.clip((d00 * d21 - d01 * d20) / D, 0, 1 - v); b = np.array([1 - v - u, v, u]); X[np.ix_(t, t)] += np.outer(b, b); B_[t] += b[:, None] * y
+    abans = np.concatenate([(d[f'c{i}'][:, :3] / 255.) ** 2.2, d[f'c{i}'][:, 3:] / 255., d[f'k{i}'][:, None] / 255.], 1); l = .35; Z_ = np.clip(np.linalg.solve(X + np.eye(len(P1)) * l, B_ + abans * l), 0, 1); Z_[:, :3] **= 1 / 2.2
+    return np.round(Z_[:, :4] * 255).astype(np.uint8), np.round(Z_[:, 4] * 255).astype(np.uint8)
+
+
+def pack(out, dst, types=T.TYPES, apretar=False, sostre=0):
+    """Un .bin con todas las mallas y un .json con el indice. apretar: redondeo de medio milimetro y orden en tira, para que ocupe menos comprimido. sostre: triangulos que puede tener como mucho el segundo nivel (y se repintan los de lejos)."""
     blob = bytearray(); js = dict(bones=BONES, types=[])
     for t in types:
         f = os.path.join(out, t.__name__ + '.npz')
         if not os.path.exists(f): continue
         d = np.load(f); m = json.loads(str(d['meta'])); m['lods'] = []
         for i in range(3):
-            L = dict(verts=len(d[f'p{i}']), tris=len(d[f'i{i}'])); tira, vs = en_tira(d[f'i{i}'].astype(int), L['verts']) if apretar else (None, None); L['verts'] = len(vs) if apretar else L['verts']
+            L = dict(verts=len(d[f'p{i}']), tris=len(d[f'i{i}'])); tri = d[f'i{i}'].astype(int)
+            if sostre and i == 1 and len(tri) > sostre * 1.1: tri = aprima(d['p1'].astype(float), d['n1'], d['c1'], d['k1'], tri, sostre); L['tris'] = len(tri)
+            nou = dict(zip('ck', repinta(out, t.__name__, d, i, tri))) if sostre and i else {}
+            tira, vs = en_tira(tri, L['verts']) if apretar else (None, None); L['verts'] = len(vs) if apretar else L['verts']
             for k in ('pnujwei' if i == 0 else 'pnjweick'):
-                a = d[f'{k}{i}']
+                a = nou.get(k, d[f'{k}{i}'])
                 if apretar: a = tira if k == 'i' else a[vs]
                 if apretar and k == 'p': a = (np.round(a * 1024) / 1024).astype(np.float32)
                 if apretar and k == 'n': a = np.clip(np.round(a / 4.) * 4, -127, 127).astype(np.int8)
@@ -379,9 +430,10 @@ def pack(out, dst, types=T.TYPES, apretar=False):
 
 if __name__ == '__main__':
     if ARG[0] != 'pack':
-        np.random.seed(0); z = next(t for t in T.TYPES + TM.MONTANA + TN.NIEVE_T if t.__name__ == ARG[0])(); log('modelo', ARG[0])
+        np.random.seed(0); z = next(t for t in T.TYPES + TM.MONTANA + TN.NIEVE_T + TT.ROMANS if t.__name__ == ARG[0])(); log('modelo', ARG[0])
         if ARG[1] == 'preview': os.makedirs(ARG[2], exist_ok=True); preview(z, ARG[2])
         else: os.makedirs(ARG[2], exist_ok=True); build(z, ARG[2], int(ARG[3]) if len(ARG) > 3 else 1024)
     elif len(ARG) > 3 and ARG[3] == 'montserrat': pack(ARG[1], ARG[2], TM.MONTANA, True)
     elif len(ARG) > 3 and ARG[3] == 'nuria': pack(ARG[1], ARG[2], TN.NIEVE_T, True)
+    elif len(ARG) > 3 and ARG[3] == 'tarragona': pack(ARG[1], ARG[2], TT.ROMANS, True, 1900)
     else: pack(ARG[1], ARG[2])

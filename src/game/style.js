@@ -3,13 +3,15 @@ import { RULES } from './config.js';
 import { t as tr, num, dec } from '../core/i18n.js';
 import { phrase, kindDeck } from './phrases.js';
 
-const PISTA = new Set(['skier', 'instructor', 'beginner', 'snowboarder', 'sledge']);
+/** Los que van en grupo por medio de la calzada: arrollar a `n` en 2,8 s se paga aparte. */
+const PISTA = { n: 4, bonus: 'slalomBonus', t: 3, clau: 'eslalon' }, COHORT = { n: 6, bonus: 'cohortBonus', t: 4, clau: 'cohorte', deck: 'cohort' };
+const GRUP = { skier: PISTA, instructor: PISTA, beginner: PISTA, snowboarder: PISTA, sledge: PISTA, legionary: COHORT };
 
 export function createStyle(ctx, game) {
-  const { events } = ctx;
+  const { events } = ctx, elip = ctx.track?.LLOC?.elip;
   const combo = { count: 0, mult: 1, points: 0, timer: 0, window: RULES.comboWindow, label: '', best: 0 };
   const hitAt = new Map(), lastBig = new Map();
-  let recent = [], air = 0, airKills = 0, airJudged = 0, drift = 0, driftIdle = 0, seaDone = new Map(), propCount = 0, killsSinceVoice = 0, now = 0, pista = [], trenYo = -9, pasS = new Map();
+  let recent = [], air = 0, airKills = 0, airJudged = 0, drift = 0, driftIdle = 0, seaDone = new Map(), propCount = 0, killsSinceVoice = 0, now = 0, pista = [], arena = [], trenYo = -9, pasS = new Map();
   const trenDone = new Map();
 
   const say = (text, sub, style) => events.emit('announce', { text, sub, style });
@@ -17,7 +19,7 @@ export function createStyle(ctx, game) {
 
   function reset() {
     Object.assign(combo, { count: 0, mult: 1, points: 0, timer: 0, label: '', best: 0 });
-    hitAt.clear(); lastBig.clear(); trenDone.clear(); pasS.clear(); pista = []; trenYo = -9; seaDone = new Map(); recent = []; air = airKills = drift = driftIdle = propCount = killsSinceVoice = 0;
+    hitAt.clear(); lastBig.clear(); trenDone.clear(); pasS.clear(); pista = []; arena = []; trenYo = -9; seaDone = new Map(); recent = []; air = airKills = drift = driftIdle = propCount = killsSinceVoice = 0;
   }
   /** Suma un eslabón. Devuelve los créditos ya multiplicados (`cap` = tope propio del multiplicador). */
   function chain(points, label, links = 1, cap = RULES.maxMult) {
@@ -45,6 +47,7 @@ export function createStyle(ctx, game) {
     const v = ctx.vehicles?.player; if (!live() || !v) return;
     if (!e.car && !e.byPlayer) return;
     game.zombiesKilled++; game.stats.kills++;
+    if (e.sec) { const got = (e.points || RULES.killBase) * combo.mult; game.addCredits(got, 'atropello'); game.stats.killCredits += got; game.addTime(0.4 * game.diff.kill, 'atropello'); return; } // los que caen de lo alto del castell: el derrumbe se cobra aparte, y en cadena valdrian una fortuna
     recent.push(now); recent = recent.filter((t) => now - t < 0.55);
     const kmh = Math.abs(v.speedKmh ?? 0), n = recent.length, kd = kindDeck(e.kind), sub = [];
     const zs = ctx.zombies, left = zs?.total ? 1 - (zs.alive ?? zs.total) / zs.total : 0; // cuantos menos quedan, más tiempo da cada uno: el exterminio tiene que salir a cuenta
@@ -67,11 +70,22 @@ export function createStyle(ctx, game) {
     // las situaciones especiales siempre se cantan; el atropello corriente, uno de cada tres
     if (deck || killsSinceVoice >= 3 || combo.count === 1) { killsSinceVoice = 0; say(phrase(deck ?? 'kill'), sub.join('  '), n >= 3 || deck === 'air' ? 'big' : 'kill'); }
     if (game.has('explosivos') && e.position) game.powerups.fuse(e.position);
-    // media pista de esqui por delante: cuatro esquiadores en menos de tres segundos
-    if (PISTA.has(kd) && grounded(v)) {
+    // media pista de esqui o media cohorte por delante, en menos de tres segundos
+    const G = GRUP[kd]; if (G && grounded(v)) {
       pista.push(now); pista = pista.filter((q) => now - q < 2.8);
-      if (pista.length >= 4) { pista = []; const ex = chain(RULES.slalomBonus, tr('golpe.eslalon', { n: 4 }), 2); game.addCredits(ex, 'eslalon'); game.addTime(3, 'eslalon'); game.stats.styleCredits += ex; say(tr('aviso.eslalon', { n: 4 }), `+${num(ex)}`, 'big'); }
+      if (pista.length >= G.n) { pista = []; const ex = chain(RULES[G.bonus], tr('golpe.' + G.clau, { n: G.n }), 2); game.addCredits(ex, G.clau); game.addTime(G.t, G.clau); game.stats.styleCredits += ex; const de = tr('aviso.' + G.clau, { n: G.n }); if (G.deck) say(phrase(G.deck), `${de}  +${num(ex)}`, 'big'); else say(de, `+${num(ex)}`, 'big'); }
     }
+    // tres en la arena del anfiteatro sin salir de ella, como mandan los clasicos
+    if (elip && e.position && Math.abs(e.position.x) < 40 && Math.abs(e.position.z) < 40 && elip(e.position.x, e.position.z).d < 0) {
+      arena.push(now); arena = arena.filter((q) => now - q < 6);
+      if (arena.length >= 3) { arena = []; const ex = chain(RULES.arenaBonus, tr('golpe.arena'), 2); game.addCredits(ex, 'arena'); game.addTime(4, 'arena'); game.stats.styleCredits += ex; say(phrase('arena'), `${tr('aviso.arena', { n: 3 })}  +${num(ex)}`, 'big'); }
+    }
+  });
+
+  // el castell que se viene abajo entero: los que caen ya se cobran uno a uno; esto es por el estropicio
+  events.on('castell:cau', ({ car, n }) => {
+    if (!live() || !car?.isPlayer) return; const got = chain(RULES.castellBonus, tr('golpe.castell'), 3); game.addCredits(got, 'castell'); game.addTime(8, 'castell'); game.stats.styleCredits += got;
+    say(phrase('castell'), `${tr('aviso.castell', { n })}  +${num(got)}`, 'big'); game.slowmo(0.35, 1);
   });
 
   // El tren: a quien le empujas contra el le paga el cremallera; a ti solo te da un disgusto

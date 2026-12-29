@@ -92,6 +92,14 @@ function cargoGeo() {
   return mergeGeometries(g);
 }
 
+function granelerGeo() { // granelero: bodegas con sus tapas, cuatro gruas y la torre a popa
+  const L = 178, g = hull({ L, nz: 24, ny: 7, bulge: 0.18, th: 0.6, well: 1.0, beam: (t) => 13.4 * Math.min(1, Math.pow(Math.sin(Math.PI * clamp((1 - t) * 3.4, 0, 0.5)), 0.9) + 0.02) * (0.86 + 0.14 * smoothstep(0, 0.1, t)), sheer: (t) => 9 + 3.5 * smoothstep(0.9, 0.97, t), keel: () => -4, color: (x, y, z, o) => o.set(y < 3.6 ? '#8a2a1c' : '#20603f'), deck: '#6d3a2c', rim: '#cfc9ba' });
+  for (let i = 0; i < 5; i++) { const z = -34 + i * 23; g.push(box(17, 2.6, 16, 0, 9.4, z, '#7c4433'), box(17.6, 0.5, 16.6, 0, 10.9, z, '#94543e')); if (i < 4) { const c = z + 11.5; g.push(box(2.6, 17, 2.6, 0, 16.5, c, '#e2ddcf'), box(3.6, 3.4, 4, 0, 25.5, c, '#e8b23a'), rod(V(0, 24.5, c + 1), V(3, 31, c + 21), 0.5, 0.35, '#e8b23a', 4)); } }
+  g.push(box(22, 15, 12, 0, 16, -68, '#ece8dc'), box(26, 3, 6, 0, 24.6, -66, '#f2eee2'), box(24, 1.4, 6.3, 0, 24.8, -65.8, '#14181c'), box(5, 9, 6, 0, 26, -76, '#20603f'), rod(V(0, 26, -67), V(0, 37, -67), 0.5, 0.25, '#d8d4c8'));
+  for (let k = 0; k < 4; k++) g.push(box(19, 0.8, 12.2, 0, 11 + k * 3.1, -68, '#2a3036'));
+  return mergeGeometries(g);
+}
+
 function buoyGeo() { // boya de balizamiento de bano
   const g = paint(new THREE.SphereGeometry(0.42, q(18), q(12)), (x, y, z, o) => o.set(y > -0.06 && y < 0.05 ? '#9a6a08' : y < -0.12 ? '#6d6a2a' : '#f2b20c'));
   return mergeGeometries([g, rod(V(0, 0.38, 0), V(0, 0.62, 0), 0.07, 0.05, '#c98a06', 8), paint(new THREE.TorusGeometry(0.09, 0.025, q(6), q(12)).translate(0, 0.68, 0), '#5a5a58')]);
@@ -145,8 +153,21 @@ function gullGeo() {
   g.setAttribute('aW', new THREE.BufferAttribute(aw, 1)); return g;
 }
 
+/** Que hay en el mar. Cada mapa cambia lo que quiera en DEF.mar.vida; esto es lo de Sitges. D = metros desde la orilla hacia el mar. */
+const VIDA = {
+  rang: [-500, 330], volta: [-700, 850],                                                                              // x en las que la orilla sirve de referencia; x en las que los veleros viran
+  velers: [[-330, 330, 1.2], [60, 210, -1.3], [255, 480, 1.9], [420, 300, 2.2], [760, 520, -1.0], [-60, 760, 1.6]],   // [x, D, rumbo]
+  boies: { n: 40, x0: -545, pas: 23, D: 82 },
+  balises: [[478, 128, 0.4], [398, 142, 1.4]],                                                                        // [x, z, giro]: roja y verde
+  barques: [[402, 26, 0.5], [421, 48, 0.9], [447, 14, 0.2], [472, 36, 1.1], [436, 70, 0.6], [180, null, 0.4, 62]],    // [x, z, giro, D si z es nulo]
+  patins: [[-205, 47, 2.4], [-190, 55, 1.1], [68, 50, -0.8]],
+  carguer: [-700, 2150],                                                                                              // el que cruza el horizonte
+  fondejats: [],                                                                                                      // [x, z, giro, 0 portacontenedores | 1 granelero]: a la espera de entrar en puerto
+  gavines: [[-250, 20, 9], [-30, 62, 8], [150, 30, 11], [312, 104, 19], [470, 60, 9], [640, 175, 24]],                // [x, z, altura]
+};
+
 export function createLife(ctx, heightAt) {
-  const { scene, track } = ctx, group = new THREE.Group(); group.name = 'mar.vida'; const r = rng(1234);
+  const { scene, track } = ctx, X = { ...VIDA, ...track.DEF?.mar?.vida }, group = new THREE.Group(); group.name = 'mar.vida'; const r = rng(1234);
   const paintMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0, side: THREE.DoubleSide });
   const sailMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }); sailMat.userData.translucency = 0.34;
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(1, 1, 1), E = new THREE.Euler();
@@ -155,19 +176,21 @@ export function createLife(ctx, heightAt) {
   // ---- flotantes: {x, z, yaw, malla(s), i, medio-largo, medio-ancho, seguimiento de la pendiente}
   const floats = [];
   const off = (x, D) => track.coastZ(x) + D;
-  const [hG, sG] = sailboatGeos(), NS = 6, sh = inst(hG, paintMat, NS), ss = inst(sG, sailMat, NS);
-  const boats = [[-330, 330, 1.2], [60, 210, -1.3], [255, 480, 1.9], [420, 300, 2.2], [760, 520, -1.0], [-60, 760, 1.6]];
-  boats.forEach(([x, D, yaw], i) => floats.push({ x, z: off(clamp(x, -500, 330), D), yaw, m: [sh, ss], i, hl: 4, hw: 1.3, k: 0.7, v: 1.6 + r() * 0.8, heel: 0.10 + r() * 0.08, s: 0.92 + r() * 0.25 }));
-  const NB = 40, bu = inst(buoyGeo(), paintMat, NB); let bi = 0;
-  for (let i = 0; i < NB; i++) { const x = -545 + i * 23; floats.push({ x, z: off(x, 82 + 5 * Math.sin(i * 1.7)), yaw: r() * 6, m: [bu], i: bi++, hl: 0.4, hw: 0.4, k: 1.6, s: 0.95 + r() * 0.15, tilt: 1 }); }
-  const mk = [inst(markGeo('#b3231d'), paintMat, 1), inst(markGeo('#1e7a45'), paintMat, 1)];
-  floats.push({ x: 478, z: 128, yaw: 0.4, m: [mk[0]], i: 0, hl: 1.2, hw: 1.2, k: 1, s: 1 }, { x: 398, z: 142, yaw: 1.4, m: [mk[1]], i: 0, hl: 1.2, hw: 1.2, k: 1, s: 1 });
-  const rows = [['#e8e2d0', '#1c5d86'], ['#1f6d72', '#f0e6cf'], ['#b8442a', '#f2e8d2']].map((c) => rowboatGeo(...c)), rb = rows.map((g) => inst(g, paintMat, 2, true));
-  [[402, 26, 0.5], [421, 48, 0.9], [447, 14, 0.2], [472, 36, 1.1], [436, 70, 0.6], [180, off(180, 62), 0.4]].forEach(([x, z, yaw], n) => floats.push({ x, z, yaw, m: [rb[n % 3]], i: Math.floor(n / 3), hl: 2, hw: 0.8, k: 1, s: 1, swing: 1 }));
-  const pd = [['#e8481f', '#f4c91c'], ['#1597a5', '#f4f0e4'], ['#e33f7a', '#35c0cf']].map((c) => inst(pedaloGeo(...c), paintMat, 1, true));
-  [[-205, 47, 2.4], [-190, 55, 1.1], [68, 50, -0.8]].forEach(([x, D, yaw], i) => floats.push({ x, z: off(x, D), yaw, m: [pd[i]], i: 0, hl: 1.6, hw: 0.8, k: 0.9, s: 1, swing: 1 }));
+  const [hG, sG] = sailboatGeos(), NS = X.velers.length, sh = inst(hG, paintMat, NS), ss = inst(sG, sailMat, NS);
+  X.velers.forEach(([x, D, yaw], i) => floats.push({ x, z: off(clamp(x, ...X.rang), D), yaw, m: [sh, ss], i, hl: 4, hw: 1.3, k: 0.7, v: 1.6 + r() * 0.8, heel: 0.10 + r() * 0.08, s: 0.92 + r() * 0.25 }));
+  const NB = X.boies.n, bu = inst(buoyGeo(), paintMat, NB); let bi = 0;
+  for (let i = 0; i < NB; i++) { const x = X.boies.x0 + i * X.boies.pas; floats.push({ x, z: off(x, X.boies.D + 5 * Math.sin(i * 1.7)), yaw: r() * 6, m: [bu], i: bi++, hl: 0.4, hw: 0.4, k: 1.6, s: 0.95 + r() * 0.15, tilt: 1 }); }
+  X.balises.forEach(([x, z, yaw], i) => floats.push({ x, z, yaw, m: [inst(markGeo(['#b3231d', '#1e7a45'][i % 2]), paintMat, 1)], i: 0, hl: 1.2, hw: 1.2, k: 1, s: 1 }));
+  const rows = [['#e8e2d0', '#1c5d86'], ['#1f6d72', '#f0e6cf'], ['#b8442a', '#f2e8d2']].map((c) => rowboatGeo(...c)).slice(0, X.barques.length), rb = rows.map((g, n) => inst(g, paintMat, Math.ceil((X.barques.length - n) / 3), true));
+  X.barques.forEach(([x, z, yaw, D], n) => floats.push({ x, z: z ?? off(x, D), yaw, m: [rb[n % 3]], i: Math.floor(n / 3), hl: 2, hw: 0.8, k: 1, s: 1, swing: 1 }));
+  const pd = [['#e8481f', '#f4c91c'], ['#1597a5', '#f4f0e4'], ['#e33f7a', '#35c0cf']].slice(0, X.patins.length).map((c) => inst(pedaloGeo(...c), paintMat, 1, true));
+  X.patins.slice(0, 3).forEach(([x, D, yaw], i) => floats.push({ x, z: off(x, D), yaw, m: [pd[i]], i: 0, hl: 1.6, hw: 0.8, k: 0.9, s: 1, swing: 1 }));
 
-  const cargo = new THREE.Mesh(cargoGeo(), paintMat); cargo.position.set(-700, 0, 2150); cargo.rotation.y = Math.PI / 2; cargo.frustumCulled = true; group.add(cargo);
+  const cargo = new THREE.Mesh(cargoGeo(), paintMat); cargo.position.set(X.carguer[0], 0, X.carguer[1]); cargo.rotation.y = Math.PI / 2; cargo.frustumCulled = true; group.add(cargo);
+  for (const k of [0, 1]) { // fondeados: aproados todos al mismo viento, quietos
+    const l = X.fondejats.filter((f) => (f[3] ?? 0) === k); if (!l.length) continue; const o = new THREE.InstancedMesh(k ? granelerGeo() : cargo.geometry, paintMat, l.length); o.name = 'fondejats';
+    l.forEach(([x, z, yaw], i) => o.setMatrixAt(i, M.compose(P.set(x, k ? 0 : -1, z), Q.setFromEuler(E.set(0, yaw, 0)), S.setScalar(k ? 0.86 : 0.94)))); S.setScalar(1); o.computeBoundingSphere(); group.add(o);
+  }
 
   // ---- gaviotas
   const NG = MOVIL ? 14 : 30, gm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, side: THREE.DoubleSide });
@@ -182,7 +205,7 @@ export function createLife(ctx, heightAt) {
   };
   const gg = gullGeo(), aF = new THREE.InstancedBufferAttribute(new Float32Array(NG * 2), 2); aF.setUsage(THREE.DynamicDrawUsage); gg.setAttribute('aFlap', aF);
   const gulls = inst(gg, gm, NG, false), birds = [];
-  const homes = [[-250, 20, 9], [-30, 62, 8], [150, 30, 11], [312, 104, 19], [470, 60, 9], [640, 175, 24]];
+  const homes = X.gavines;
   for (let i = 0; i < NG; i++) { const h = homes[i % homes.length]; birds.push({ cx: h[0] + (r() - 0.5) * 60, cz: h[1] + (r() - 0.5) * 30, y: h[2] + r() * 9, R: 9 + r() * 26, e: 0.55 + r() * 0.4, w: (r() < 0.5 ? -1 : 1), v: 7.5 + r() * 3.5, a: r() * 6.28, ph: r() * 6, t: r() * 8, fl: 0, s: 1.25 + r() * 0.35 }); }
 
   scene.add(group); ctx.render?.registerObject?.(group);
@@ -199,8 +222,8 @@ export function createLife(ctx, heightAt) {
         const f = floats[n], far = Math.abs(f.x - cam.x) + Math.abs(f.z - cam.z);
         if (tick > 2 && far > 130 && (tick + n) % (far > 450 ? 9 : 3)) { if (f.v) { f.x += Math.sin(f.yaw) * f.v * dt; f.z += Math.cos(f.yaw) * f.v * dt; } continue; }
         if (f.v) { // navegan despacio y viran al alejarse de su zona
-          f.x += Math.sin(f.yaw) * f.v * dt; f.z += Math.cos(f.yaw) * f.v * dt; const D = f.z - track.coastZ(clamp(f.x, -500, 330));
-          const want = D < 190 ? 0 : D > 900 ? Math.PI : null, wx = f.x > 850 ? -1.5708 : f.x < -700 ? 1.5708 : null, tgt = want ?? wx; if (tgt !== null) f.yaw += clamp(Math.atan2(Math.sin(tgt - f.yaw), Math.cos(tgt - f.yaw)), -1, 1) * dt * 0.12;
+          f.x += Math.sin(f.yaw) * f.v * dt; f.z += Math.cos(f.yaw) * f.v * dt; const D = f.z - track.coastZ(clamp(f.x, ...X.rang));
+          const want = D < 190 ? 0 : D > 900 ? Math.PI : null, wx = f.x > X.volta[1] ? -1.5708 : f.x < X.volta[0] ? 1.5708 : null, tgt = want ?? wx; if (tgt !== null) f.yaw += clamp(Math.atan2(Math.sin(tgt - f.yaw), Math.cos(tgt - f.yaw)), -1, 1) * dt * 0.12;
         }
         const yaw = f.yaw + (f.swing ? 0.22 * Math.sin(t * 0.13 + n) : 0), sx = Math.sin(yaw), cx = Math.cos(yaw);
         const hF = heightAt(f.x + sx * f.hl, f.z + cx * f.hl), hB = heightAt(f.x - sx * f.hl, f.z - cx * f.hl), hL = heightAt(f.x + cx * f.hw, f.z - sx * f.hw), hR = heightAt(f.x - cx * f.hw, f.z + sx * f.hw);

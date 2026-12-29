@@ -126,7 +126,7 @@ export default {
     titulo: 'Opcions', bajada: 'Es desen soles, com la sorra dins del banyador.', idioma: 'Idioma',
     calidad: 'Qualitat', movil: 'Mòbil', baja: 'Baixa', media: 'Mitjana', alta: 'Alta', ultra: 'Ultra',
     volumen: 'Volum', musica: 'Música', efectos: 'Efectes', giro: 'Gir del volant', marcador: 'Mida del marcador',
-    credito: 'Relleu de Núria: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0, adaptat.',
+    credito: 'Relleu de Núria: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0. Relleu de Tarragona: MDT02 © Instituto Geográfico Nacional, CC BY 4.0, scne.es. Adaptats.',
   },
   controles: {
     titulo: 'Controls', bajada: 'El temps s\'acaba. Se\'n guanya atropellant, clavant cops i passant controls. Les fletxes també serveixen.', teclado: 'Teclat', mando: 'Comandament',
@@ -161,6 +161,7 @@ export default {
   aviso: {
     cohorte: '{n} legionaris en fila',
     arena: '{n} a l\'arena de l\'amfiteatre',
+    castell: '{n} castellers per terra',
     tu: 'Tu', ganado: 'Has guanyat', perdido: 'Has perdut',
     ultima: 'Última volta', vuelta: 'Volta {n}', mejorVuelta: '{tiempo}, la teva millor volta',
     atajo: 'Drecera', atajoSub: 'D\'acord, però aquest control no dona temps', saltado: 'T\'has saltat controls', saltadoSub: 'Torna a l\'últim o prem la R', saltadoToca: 'Torna a l\'últim o toca el ganxo',
@@ -175,7 +176,8 @@ export default {
     cohorte: 'Cohort',
     arena: 'A l\'arena',
     atropello: 'Atropellament', enVuelo: 'Atropellament en vol', pisoton: 'Trepitjada', granizado: 'Granissat', reves: 'Marxa enrere', deLado: 'De costat', nitro: 'Amb nitro', fondo: 'A tot drap', remojo: 'En remull',
-    doble: 'Doble', triple: 'Triple', multiple: 'Múltiple ×{n}', golpe: 'Cop', golpazo: 'Patacada', aereo: 'Cop aeri', desguace: 'Ferralla', pieza: 'Peça solta', destrozo: 'Destrossa',
+    doble: 'Doble', triple: 'Triple',
+    castell: 'Castell', multiple: 'Múltiple ×{n}', golpe: 'Cop', golpazo: 'Patacada', aereo: 'Cop aeri', desguace: 'Ferralla', pieza: 'Peça solta', destrozo: 'Destrossa',
     vuelo: 'Vol', blando: 'Vol amb aterratge suau', derrape: 'Derrapatge', agua: 'A l\'aigua', abismo: 'Al barranc', tren: 'Cremallera', eslalon: 'Eslàlom', barrera: 'Davant del tren',
   },
   bidon: {
@@ -205,8 +207,9 @@ export default {
     legionary: ['Trenca files!', 'Cohort amb una baixa', 'La tortuga no ha aguantat', 'L\'escut era de cartró pedra', 'Ha complert el servei militar'],
     gladiator: ['Polze avall', 'El públic volia més', 'Ha perdut el combat i el casc', 'Els qui moriran et saluden'],
     senator: ['Sessió aixecada', 'Moció aprovada per atropellament', 'Tu també, fill meu?', 'Toga per a la bugaderia'],
-    guide: ['La visita acaba aquí', 'Seguiu el paraigua. Què en queda', 'No admet preguntes', 'Propina inclosa'],
     casteller: ['Ha fet llenya', 'Pilar de zero', 'Pinya desfeta', 'Li ha fallat la força'],
+    charioteer: ['Quadriga al desballestament', 'Ha perdut les regnes', 'Carro sense ITV', 'Cavalls de cartó, cop de veritat', 'Avui no hi ha volta d\'honor'],
+    castell: ['Llenya!', 'La pinya ha fet figa', 'Carregat i descarregat', 'De quatre pisos a cap'],
     cohort: ['Cohort dissolta!', 'La legió demana la baixa!', 'Formació? Quina formació?'],
     arena: ['Panem et circenses!', 'El públic demana un bis!', 'Polze amunt!', 'Avui no calien lleons!'],
     kill: ['Tovallola lliure', 'Ni digestió ni punyetes', 'Aquest ja no es banya', 'Operació biquini: enllestida', 'Amb factor 50 no n\'hi havia prou', 'Un menys a la cua de la guingueta', 'S\'ha acabat la migdiada', 'Al punt de sal', 'Fet per totes dues bandes', 'Ha begut oli', 'Souvenir de parabrisa', 'Li has espolsat la sorra', 'Ha deixat l\'habitació abans d\'hora', 'Al cel sia'],
@@ -274,7 +277,7 @@ export default {
       lema: 'Amfiteatre, muralles i un aqüeducte. Dos mil anys dempeus, fins avui.',
       textos: {
         menu: {
-          reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna, Tía Chelo, Avi Quimet <i>i</i>Rita Revolts <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>i el</i>Padre Marejada <i>centenars</i>de legionaris <i>sense assegurança</i>',
+          reparto: 'Marea <i>és</i>El Tauró <i>amb</i>Kahuna, Tía Chelo, Avi Quimet <i>i</i>Rita Revolts <i>i l\'aparició estel·lar de</i>Doctora Sal, Don Cucurucho, Capitán Percebe, Agente Multa <i>i el</i>Padre Marejada <i>centenars de</i>legionaris <i>sense assegurança</i>',
         },
         carga: {
           inicio: 'Polint sandàlies',
@@ -294,7 +297,9 @@ export default {
           },
         },
         cuenta: { local: 'Taverna Baccus', banistas: 'Romans {n} de {total}' },
+        golpe: { tren: 'Xoc amb el tren' },
         aviso: {
+          tren: '{piloto} ha pujat al tren sense bitllet',
           resucitadoSub: 'Com els legionaris, però amb assegurança',
           quedaUnoSub: 'L\'últim que apagui les torxes',
           quedanSub: 'Romans dempeus',
@@ -313,7 +318,7 @@ export default {
           },
           tiempo: { lines: { 1: 'Han tancat el recinte i tu encara eres a dins.' } },
           desguace: {
-            lines: ['El teu cotxe ja és una ruïna romana.', 'D\'aquí a dos mil anys t\'hi posaran un cartell. L\'asseguradora, ni això.', 'Sense crèdits no hi ha planxista. És dret romà.'],
+            lines: ['El teu cotxe ja és una ruïna romana.', 'D\'aquí a dos mil anys hi posaran un cartell. L\'asseguradora, ni això.', 'Sense crèdits no hi ha planxista. És dret romà.'],
           },
           puesto: {
             title: 'Tard i sense llorer',
@@ -321,7 +326,9 @@ export default {
           },
         },
         frases: {
-          kill: ['Polze avall', 'Sic transit', 'Al museu, vitrina tres', 'Sandàlies de segona mà', 'Descansa en trossos', 'Un menys a la cua del museu', 'Peça única, ara dues', 'La visita s\'ha acabat', 'Ha begut oli', 'Souvenir de parabrisa', 'Ha passat a la història', 'Ruïna nova', 'Al cel sia'],
+          train: { 0: 'Ha agafat el tren!' },
+          trainMe: { 1: 'La via tampoc no és un carril bus' },
+          kill: ['Polze avall', 'Sic transit', 'Al museu, vitrina tres', 'Sandàlies de segona mà', 'Descansa en trossos', 'Un menys a la cua del museu', 'Peça única, ara dues', 'La visita s\'ha acabat', 'Ha begut oli', 'Souvenir de parabrisa', 'Ha passat a la història', 'Ruïna nova', 'Fora de catàleg'],
           drift: { 2: 'Calçada romana escombrada' },
           fast: { 2: 'L\'han sentit des de Roma' },
           two: { 0: 'Visita guiada: dos per un' },

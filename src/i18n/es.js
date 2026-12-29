@@ -127,7 +127,7 @@ export default {
     titulo: 'Ajustes', bajada: 'Se guardan solos, como la arena en el bañador.', idioma: 'Idioma',
     calidad: 'Calidad', movil: 'Móvil', baja: 'Baja', media: 'Media', alta: 'Alta', ultra: 'Ultra',
     volumen: 'Volumen', musica: 'Música', efectos: 'Efectos', giro: 'Giro del volante', marcador: 'Tamaño marcador',
-    credito: 'Relieve de Núria: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0, adaptado.',
+    credito: 'Relieve de Núria: Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0. Relieve de Tarragona: MDT02 © Instituto Geográfico Nacional, CC BY 4.0, scne.es. Adaptados.',
   },
   controles: {
     titulo: 'Controles', bajada: 'El tiempo se acaba. Se gana atropellando, golpeando y pasando controles. También valen las flechas.', teclado: 'Teclado', mando: 'Mando',
@@ -162,6 +162,7 @@ export default {
   aviso: { // rótulos grandes (cortos) y su línea de debajo ("...Sub")
     cohorte: '{n} legionarios en fila',
     arena: '{n} en la arena del anfiteatro',
+    castell: '{n} castellers por los suelos',
     tu: 'Tú', ganado: 'Has ganado', perdido: 'Has perdido',
     ultima: 'Última vuelta', vuelta: 'Vuelta {n}', mejorVuelta: '{tiempo}, tu mejor vuelta',
     atajo: 'Atajo', atajoSub: 'Vale, pero ese control no da tiempo', saltado: 'Te has saltado controles', saltadoSub: 'Vuelve al último o pulsa R', saltadoToca: 'Vuelve al último o toca el gancho',
@@ -176,7 +177,8 @@ export default {
     cohorte: 'Cohorte',
     arena: 'En la arena',
     atropello: 'Atropello', enVuelo: 'Atropello en vuelo', pisoton: 'Pisotón', granizado: 'Granizado', reves: 'Marcha atrás', deLado: 'De lado', nitro: 'Con nitro', fondo: 'A toda máquina', remojo: 'En remojo',
-    doble: 'Doble', triple: 'Triple', multiple: 'Múltiple ×{n}', golpe: 'Golpe', golpazo: 'Golpazo', aereo: 'Golpe aéreo', desguace: 'Desguace', pieza: 'Pieza suelta', destrozo: 'Destrozo',
+    doble: 'Doble', triple: 'Triple',
+    castell: 'Torre humana', multiple: 'Múltiple ×{n}', golpe: 'Golpe', golpazo: 'Golpazo', aereo: 'Golpe aéreo', desguace: 'Desguace', pieza: 'Pieza suelta', destrozo: 'Destrozo',
     vuelo: 'Vuelo', blando: 'Vuelo con aterrizaje blando', derrape: 'Derrape', agua: 'Al agua', abismo: 'Al barranco', tren: 'Cremallera', eslalon: 'Eslalon', barrera: 'Delante del tren',
   },
   bidon: { // potenciadores: el nombre va pintado en el bidón, así que corto
@@ -206,8 +208,9 @@ export default {
     legionary: ['¡Rompan filas!', 'Cohorte con una baja', 'La tortuga no ha aguantado', 'El escudo era de cartón piedra', 'Mili cumplida'],
     gladiator: ['Pulgar abajo', 'El público quería más', 'Ha perdido el combate y el casco', 'Los que van a morir te saludan'],
     senator: ['Se levanta la sesión', 'Moción aprobada por atropello', '¿Tú también, hijo mío?', 'Toga para la tintorería'],
-    guide: ['La visita acaba aquí', 'Sigan al paraguas. O lo que quede', 'No admite preguntas', 'Propina incluida'],
     casteller: ['Castillo desmontado', 'Pilar de cero', 'Se ha venido todo abajo', 'Le ha fallado la base'],
+    charioteer: ['Cuadriga al desguace', 'Ha perdido las riendas', 'Carro sin ITV', 'Caballos de cartón, golpe de verdad', 'Hoy no hay vuelta de honor'],
+    castell: ['¡Leña!', 'Se ha abierto la piña', 'Cargado y descargado', 'De cuatro pisos a ninguno'],
     cohort: ['¡Cohorte disuelta!', '¡La legión pide la baja!', '¿Formación? ¿Qué formación?'],
     arena: ['¡Panem et circenses!', '¡El público pide un bis!', '¡Pulgar arriba!', '¡Hoy sobraban los leones!'],
     kill: ['Toalla libre', 'Sin hacer la digestión', 'Este ya no se baña', 'Operación bikini terminada', 'El factor 50 no bastaba', 'Uno menos en la cola del chiringuito', 'Fin de la siesta', 'Bien de sal', 'Vuelta y vuelta', 'Se le ha hecho tarde', 'Recuerdo de la costa', 'Souvenir de parabrisas', 'Le has quitado la arena', 'Check-out anticipado'],
@@ -295,7 +298,9 @@ export default {
           },
         },
         cuenta: { local: 'Taberna Baco', banistas: 'Romanos {n} de {total}' },
+        golpe: { tren: 'Choque con el tren' },
         aviso: {
+          tren: '{piloto} se ha subido al tren sin billete',
           resucitadoSub: 'Como los legionarios, pero con seguro',
           quedaUnoSub: 'El último que apague las antorchas',
           quedanSub: 'Romanos en pie',
@@ -322,6 +327,8 @@ export default {
           },
         },
         frases: {
+          train: { 0: '¡Ha cogido el tren!' },
+          trainMe: { 1: 'La vía tampoco es un carril bus' },
           kill: ['Pulgar abajo', 'Sic transit', 'Al museo, vitrina tres', 'Sandalias de segunda mano', 'Descanse en pedazos', 'Uno menos en la cola del museo', 'Pieza única, ahora dos', 'Fin de la visita', 'Ha pasado a la historia', 'Souvenir de parabrisas', 'Ruina nueva', 'Todos los caminos llevan al capó'],
           drift: { 2: 'Calzada romana barrida' },
           fast: { 2: 'Lo han oído en Roma' },

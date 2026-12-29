@@ -20,10 +20,11 @@ export function createPhysics(ctx, obra) {
   };
   const q = new THREE.Quaternion(), m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Zz = new THREE.Vector3();
   /** Cadena de cajas con la cara interior en lat = face(s) (del lado side) entre alturas y0..y1 (alto: numero o funcion de s). */
+  const teula = T.DEF.teules ?? 0; // m que se mete hacia fuera la punta de atras de cada caja, tapada por la anterior: a quien roza no lo frena ninguna junta
   function chain(a, b, side, face, y0, alto, thick, kind, step = 4, groups = GROUPS.rail) {
     const n = Math.max(1, Math.ceil((b - a) / step)), r = 0.06;
     for (let i = 0; i < n; i++) {
-      const s0 = a + ((b - a) * i) / n, s1 = a + ((b - a) * (i + 1)) / n, A = T.sample(s0, side * face(s0), {}), B = T.sample(s1, side * face(s1), {});
+      const s0 = a + ((b - a) * i) / n, s1 = a + ((b - a) * (i + 1)) / n, A = T.sample(s0, side * (face(s0) + teula), {}), B = T.sample(s1, side * face(s1), {});
       Zz.set(B.x - A.x, B.y - A.y, B.z - A.z); const len = Zz.length(); Zz.divideScalar(len); Y.set(0, 1, 0); X.crossVectors(Y, Zz).normalize(); Y.crossVectors(Zz, X); q.setFromRotationMatrix(m.makeBasis(X, Y, Zz));
       // X = izquierda de la marcha: hacia fuera es -X si side > 0
       const y1 = typeof alto === 'function' ? alto((s0 + s1) / 2) : alto, off = (-side * thick) / 2, hy = (y1 - y0) / 2, cy = (y0 + y1) / 2;

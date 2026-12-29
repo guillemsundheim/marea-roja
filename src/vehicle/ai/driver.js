@@ -247,7 +247,7 @@ export class Driver {
     const lat = this.car.trackPos.lat;
     if (d > 9 && d < r.len - 60 && lat < r.wall) { this.runS = null; return null; } // no ha entrado por el hueco: sigue por la calzada
     if (d > r.len + 5 && lat > r.wall - 0.5) { // se ha pasado la vuelta: apunta al hueco siguiente
-const exits = [...new Set(runs?.map((q) => q.s1))].filter((e) => deltaS(e, s) > 45).sort((a, b) => deltaS(a, s) - deltaS(b, s)).slice(0, 3);
+const exits = [...new Set([...(runs?.map((q) => q.s1) ?? []), ...(runs?.reserva ?? [])])].filter((e) => deltaS(e, s) > 45).sort((a, b) => deltaS(a, s) - deltaS(b, s)).slice(0, 3);
       for (const e of exits) { const q = rejoin(r, s, lat, e, deltaS(e, s)); if (q) { this.runS = q; return beachLat(q, 9 + L); } }
     }
     this.gapDist = Math.min(Math.abs(d), Math.abs(d - r.len)); // cuanto falta para cruzar el murete

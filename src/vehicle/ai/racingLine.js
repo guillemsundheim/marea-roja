@@ -1,6 +1,7 @@
 // Trazada de carrera: minima curvatura dentro de la calzada + perfil de velocidad con frenada anticipada.
 import * as track from '../../core/track.js';
 import { clamp, lerp } from '../../core/noise.js';
+import { JOC } from '../../core/mapas/joc.js';
 
 const M = Math.round(track.LENGTH / 4), STEP = track.LENGTH / M, G = 9.81;
 let line = null;
@@ -47,11 +48,11 @@ export function speedProfile(mu, vmax, brake, firme) {
 export function beachRuns(ctx) {
   const Z = track.ZONES.paseo; if (!Z) return [];
   const len = track.wrapS(Z[1] - Z[0]), gaps = ctx.terrain?.beachGaps?.map((g) => g.s) ?? Array.from({ length: 9 }, (_, i) => track.wrapS(Z[0] + 36 + i * 70));
-  const pos = gaps.map((s) => track.wrapS(s - Z[0])).filter((d) => d > 25 && d < len - 30).sort((a, b) => a - b), runs = [];
+  const pos = gaps.map((s) => track.wrapS(s - Z[0])).filter((d) => d > 25 && d < len - 30).sort((a, b) => a - b), runs = [], reserva = pos.splice(pos.length - (JOC.platja?.reserva ?? 0));
   for (const d0 of pos) for (const d1 of pos) if (d1 - d0 > 120 && d1 - d0 < 360) { const s0 = track.wrapS(Z[0] + d0), hw = track.sample(s0).hw; runs.push({ s0, s1: track.wrapS(Z[0] + d1), len: d1 - d0, wall: hw + 7, lane: hw + 17 }); }
-  return clearRuns(ctx, runs);
+  return Object.assign(clearRuns(ctx, runs), { reserva: reserva.map((d) => track.wrapS(Z[0] + d)) });
 }
-const DS = 2.4, LATS = 26, EDGE = 9; // malla del planificador: paso a lo largo, filas de 1 m de lateral y tramo fijo de cada cruce
+const VIRA = 4 - (JOC.platja?.vira ?? 0), DS = 2.4, LATS = 26, EDGE = 9; // malla del planificador: paso a lo largo, filas de 1 m de lateral y tramo fijo de cada cruce
 /** Busca para cada ruta un camino libre de palmeras, chiringuitos y barcas; descarta las que no lo tienen o cuyo hueco esta tapado. */
 function clearRuns(ctx, runs) {
   if (!ctx.physics || !ctx.props) return runs;
@@ -97,7 +98,7 @@ export function rejoin(r, s, lat, s1, dist) { const q = { s0: track.wrapS(s - ED
 /** Lateral de la ruta a una distancia d del hueco de salida: cruza por el centro del hueco (los extremos del murete se abren 2 m hacia la playa). */
 export function beachLat(r, d) {
   if (r.path && d > EDGE && d < r.len - EDGE) { const u = (d - EDGE) / r.step, i = Math.min(Math.floor(u), r.path.length - 2); return lerp(r.path[i], r.path[i + 1], u - i); }
-  const w = r.wall + 1.1; return clamp(Math.min(w + 0.42 * (d + 3.5), w + 0.42 * (r.len - d - 4)), 3, r.lane);
+  const w = r.wall + 1.1; return clamp(Math.min(w + 0.42 * (d + 3.5), w + 0.42 * (r.len - d - VIRA)), 3, r.lane);
 }
 /** Velocidad recomendada en la ruta, mirando un poco por delante. */
 export function beachSpeed(r, d) { if (!r.vel) return 44; const i = clamp(Math.floor((d - EDGE) / r.step), 0, r.vel.length - 1); return Math.min(r.vel[i], r.vel[Math.min(i + 3, r.vel.length - 1)]); }

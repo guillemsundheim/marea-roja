@@ -57,7 +57,7 @@ export class Ragdolls {
    */
   spawn(z, vel, cut = 0) {
     let r = null, old = null, act = 0; for (const k of this.list) { if (!k.alive) { r ??= k; continue; } if (!k.sleep) act++; if (!old || k.t > old.t) old = k; }
-    r ??= old; if (act >= ACTIVE) { let o = null; for (const k of this.list) if (k.alive && !k.sleep && (!o || k.t > o.t)) o = k; if (o) { if (ABISMO && !o.contact) o.alive = false; else o.sleep = true; } } // el que va por el aire no se queda colgado
+    r ??= old; if (act >= ACTIVE) { let o = null; for (const k of this.list) if (k.alive && !k.sleep && (!o || k.t > o.t)) o = k; if (o) { if (!o.contact) o.alive = false; else o.sleep = true; } } // el que va por el aire no se queda colgado
     const t = z.type, R = restOf(t), rig = t.rig.pose(z.clip, z.phase), s = z.scale; r.type = t; r.scale = s; r.alive = true; r.sleep = false; r.t = 0; r.still = 0; r.cut = cut; r.sink = 0; r.tint = z.tint; r.drag = 0; r.wall = 0; r.lastDecal = 0; r.air = true; r.carHit = 0; r.contact = 0; r.piso = -1e9; r.roce = 0.13; r.nPaso = 0; r.gx = r.gz = 0; r.neu = 0;
     if (z.R) { const R = z.R; _Q.setFromRotationMatrix(_m.set(R[0], R[3], R[6], 0, R[1], R[4], R[7], 0, R[2], R[5], R[8], 0, 0, 0, 0, 1)); } else _Q.setFromAxisAngle(_y.set(0, 1, 0), z.heading);
     for (let i = 0; i < NP; i++) {

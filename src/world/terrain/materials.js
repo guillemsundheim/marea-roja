@@ -151,6 +151,8 @@ function build(shared, name, { pars = '', vpars = '', vert = '', surface, side, 
 }
 
 // ------------------------------------------------------------------ terreno
+/** Jardines regados (DEF.gespa = [x0, x1]: cesped hasta x0, monte seco desde x1). */
+const GESPA = DEF.gespa ? ` { float q = 1.0 - smoothstep(${DEF.gespa[0].toFixed(1)}, ${DEF.gespa[1].toFixed(1)}, p.x), v = dot(g.c, vec3(0.3, 0.6, 0.1)); g.c = mix(g.c, v * mix(vec3(0.66, 1.00, 0.34), vec3(1.02, 1.10, 0.50), smoothstep(0.35, 0.75, n3 * 0.6 + n4 * 0.4)), q * 0.68); }` : '';
 const GROUND = /* glsl */`
   vec3 wp = vWP, N = normalize(vWN), g3x = dFdx(wp), g3y = dFdy(wp); vec2 p = wp.xz, gx = g3x.xz, gy = g3y.xz; float D = distance(wp, cameraPosition);
   float n1 = vn(p * 1.7), n2 = vn(p * 0.31 + 7.0), n3 = vn(p * 0.061 + 31.0), n4 = vn(p * 0.013 + 11.0), k = vn(p * 0.17 + 3.0) * 6.0 + n3 * 3.0;
@@ -204,7 +206,7 @@ const GROUND = /* glsl */`
     if (D > 18.0) { Lay l2 = layXZ(3.0, p * 0.31, gx * 0.31, gy * 0.31, n3 * 5.0); float q = smoothstep(18.0, 70.0, D) * 0.7; if (has) { l.c = mix(l.c, l2.c, q); l.g = mix(l.g, l2.g, q); l.h = mix(l.h, l2.h, q); } }
     if (wg > 0.02) { Lay g = layXZ(2.0, p, gx, gy, k + 5.0);
       if (D > 14.0) { float q = smoothstep(14.0, 55.0, D); Lay g2 = layXZ(2.0, p * 0.23, gx * 0.23, gy * 0.23, n3 * 7.0); g.c = mix(g.c, mix(g2.c, vec3(0.29, 0.22, 0.12), 0.35), q * 0.8); g.g = mix(g.g, g2.g, q * 0.7); g.ao = mix(g.ao, 0.85, q); }
-      g.c *= mix(vec3(0.80, 0.74, 0.66), vec3(1.06, 0.88, 0.80), n3 * 0.6 + n4 * 0.4); if (has) put(l, g, wg); else l = g; }
+      g.c *= mix(vec3(0.80, 0.74, 0.66), vec3(1.06, 0.88, 0.80), n3 * 0.6 + n4 * 0.4);${GESPA} if (has) put(l, g, wg); else l = g; }
 #if defined(CONGLO) && !defined(ROCKS)
     bosque_(l, p, side_, D, n1, n2, n3, n4);
 #endif
@@ -229,7 +231,7 @@ const GROUND = /* glsl */`
   { // matorral mediterraneo visto de lejos: da escala a las laderas
     float far_ = smoothstep(30.0, 90.0, D) * (1.0 - beach) * (1.0 - side_) * smoothstep(0.55, 0.78, N.y) * smoothstep(1.2, 3.5, wp.y);
     if (far_ > 0.01 && Mt < 0.99) { float dn = smoothstep(0.30, 0.75, vn(p * 0.021 + 60.0) * 0.6 + n3 * 0.4 + 0.12 * grass), b1 = vn(p * 0.62 + 3.0) * 0.44 + vn(p * 1.55) * 0.30 + vn(p * 3.7) * 0.14 + vn(p * 0.13 + 8.0) * 0.22; scr = smoothstep(0.69 - 0.22 * dn, 0.79 - 0.18 * dn, b1) * far_;
-#ifdef CONGLO
+${DEF.ciutat ? `      scr *= smoothstep(0.25, 0.6, grass)${DEF.gespa ? ` * (0.12 + 0.88 * smoothstep(${DEF.gespa[0].toFixed(1)}, ${DEF.gespa[1].toFixed(1)}, p.x))` : ''}; // entre las casas no crece monte\n` : ''}#ifdef CONGLO
       scr = smoothstep(0.50 - 0.20 * dn, 0.62 - 0.18 * dn, b1) * far_; // bosque casi cerrado
 #endif
       o.c = mix(o.c, mix(vec3(0.050, 0.055, 0.020), vec3(0.095, 0.088, 0.034), n2) * (0.7 + 0.6 * n1), scr * 0.92); o.r = mix(o.r, 0.95, scr); o.ao *= 1.0 - 0.35 * scr; }

@@ -8,8 +8,13 @@ export const JOC = {
     corte: 260,
     /** Zonas donde bajar campo a traves de un tramo al siguiente es atajo y no caida. */
     atajos: [],
+    /** Recintos [x0, x1, z0, z1] mas bajos que la calzada por los que se puede pasear sin que venga la grua (ademas de track.ferm). */
+    parque: [],
     /** m que se estiran esas zonas por cada punta. */
     margen: 0,
+    /** Rutas de los rivales por la playa: { reserva: ultimos huecos del murete que no se planean de salida y quedan para el que se pasa del suyo; vira: m que se
+     *  retrasa el giro de vuelta, para no rozar la punta del murete }. null = como en Sitges, donde siempre hay mas huecos por delante. */
+    platja: null,
     /** Los rivales toman a veces los atajos de LLOC.dreceres (vehicle/ai/dreceres.js). */
     atajosIA: false,
     /** Factor de los tiempos (inicio, control y vuelta) respecto a Sitges. */
@@ -54,8 +59,20 @@ export const JOC = {
     ],
   },
   tarragona: {
-    caida: 9, corte: 900, atajos: ['curtArena', 'curtTallafoc'], margen: 30, atajosIA: true, tiempo: 1.44,
+    caida: 9, corte: 900, atajos: ['curtArena', 'curtTallafoc'], margen: 30, platja: { reserva: 1, vira: 3.5 }, atajosIA: true, tiempo: 1.44,
+    parque: [[-206, 322, -74, 98]], // los jardines del anfiteatro, dentro de la vuelta que da la calzada
     bidones: [[-4, 0], [581, -640]], // uno en la arena y otro en el cortafuegos
-    garaje: null, postales: null,
+    garaje: { x: -10, z: 3.2, giro: -0.3, alza: 0.1 }, // en la arena, dentro de la vuelta de los carros (que pasan por detras y no por delante de la camara), con la grada llena al fondo
+    postales: [
+      // el menu tapa la mitad izquierda: el motivo va siempre a la derecha del centro
+      { ojo: [58, 31, 44], mira: [-4, 13, 21], va: [-6, 3, -3], fov: 50 }, // el anfiteatro desde el mar, con la ciudad detras
+      { ojo: [508, 38, -708], mira: [566, 49, -766], va: [9, 1, 4], fov: 50 }, // el acueducto y la carretera por debajo
+      { ojo: [-100, 49.4, -560], mira: [-24, 55, -617], va: [10, 0.6, -5], fov: 50 }, // la muralla
+      { ojo: [-176, 38.6, -470], mira: [-30, 50, -478], va: [7, 1, 3], fov: 50 }, // la placa de la Font
+      { ojo: [-96, 38.4, -108], mira: [10, 20, -56], va: [-3, 0.5, -3], fov: 48 }, // desde el Balco: el anfiteatro y el mar
+      { ojo: [-128, 8.4, 121], mira: [40, 11, 96], va: [12, 0.6, 1], fov: 48 }, // la playa del Miracle
+      { ojo: [82, 64, -420], mira: [129, 69, -461], va: [6, -1, -4], fov: 50 }, // la Catedral
+      { ojo: [-252, 25, 74], mira: [-164, 13, -4], va: [7, 3, 6], fov: 50 }, // el puente sobre la via
+    ],
   },
 }[MAPA];

@@ -1,4 +1,5 @@
 // Reparto de la horda: herramientas de colocacion, rampas y tope de poblacion. Que va en cada sitio, en zombies/mapas/<id>.js.
+import * as THREE from 'three';
 import * as T from '../../core/track.js';
 import { rng } from '../../core/noise.js';
 import { MOVIL } from '../../core/device.js';
@@ -23,11 +24,13 @@ export function layout(ctx, names) {
     const a = Math.abs(q.lat) - q.hw; if (q.dist < q.hw + 9 && a > 0.75 && rails.some((r) => r.side === (q.lat < 0 ? -1 : 1) && q.s > r.a - 1 && q.s < r.b + 1)) return false;
     ray.origin.x = x; ray.origin.y = y + 0.9; ray.origin.z = z; const h = ctx.physics?.castRay?.(ray, 1.5, true); return !ctx.physics || (h ? Math.abs(h.timeOfImpact - 0.9) < 0.22 : T.terraceAt(x, z, q) > 0); // de lo construido basta con saber su cota
   };
+  /** Bajo la boveda del circo o entre los pilares del acueducto (q: su sitio en la carretera). */
+  const cobert = (x, z) => { const P = T.LLOC?.PONT; return !!T.DEF.volta && T.inRange(q.s, T.ZONES.tunel) && q.dist < q.hw + 1.4 || !!P?.gruix && Math.abs(x - P.x) < P.gruix + 3 && z < P.z0 && z > P.z1; };
   const free = (x, z) => {
     const y = groundY(x, z); if (y < 0.25) return false; project(x, z, q); const ds = wrapS(q.s - START_S + 75); if (ds < 95 && Math.abs(q.lat) < q.hw + 0.5) return false; // parrilla despejada
     for (const o of obst) if (pushOut(o, x, z, 0.5)) return false;
     if (ABISMO && !firme(x, z, y)) return false;
-    const alto = ABISMO && Math.abs(q.lat) < q.hw ? 2.4 : 14; // en la calzada, bajo la boveda o el arco, solo estorba lo que toca la cabeza
+    const alto = ABISMO && (Math.abs(q.lat) < q.hw || cobert(x, z)) ? 2.4 : 14; // en la calzada, bajo la boveda o el arco, solo estorba lo que toca la cabeza
     ray.origin.x = x; ray.origin.y = y + alto; ray.origin.z = z; const h = ctx.physics?.castRay?.(ray, alto - 0.8, true); return !h; // ni dentro de casas ni sobre toldos
   };
   const crowded = (x, z) => out.some((p) => (p.x - x) ** 2 + (p.z - z) ** 2 < 1.21);
@@ -44,16 +47,31 @@ export function layout(ctx, names) {
   const lane = (s, lat, n, r, mix, o) => { const p = sample(s, lat); group(p.x, p.z, n, r, mix, o); };
   const sideOnly = (x, z) => { project(x, z, q); const a = Math.abs(q.lat), sw = T.sidewalk(q.s)[q.lat < 0 ? 0 : 1]; return a > q.hw + 0.4 && a < q.hw + sw - 0.4; };
 
-  MAPAS[T.MAPA].reparto({ ctx, T, R, rnd, L, q, out, free, crowded, fresh, group, lane, sideOnly, names });
+  /** Uno puesto adrede, con su postura. o: h, posa, guaita (m a los que deja de posar), salt ([x, z] donde cae si se tira), gran (sobra si en la sala hay un telefono), y (cota de los pies, si no es la del suelo)... */
+  const posat = (x, z, kind, { y, ...o }) => out.push({ x, z, kind: Math.max(0, names.indexOf(kind)), group: { x, z, r: 6 }, keep: true, alt: y === undefined ? undefined : y - groundY(x, z), ...o });
+  /** Cota de lo mas alto que hay construido en (x, z), por debajo de y0: heightAt no sabe de murallas ni torres. */
+  const raig = new THREE.Raycaster(), cim = (x, z, y0) => { const M = []; ctx.scene?.getObjectByName('terrain')?.traverse((m) => { if (m.isMesh && m.geometry.boundingSphere) M.push(m); }); raig.set(new THREE.Vector3(x, y0, z), new THREE.Vector3(0, -1, 0)); return raig.intersectObjects(M, false)[0]?.point.y ?? groundY(x, z); };
+  let nTorre = 0;
+  /** Castell: pisos = gente por piso, de abajo arriba; pinya = los del suelo; K, m de pie a hombro. pil: los que se quedan si en la sala hay un telefono (pilar). */
+  const castell = (x, z, h, pisos, pinya, kind, K = 1.43) => {
+    const g = { x, z, r: 9 }, torre = ++nTorre, cim = pisos.length - 1;
+    pisos.forEach((n, i) => { for (let j = 0; j < n; j++) { const a = h + (j * 6.2832) / n, r = n === 1 ? 0 : n === 2 ? 0.30 : 0.40; posat(x + Math.sin(a) * r, z + Math.cos(a) * r, kind, { group: g, torre, niv: i + 1, alt: i * K, h: n === 1 ? h : a + Math.PI, posa: i === cim ? 'aleta' : 'tronc', pil: j || i > 3 ? undefined : i === Math.min(3, cim) ? 2 : 1 }); } });
+    for (let j = 0; j < pinya; j++) { const a = h + ((j + 0.5) * 6.2832) / pinya, r = (pisos[0] > 1 ? 1.12 : 0.86) + (j % 2) * 0.12; posat(x + Math.sin(a) * r, z + Math.cos(a) * r, kind, { group: g, torre, niv: 0, alt: 0, h: a + Math.PI, posa: 'pinya', pil: pinya > 6 && j % 2 ? undefined : 1 }); }
+  };
+  /** Pareja que se bate cara a cara, con medio ciclo de diferencia, hasta que se le echa un coche encima. */
+  const duel = (x, z, h, kind, o) => { for (const s of [0, 1]) { const a = h + s * Math.PI; posat(x + Math.sin(a) * 0.9, z + Math.cos(a) * 0.9, kind, { group: { x, z, r: 6 }, posa: 'esgrima', h: a + Math.PI, duel: s * 0.5, guaita: 20, ...o }); } };
+  MAPAS[T.MAPA].reparto({ posat, castell, duel, cim, ctx, T, R, rnd, L, q, out, free, crowded, fresh, group, lane, sideOnly, names });
   // pistas de esqui: su gente no se aclara con el tope de poblacion
   for (const def of MAPAS[T.MAPA].pistes?.(T) ?? []) {
     const P = new Pista(def, groundY, MOVIL, CLIP), g = { x: def.punts[0][0], z: def.punts[0][1], r: 4 };
     for (let i = 0; i < P.n; i++) out.push({ x: g.x, z: g.z, kind: Math.max(0, names.indexOf(i === 0 && def.guia ? def.guia : def.kinds[i % def.kinds.length])), group: g, keep: true, pista: P, lloc: i });
   }
   // rampas: comite de bienvenida delante y zona de caida
-  const ramps = ctx.props?.ramps ?? []; for (const r of ramps.slice(0, 8)) { const h = r.heading ?? r.rot ?? 0, x = r.x ?? r.position?.x, z = r.z ?? r.position?.z; if (!Number.isFinite(x) || !Number.isFinite(z)) continue; for (const d of [-8, (r.length ?? 8) + 13]) group(x + Math.sin(h) * d, z + Math.cos(h) * d, 4, 2.6, MAPAS[T.MAPA].RAMPAS, { each: { keep: true } }); }
+  const ramps = ctx.props?.ramps ?? [], nr = MAPAS[T.MAPA].RAMPAS_N?.[MOVIL ? 1 : 0] ?? 4; for (const r of ramps.slice(0, 8)) { const h = r.heading ?? r.rot ?? 0, x = r.x ?? r.position?.x, z = r.z ?? r.position?.z; if (!Number.isFinite(x) || !Number.isFinite(z)) continue; for (const d of [-8, (r.length ?? 8) + 13]) group(x + Math.sin(h) * d, z + Math.cos(h) * d, nr, 2.6, MAPAS[T.MAPA].RAMPAS, { each: { keep: true } }); }
   return aclara(out, MAX, (p) => !p.keep && !p.cross); // tope de poblacion: se aclara por igual lo que no es cebra ni rampa
 }
+/** Con un telefono en la sala, el castell grande es un pilar de cuatro: el primero de cada piso, en el centro, y media pinya mas arrimada. */
+function pilar(p) { if (!p.pil) return false; const { x, z } = p.group, k = p.niv ? 0 : 0.86 / (Math.hypot(p.x - x, p.z - z) || 1); p.x = x + (p.x - x) * k; p.z = z + (p.z - z) * k; if (p.pil === 2) p.posa = 'aleta'; return true; }
 function aclara(out, tope, sobra) { const spare = out.filter(sobra), over = out.length - tope; if (over <= 0) return out; const drop = new Set(); for (let i = 0; i < over; i++) drop.add(spare[(i * spare.length / over) | 0]); return out.filter((p) => !drop.has(p)); }
 
 /**
@@ -62,7 +80,7 @@ function aclara(out, tope, sobra) { const spare = out.filter(sobra), over = out.
  */
 export function deSala({ tipus, grups, gent }, names, movil) {
   const G = grups.map(([x, z, r]) => ({ x, z, r })), P = new Map((MAPAS[T.MAPA].pistes?.(T) ?? []).map((def) => [def.id, new Pista(def, groundY, movil, CLIP)])), out = [];
-  for (const [k, x, z, g, mes] of gent) { const p = { ...mes, x, z, kind: Math.max(0, names.indexOf(tipus[k])), group: G[g] }; if (p.pista && !(p.lloc < (p.pista = P.get(p.pista))?.n)) continue; out.push(p); }
+  for (const [k, x, z, g, mes] of gent) { const p = { ...mes, x, z, kind: Math.max(0, names.indexOf(tipus[k])), group: G[g] }; if (movil && (p.gran || (p.torre && !pilar(p)))) continue; if (p.pista && !(p.lloc < (p.pista = P.get(p.pista))?.n)) continue; out.push(p); }
   return movil ? aclara(out, 165, (p) => !p.pista && !p.posa && !p.cross && !p.fila) : out;
 }
 /** El reparto de este aparato, listo para guardar. */

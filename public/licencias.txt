@@ -231,3 +231,7 @@ Apache License
 === Relieve del mapa de Núria (https://www.icgc.cat) ===
 
 Institut Cartogràfic i Geològic de Catalunya, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Adaptado al circuito.
+
+=== Relieve del mapa de Tarragona (https://www.scne.es) ===
+
+MDT02 © Instituto Geográfico Nacional, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), scne.es. Adaptado al circuito.

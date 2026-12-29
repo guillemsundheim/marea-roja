@@ -40,7 +40,7 @@ export const CSS_MOVIL = `
 #ui.compacto .cartela{width:58rem;font-size:2rem;right:2rem;bottom:1.4rem;transform:scaleX(.8)}
 #ui.compacto .hoja{left:6rem;top:2.6rem;width:62rem}#ui.compacto .hoja h1{font-size:6rem;margin-bottom:.6rem}#ui.compacto .hoja h1.gordo{font-size:7.4rem}#ui.compacto .hoja .bajada{font-size:1.9rem;margin-bottom:1.4rem}#ui.compacto .hoja h1.gordo+.bajada{max-width:44rem} /* en pausa: que no pise los dientes de la marea */
 #ui.compacto .hoja .pila{gap:0;font-size:3.5rem;margin-top:.6rem}#ui.compacto .pila .op{padding:1.35rem 2rem 1.2rem 0}
-#ui.compacto .ajustes .bajada{display:none}#ui.compacto .ajustes .pie{left:6rem;bottom:.7rem;font-size:1.65rem}#ui.compacto .hoja .fila{grid-template-columns:20rem 1fr;font-size:2.4rem;min-height:5.5rem;margin:0}#ui.compacto .elige button{font-size:2.3rem;padding:1.35rem 1.2rem 1.25rem}#ui.compacto .elige button.leng{font-size:2rem;padding:1.45rem .8rem 1.3rem}
+#ui.compacto .ajustes .bajada{display:none}#ui.compacto .ajustes .pie{left:6rem;bottom:.7rem;max-width:66rem;font-size:1.55rem;line-height:1.2}#ui.compacto .hoja .fila{grid-template-columns:20rem 1fr;font-size:2.4rem;min-height:5.5rem;margin:0}#ui.compacto .elige button{font-size:2.3rem;padding:1.35rem 1.2rem 1.25rem}#ui.compacto .elige button.leng{font-size:2rem;padding:1.45rem .8rem 1.3rem}
 #ui.compacto .barra{height:3.6rem;width:34rem}
 #ui.compacto .elige{gap:.4rem;flex-wrap:nowrap}
 /* garaje: ficha y taller en una columna; el coche, a la derecha */
@@ -94,20 +94,23 @@ export const CSS_MOVIL = `
 #ui .mapas .hoja{width:46rem}#ui .mapas .hoja h1{font-size:8.4rem;line-height:1.04;text-wrap:balance}#ui .mapas .hoja .bajada{max-width:42rem;margin-bottom:2.2rem}
 #ui .mapas .ficha-m{min-height:22rem}#ui .mapas .ficha-m h2{font-size:4.6rem;color:var(--sol)}#ui .mapas .ficha-m p{font-size:1.9rem;line-height:1.4;max-width:40rem;margin-top:.8rem}#ui .mapas .ficha-m p.m{font-size:2.3rem;margin-top:1.2rem}#ui .mapas .ficha-m .avisa{color:#fbd9bb;font-size:1.7rem}
 /* en abanico, unas encima de otras: --n cuantas hay, --t lo que se tapan, --g giro y --y altura de cada una. La elegida, delante y mas grande; las de al lado se apartan para que se lea su nombre */
-#ui .postales{position:absolute;left:55rem;right:5rem;top:8rem;bottom:8rem;display:flex;justify-content:center;align-items:center;--t:4.4rem}
+#ui .postales{position:absolute;left:55rem;right:5rem;top:8rem;bottom:8rem;display:flex;justify-content:center;align-items:center;--t:5rem;--k:1.28}
 #ui .postales button{all:unset;cursor:pointer;position:relative;isolation:isolate;flex:none;width:min((100% + (var(--n) - 1)*var(--t))/var(--n),44rem);aspect-ratio:400/520;transform:translate(var(--x,0),var(--y,0)) rotate(var(--g,0deg)) scale(.92);transition:transform .16s cubic-bezier(.2,.9,.3,1)}
-#ui .postales button+button{margin-left:calc(-1*var(--t))}#ui .postales button:first-child{--g:-3deg;--y:1.4rem}#ui .postales button:nth-child(2){--g:1.2deg;--y:-1.6rem}#ui .postales button:nth-child(3){--g:3.4deg;--y:1.6rem}
-#ui .postales button.si{z-index:1;transform:translateX(var(--x,0)) rotate(-1deg) scale(1.12)}#ui .postales button.si:nth-child(3){--x:-.4rem;transform:translateX(var(--x)) rotate(1deg) scale(1.12)}#ui .postales button.si:first-child{--x:.4rem}
-#ui .postales .si+button{--x:1.4rem}#ui .postales button:has(+.si){--x:-1.4rem}
+#ui .postales button+button{margin-left:calc(-1*var(--t))}#ui .postales button:first-child{--g:-3deg;--y:1.4rem}#ui .postales button:nth-child(2){--g:1.4deg;--y:-1.4rem}#ui .postales button:nth-child(3){--g:-1.2deg;--y:1.2rem}#ui .postales button:last-child{--g:3.2deg;--y:-.6rem}
+#ui .postales .si~button{--x:3rem}#ui .postales .si:nth-child(3)+button{--x:4.2rem}#ui .postales button:has(~.si){--x:-3rem}#ui .postales button:first-child:has(~.si){--x:0rem}
+#ui .postales button.si,#ui .postales button.si:nth-child(3){--x:0rem;z-index:1;transform:translateX(var(--x)) rotate(-1deg) scale(var(--k))}
+#ui .postales button.si:first-child{--x:2.4rem}#ui .postales .si:first-child+button{--x:7rem}#ui .postales .si:first-child~button:nth-child(n+3){--x:4.4rem}#ui .postales button.si:last-child{--x:-2rem;transform:translateX(var(--x)) rotate(1deg) scale(var(--k))}
 #ui .postales button::before,#ui .postales button::after{content:"";position:absolute;inset:0;clip-path:polygon(.8% 1.4%,48% 0,99.4% 1%,100% 52%,98.8% 99.2%,51% 100%,0 98.6%,1% 47%)}
 #ui .postales button::before{background:var(--papel),var(--crema);z-index:-1}#ui .postales button::after{background:var(--tinta);transform:translate(.9rem,1.1rem);z-index:-2;opacity:.85}
 #ui .postales svg{position:absolute;inset:1.5rem 1.5rem 7.4rem;width:calc(100% - 3rem);height:calc(100% - 8.9rem);clip-path:polygon(0 .6%,100% 0,99.2% 100%,.6% 99.2%)}
-#ui .postales em{position:absolute;left:0;right:0;bottom:1.9rem;text-align:center;font-style:normal;font-size:4.4rem;color:var(--rojo)}#ui .postales button:not(.si) svg{filter:saturate(.55) brightness(.8)}#ui .postales button:not(.si) em{color:var(--tinta);opacity:.75}
+#ui .postales em{position:absolute;left:0;right:0;bottom:1.9rem;text-align:center;font-style:normal;font-size:4rem;color:var(--rojo)}#ui .postales button:not(.si) svg{filter:saturate(.55) brightness(.8)}#ui .postales button:not(.si) em{color:var(--tinta);opacity:.75}
 #ui .postales.on button.si::before{background:var(--sol)}#ui .postales.on button.si em{color:var(--tinta)}
 #ui .rescate{position:absolute;right:3.2rem;top:3rem;max-width:52rem;padding:1.5rem 2.2rem 1.2rem;font-size:2.2rem;line-height:1.25;color:var(--tinta);isolation:isolate;transform:rotate(1deg)}#ui .rescate::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sol);clip-path:polygon(0 6%,99% 0,100% 90%,1% 100%)}
 #ui.compacto .mapas .hoja{left:4rem;top:2.2rem;width:40rem}#ui.compacto .mapas .hoja h1{font-size:5.6rem;margin-bottom:1rem}#ui.compacto .mapas .hoja .bajada{display:none}
 #ui.compacto .mapas .ficha-m{min-height:21rem}#ui.compacto .mapas .ficha-m h2{font-size:3.6rem}#ui.compacto .mapas .ficha-m p{font-size:1.95rem;line-height:1.3;margin-top:.5rem}#ui.compacto .mapas .ficha-m p.m{font-size:2.1rem;margin-top:.7rem}#ui.compacto .mapas .ficha-m .avisa{font-size:1.75rem}
 #ui.compacto .mapas .pila{font-size:4rem;padding-left:2rem}#ui.compacto .mapas .pila .op:last-child{font-size:2.9rem}
-#ui.compacto .postales{left:46rem;right:2.4rem;top:3rem;bottom:3rem;--t:1.4rem}#ui.compacto .postales button{width:min((100% + (var(--n) - 1)*var(--t))/var(--n),33rem)}#ui.compacto .postales svg{inset:1.1rem 1.1rem 5.8rem;width:calc(100% - 2.2rem);height:calc(100% - 6.9rem)}#ui.compacto .postales em{font-size:3.4rem;bottom:1.5rem}
+#ui.compacto .postales{left:46rem;right:2.4rem;top:3rem;bottom:3rem;--t:1.6rem;--k:1.4}#ui.compacto .postales button{width:min((100% + (var(--n) - 1)*var(--t))/var(--n),33rem)}#ui.compacto .postales svg{inset:1.1rem 1.1rem 5.8rem;width:calc(100% - 2.2rem);height:calc(100% - 6.9rem)}#ui.compacto .postales em{font-size:3.1rem;bottom:1.5rem}
+#ui.compacto .postales .si~button{--x:2.2rem}#ui.compacto .postales button:has(~.si){--x:-3rem}#ui.compacto .postales button:first-child:has(~.si){--x:0rem}
+#ui.compacto .postales button.si{--x:0rem}#ui.compacto .postales button.si:nth-child(3){--x:-1.6rem}#ui.compacto .postales button:nth-child(2):has(+.si){--x:-4.4rem}#ui.compacto .postales button.si:first-child{--x:2.6rem}#ui.compacto .postales .si:first-child+button{--x:6.2rem}#ui.compacto .postales .si:first-child~button:nth-child(n+3){--x:2.4rem}#ui.compacto .postales button.si:last-child{--x:-2.6rem}
 #ui.compacto .rescate{right:2rem;top:1.6rem;max-width:42rem;font-size:1.9rem;padding:1.2rem 1.8rem 1rem}
 `;

@@ -353,7 +353,7 @@ export class Vehicle {
     const cut = Math.abs(this.hop) > HOP && Math.abs(this.hop) < CUT && JOC.atajos.some((z) => track.inRange(this.safeS, track.ZONES[z], JOC.margen) && track.inRange(tp.s, track.ZONES[z], JOC.margen)), same = cut || Math.abs(this.hop) <= HOP;
     if (road && same) { this.mark(); return; }
     this.below = Math.max(0, (cut ? Math.min(this.safeY, tp.y) : this.safeY) - this.pos.y);
-    const ferm = (this.contacts > 0 || this.airTime < 2.5) && track.ferm(this.pos.x, this.pos.z); // un bote por el atajo no es una caida
+    const ferm = (this.contacts > 0 || this.airTime < 2.5) && (track.ferm(this.pos.x, this.pos.z) || !!JOC.parque?.some(([a, b, c, d]) => this.pos.x > a && this.pos.x < b && this.pos.z > c && this.pos.z < d)); // un bote por el atajo no es una caida
     this.fallT = this.below > JOC.caida && !ferm || (road && !same) ? this.fallT + h : 0; this.ledgeT = this.below > LEDGE && !ferm ? this.ledgeT + h : 0;
     if (this.fallT > 0.3 || this.ledgeT > (this.isPlayer ? 4 : 2)) this.fell();
   }

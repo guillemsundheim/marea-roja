@@ -10,7 +10,7 @@ from shot import Page
 
 AQUI = Path(__file__).resolve().parent.parent / "src/net/horda"
 a = argparse.ArgumentParser(); a.add_argument("mapas", nargs="*"); a.add_argument("--mira", action="store_true"); a.add_argument("--url", default="http://localhost:8321/"); a = a.parse_args(); mal = 0
-for mapa in a.mapas or ["sitges", "montserrat", "nuria"]:
+for mapa in a.mapas or ["sitges", "montserrat", "nuria", "tarragona"]:
     p = Page((960, 540), False, 0); p.quiet = True
     try:
         p.call("Page.navigate", url=f"{a.url}?mapa={mapa}&movil=0"); t = time.time()

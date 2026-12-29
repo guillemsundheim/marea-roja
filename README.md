@@ -1,14 +1,15 @@
 # MAREA ROJA
 
-Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadido por bañistas zombi, en una montaña llena de excursionistas en el mismo estado y en un valle nevado donde los esquiadores no están mucho mejor. Se juega en el navegador, en 3D, hecho con [Three.js](https://threejs.org) y [Rapier](https://rapier.rs).
+Carreras y destrucción al estilo de los años 90, en un pueblo de playa invadido por bañistas zombi, en una montaña llena de excursionistas en el mismo estado, en un valle nevado donde los esquiadores no están mucho mejor y en una ciudad romana con la legión de vuelta. Se juega en el navegador, en 3D, hecho con [Three.js](https://threejs.org) y [Rapier](https://rapier.rs).
 
 ![Una carrera por el paseo marítimo](docs/captura.jpg)
 
-Tres mapas, diez coches, cinco rivales y centenares de zombis:
+Cuatro mapas, diez coches, cinco rivales y centenares de zombis:
 
 - **Sitges**: el paseo, la playa, el puente y la iglesia al borde del mar, al atardecer.
 - **Montserrat**: el monasterio, las agujas de piedra, las herraduras y la cornisa sobre el valle, a primera hora.
 - **Núria**: el santuario bajo la nieve, el lago helado, los esquiadores que cruzan la carretera y el tren cremallera, que no frena por nadie.
+- **Tarragona**: el anfiteatro frente al mar, la muralla, el acueducto del Pont del Diable, la plaza de la Font y la bóveda del circo, en plenas fiestas romanas. Por la arena se ataja.
 
 Se cambia en Menú > Elegir mapa. En español, inglés, catalán, euskera y gallego. Contiene violencia de dibujos animados.
 
@@ -75,4 +76,6 @@ Three.js (licencia MIT) y Rapier (licencia Apache 2.0). Textos completos en [pub
 
 ## Datos de terceros
 
-Relieve: Institut Cartogràfic i Geològic de Catalunya, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). El relieve del mapa de Núria parte de su modelo de elevaciones, adaptado al circuito. Todo lo demás (modelos, texturas, música y sonidos) está hecho para el juego.
+Relieve: Institut Cartogràfic i Geològic de Catalunya, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es). El relieve del mapa de Núria parte de su modelo de elevaciones, adaptado al circuito.
+
+Relieve del mapa de Tarragona: MDT02 © Instituto Geográfico Nacional, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es), [scne.es](https://www.scne.es), también adaptado. Todo lo demás (modelos, texturas, música y sonidos) está hecho para el juego.

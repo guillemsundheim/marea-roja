@@ -13,7 +13,7 @@ import { GRUPOS } from '../world/props/grupos.js';
 
 const each = (dir, names, ends) => names.split(' ').flatMap((n) => ends.split(' ').map((e) => (e.endsWith('.webp') ? ligero(dir + n + e) : dir + n + e)));
 /** Tipos de cada paquete de zombis que se usa entero (en ropa.js, sin lista). */
-const TIPOS = { '': 'flotador heladero pamela socorrista surfista turista', 'montserrat/': 'excursionista escalador boletaire', 'nuria/': 'esquiador monitor debutant taula trineu' };
+const TIPOS = { '': 'flotador heladero pamela socorrista surfista turista', 'montserrat/': 'excursionista escalador boletaire', 'nuria/': 'esquiador monitor debutant taula trineu', 'tarragona/': 'legionari centurio gladiador senador casteller auriga' };
 const horda = ([dir, solo, copia]) => { const z = `models/zombies/${dir}`; return [`${z}zombies.json`, `${z}zombies.bin`, ...(solo ?? TIPOS[dir]?.split(' ') ?? []).flatMap((n) => [colorFile(n), `${n}_normal.webp`, `${n}_mask.webp`].map((f) => (copia ? ligero(z + f) : z + f)))]; };
 /** En el orden en que hacen falta. */
 export const WORLD = [

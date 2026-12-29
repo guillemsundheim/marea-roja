@@ -9,8 +9,9 @@ import { N as FOTO } from './estat.js';
 import sitges from './horda/sitges.json';
 import montserrat from './horda/montserrat.json';
 import nuria from './horda/nuria.json';
+import tarragona from './horda/tarragona.json';
 
-const DADES = { sitges, montserrat, nuria };
+const DADES = { sitges, montserrat, nuria, tarragona };
 const LLUNY = 170, VEU = 200, PISTA = 400; // m: mas lejos de todos los coches no se mueven; a menos, otro puede verlos; y desde donde le importa una pista
 const TOPE = 900, BAIXES = 24, VIUS = 44; // bytes por mensaje (la sala corta en 1024), bajas y zombis que se cuentan de una vez
 const PARELL = 1, MUT = 2, DISPUTA = 0.6; // m que se le suman a cada coche por su puesto: a la par, el mas bajo; s sin noticias de uno que lleva otro; s que se cree a quien lo llevaba si otro dice lo contrario
@@ -48,6 +49,8 @@ export function createHorda(ctx, xarxa) {
   }
   function canviaPista(P, aliena, de) { P.sent = ara(); P.env = -9; if (aliena) { P.aliena = true; P.de = de; P.rep = null; for (const z of P.gente) z.pq.rep = null; } else P.presa(); for (const z of P.gente) z.aliena = aliena; }
 
+  /** Del castell en pie no hay nada que contar: no se mueve y cae igual en todas partes. */
+  const quiet = (z) => z.torre && z.posa >= 0;
   const horda = {
     dades: DADES[MAPA], get movil() { return movil; }, get temps() { return xarxa.temps(); }, get gelat() { for (const r of remots.values()) if (r.gelat && viu(r)) return true; return false; },
     /** Antes de cada carrera. gent: quien corre; con un telefono en la sala, la horda es la que le cabe. */
@@ -58,14 +61,14 @@ export function createHorda(ctx, xarxa) {
       for (let i = dubtes.length - 1; i >= 0; i--) { const { r } = dubtes[i]; if (remots.get(r.car.lloc) !== r || (r.arribat && r.perdut)) dubtes.splice(i, 1); } // quien lo atropello ya no lo contara: vale lo que se vio aqui, y se dice a los demas
       // V: los que miran, aunque ya no manden nada (los que ya han llegado)
       for (const z of list) {
-        if (!z.alive || z.pista) continue; const dj = z.dj = lluny(me, z.x, z.z); D[jo] = calla ? 1e9 : dj; z.dv = 1e9; for (const r of V) { const d = lluny(r.car, z.x, z.z); z.dv = min(z.dv, d); D[r.car.lloc] = r.perdut ? 1e9 : d; }
+        if (!z.alive || z.pista || quiet(z)) continue; const dj = z.dj = lluny(me, z.x, z.z); D[jo] = calla ? 1e9 : dj; z.dv = 1e9; for (const r of V) { const d = lluny(r.car, z.x, z.z); z.dv = min(z.dv, d); D[r.car.lloc] = r.perdut ? 1e9 : d; }
         if (sol) { if (z.aliena) canvia(z, false); } else if (z.fins <= t) {
           const q = toca(z.aliena ? z.de : jo), al = q !== jo; if (al !== z.aliena) canvia(z, al, q); else if (al && !calla && dj < VEU && mut(z)) { canvia(z, false); z.fins = t + 1; } // cada uno creia que lo llevaba otro
         }
         z.dorm = !z.aliena && !z.fila && min(dj, z.dv) > LLUNY;
       }
       for (const p of P) {
-        p.dj = alPas(p, me); D[jo] = calla ? 1e9 : p.dj; p.dv = 1e9; for (const r of V) { const d = alPas(p, r.car); p.dv = min(p.dv, d); D[r.car.lloc] = r.perdut ? 1e9 : d; } const q = sol ? jo : toca(p.aliena ? p.de : jo), al = q !== jo;
+        if (p.trencada) continue; p.dj = alPas(p, me); D[jo] = calla ? 1e9 : p.dj; p.dv = 1e9; for (const r of V) { const d = alPas(p, r.car); p.dv = min(p.dv, d); D[r.car.lloc] = r.perdut ? 1e9 : d; } const q = sol ? jo : toca(p.aliena ? p.de : jo), al = q !== jo;
         if (al !== p.aliena) canviaPista(p, al, q); else if (al && t - p.sent > MUT) { if (p.dj < PISTA && !calla) { if (mut(p)) canviaPista(p, false); } else if (p.rep || p.gente.some((z) => z.pq.rep)) { p.rep = null; for (const z of p.gente) z.pq.rep = null; } }
       }
     },
@@ -94,7 +97,7 @@ export function createHorda(ctx, xarxa) {
   function tria() {
     triats.length = 0; if (!Z || !remots.size) return triats; const t = ara(), pas = ctx.zombies.pace;
     for (const z of Z) {
-      if (!z.alive || z.pista || z.aliena || z.dv === undefined) continue; const s = z.env, edat = s ? t - s.t : 9, prop = z.dv < VEU + 20; if (!prop && edat < 3) continue;
+      if (!z.alive || z.pista || z.aliena || z.dv === undefined || quiet(z)) continue; const s = z.env, edat = s ? t - s.t : 9, prop = z.dv < VEU + 20; if (!prop && edat < 3) continue;
       const e = s ? min(edat, 1.2) * s.v : 0, err = s ? hypot(s.x + sin(s.h) * e - z.x, s.z + cos(s.h) * e - z.z) : hypot(z.x - z.x0, z.z - z.z0); let gir = s ? z.h - s.h : 0; gir -= TAU * round(gir / TAU);
       if (prop && !z.dorm ? edat < 1 && err < 0.2 && s.clip === z.clip && (z.speed * pas < 0.1 || abs(gir) < 0.35) : s && err < 0.3) continue; // de cada uno, al menos una vez: mientras cargaba, otro ha podido moverlo por su cuenta
       z.pes = (err + min(edat, 3) + (s?.clip === z.clip ? 0 : 1)) / (1 + z.dv / 25); triats.push(z);
@@ -115,7 +118,7 @@ export function createHorda(ctx, xarxa) {
     if (gelMeu()) f |= B.gel; gelDit = gelMeu();
     const pi = o; let np = 0; o++;
     for (let i = 0; i < pistes.length; i++) {
-      const p = pistes[i], tira = p.def.tren, G = p.gente.filter((z) => z.alive); if (p.aliena || !(p.dv < PISTA) || t - (p.env ?? -9) < 0.3 || o + 5 + G.length * 7 > TOPE) continue; p.env = t; np++; buf.setUint8(o++, i);
+      const p = pistes[i], tira = p.def.tren, G = p.gente.filter((z) => z.alive); if (p.trencada || p.aliena || !(p.dv < PISTA) || t - (p.env ?? -9) < 0.3 || o + 5 + G.length * 7 > TOPE) continue; p.env = t; np++; buf.setUint8(o++, i);
       if (tira) { const C = G.filter((z) => z.pq.cae); buf.setUint16(o, u16(p.cap * 50), true); buf.setUint8(o + 2, u8(p.cm * 100)); buf.setUint8(o + 3, C.length); o += 4; for (const z of C) { U[o++] = z.pq.i; U[o++] = u8(z.pq.cae * 70); } continue; }
       buf.setUint8(o++, G.length); for (const z of G) { const q = z.pq; U[o] = q.i; U[o + 1] = q.f | (z.fuera || q.f === 2 ? 4 : 0) | (q.base << 3); buf.setUint16(o + 2, u16(q.d * 100), true); U[o + 4] = u8(q.v * 12); U[o + 5] = q.vuelta & 255; U[o + 6] = q.cae ? max(1, u8(q.cae * 70)) : 0; o += 7; }
     }
@@ -145,7 +148,7 @@ export function createHorda(ctx, xarxa) {
     if (f & B.bidons) { const n = d.getUint8(o++), P = bidons(); for (let i = 0; i < n; i++, o += 2) P?.rebut(i, d.getUint8(o), d.getUint8(o + 1) / 8, r.car); }
     const gel = !!(f & B.gel); if (gel && !r.gelat && !gelMeu()) ctx.events.emit('announce', { text: tr('bidon.congelados.nombre'), sub: r.car.name ?? '', style: 'info' }); r.gelat = gel;
     if (f & B.pistes) for (let n = d.getUint8(o++); n > 0; n--) {
-      const p = pistes[d.getUint8(o++)]; if (!p) return; const dh = alPas(p, r.car), l = r.car.lloc; if (!p.aliena && guanya(l, dh, xarxa.jo, p.dj)) canviaPista(p, true, l); const val = p.aliena && creu(p, r, dh, (c) => alPas(p, c)); if (val) p.sent = t;
+      const p = pistes[d.getUint8(o++)]; if (!p) return; const dh = alPas(p, r.car), l = r.car.lloc; if (!p.trencada && !p.aliena && guanya(l, dh, xarxa.jo, p.dj)) canviaPista(p, true, l); const val = !p.trencada && p.aliena && creu(p, r, dh, (c) => alPas(p, c)); if (val) p.sent = t;
       if (p.def.tren) { const n = d.getUint8(o + 3); if (val) { p.rep = { cap: d.getUint16(o, true) / 50, cm: d.getUint8(o + 2) / 100, e: edat }; } o += 4; for (let i = 0; i < n; i++, o += 2) { const z = p.gente[d.getUint8(o)]; if (val && z && !z.pq.cae) z.pq.cae = d.getUint8(o + 1) / 70 + edat; } continue; }
       for (let n = d.getUint8(o++); n > 0; n--, o += 7) {
         const z = p.gente[d.getUint8(o)], k = d.getUint8(o + 1); if (!z || !val) continue; const q = z.pq, a = (q.rep ??= {}), cae = d.getUint8(o + 6);
@@ -153,7 +156,7 @@ export function createHorda(ctx, xarxa) {
       }
     }
     if (f & B.vius) for (let n = d.getUint8(o++); n > 0; n--, o += 8) {
-      const k = d.getUint16(o, true), z = Z[k & 1023]; if (!z || !z.alive || z.pista) continue; const x = d.getInt16(o + 2, true) / 40, q = d.getInt16(o + 4, true) / 40;
+      const k = d.getUint16(o, true), z = Z[k & 1023]; if (!z || !z.alive || z.pista || quiet(z)) continue; const x = d.getInt16(o + 2, true) / 40, q = d.getInt16(o + 4, true) / 40;
       const dh = lluny(r.car, x, q); if (z.aliena) { if (!creu(z, r, dh, (c) => lluny(c, z.x, z.z))) continue; } else { // los dos creemos llevarlo: se lo queda quien lo tenga mas cerca
         if (z.fins > t || !guanya(r.car.lloc, dh, xarxa.jo, lluny(me, z.x, z.z))) continue; canvia(z, true, r.car.lloc);
       }

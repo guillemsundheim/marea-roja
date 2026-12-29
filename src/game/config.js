@@ -13,7 +13,7 @@ export const LAP_OPTIONS = [1, 2, 3, 5];
 export const RULES = {
   rivals: 5, lockedRivals: 3, // rivales por carrera, y cuantos de ellos (si quedan) son coches por ganar
   maxTime: 599, comboWindow: 4.2, maxMult: 6, maxPropMult: 3, repairFull: 2600, repairRise: 1.6, recoverCost: 250, reviveCost: 3000, reviveWindow: 8,
-  killBase: 100, crashBase: 120, wreckBonus: 2500, wreckTime: 25, seaBonus: 1500, lapTime: T(20), partBonus: 80, trainBonus: 1800, dareBonus: 500, slalomBonus: 400,
+  killBase: 100, crashBase: 120, wreckBonus: 2500, wreckTime: 25, seaBonus: 1500, lapTime: T(20), partBonus: 80, trainBonus: 1800, dareBonus: 500, slalomBonus: 400, cohortBonus: 600, castellBonus: 1200, arenaBonus: 500,
   pickupCount: 36, pickupRespawn: 30,
 };
 

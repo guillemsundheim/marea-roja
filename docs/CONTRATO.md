@@ -77,6 +77,7 @@ Hay cuatro: `sitges` (el primero, el que sale si no se dice nada), `montserrat`,
 | `decals` | flechas y rótulos de la calzada, `[[s, lat, columna, escala], …]`; sin él, los de `terrain/decals.js` |
 | `llosat` | `[[x, z, rx, rz], …]`: elipses donde la tierra sin césped pasa a losas de calle (casco viejo, ensanche). En la obra, `fx: 5` es un hueco a oscuras (arcos y portales abiertos); solo existe con `ciutat` |
 | `fulla` | 0..1, cuánto brillo directo del sol devuelven las hojas (`props/assets.js`); sin él, entero |
+| `talls` | `{ trossos, ombra, orilla }`: triángulos que no se ven y no se mandan. `trossos`: instancias por tipo y parte del cuerpo para los trozos sueltos de cerca, cada uno con sus triángulos; `ombra`: desde la segunda cascada, los zombis de cerca dan la sombra de la malla media (`zombies/crowd.js`); `orilla`: m desde los que la orilla usa la malla de lejos; con `talls`, además, el mar se salta los anillos que caen enteros en tierra (`ocean/surface.js`). Sin él, todo entero |
 | `LOOK.ombra` | tinte `[r, g, b]` de los neutros oscuros en la gradación (`render/post.js`); sin él, el azulado de siempre |
 | `LLOC.fi(x, z, m)` | dónde la malla del suelo tiene que seguir el terreno a 0,1 m (peldaños, pie de un muro); al cambiarlo hay que hornear |
 | `rebot` | `[d0, d1, h0, h1]`: a qué distancia del eje y a qué altura se apaga el rebote cálido de las fachadas de la zona `fachadas`; sin él, las medidas del pueblo de Sitges |

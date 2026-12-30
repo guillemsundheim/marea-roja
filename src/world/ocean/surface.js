@@ -375,7 +375,7 @@ export function createSurface(ctx, baked, ripples) {
     name: 'mar', uniforms: u, defines: { ...defs, ...extra }, vertexShader: VS, fragmentShader: FS.replace('FOG_CHUNK', () => fog ?? FALLBACK_FOG).replace('SHADOW_CHUNK', () => (defs.SUN_SHADOW ? shadow : '')).replace('SKY_CHUNK', () => (defs.HAS_SKYMAP ? ctx.render.glsl.sky : '')),
     transparent: true, premultipliedAlpha: true, depthWrite: true, side: THREE.DoubleSide, forceSinglePass: true,
   });
-  const matFar = make({}), matRib = make({ RIBBON: 1 });
+  const matFar = make({}), matRib = make({ RIBBON: 1 }), { talls } = DEF, ajustes = []; // DEF.talls: lo que segun donde este la camara no hace falta dibujar
   const group = new THREE.Group(); group.name = 'mar';
 
   // malla polar: los anillos crecen en progresion geometrica hasta 60 km
@@ -386,6 +386,13 @@ export function createSurface(ctx, baked, ripples) {
     for (let i = 0; i < R - 1; i++) for (let j = 0; j < A; j++) { const a = i * A + j, b = i * A + ((j + 1) % A), c = a + A, d = b + A; idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx);
     const m = new THREE.Mesh(g, matFar); m.frustumCulled = false; m.renderOrder = 10; m.name = 'mar.lejos'; group.add(m);
+    if (talls) { // tierra adentro el sombreador tira entero todo lo que queda a mas de 12 m de la orilla, salvo pasados los lados del mapa: los anillos que no llegan ni a una cosa ni a la otra, ni se mandan
+      const P = [], { minX, maxX } = BOUNDS; for (let x = minX; x <= maxX; x += 8) P.push(x, ctx.track.coastZ(x)); let i = 0;
+      ajustes.push((c) => {
+        let q = 1e12; for (let k = 0; k < P.length; k += 2) { const x = P[k] - c.x, z = P[k + 1] - c.z; q = Math.min(q, x * x + z * z); }
+        const d = c.z < ctx.track.coastZ(c.x) ? Math.min(Math.sqrt(q), c.x - minX, maxX - c.x) - 20 : 0; while (i < R - 2 && radii[i + 1] < d) i++; while (i && radii[i] >= d) i--; g.setDrawRange(i * A * 6, Infinity);
+      });
+    }
   }
   // cinta de costa por tramos (se descartan los que no se ven)
   {
@@ -393,12 +400,18 @@ export function createSurface(ctx, baked, ripples) {
     const nx = 40, w = RIB.chunk, pos = new Float32Array((nx + 1) * os.length * 3), idx = [];
     for (let i = 0; i <= nx; i++) for (let j = 0; j < os.length; j++) { const k = (i * os.length + j) * 3; pos[k] = (i / nx) * w; pos[k + 2] = os[j]; }
     for (let i = 0; i < nx; i++) for (let j = 0; j < os.length - 1; j++) { const a = i * os.length + j, b = a + 1, c = a + os.length, d = c + 1; idx.push(a, b, c, b, d, c); }
+    // malla de lejos: una columna de cada cuatro y una fila de cada dos. En las dos orillas del tramo siguen todas las filas, que ahi cose con el vecino
+    const cerca = idx.length, C = 4, no = os.length; if (talls) for (let i = 0; i < nx; i += C) for (let j = 0; j < no - 1; j += 2) {
+      const q = Math.min(no - 1, j + 2), a = i * no + j, b = i * no + q, c = a + C * no, d = b + C * no;
+      if (!i) { for (let k = a; k < b; k++) idx.push(k, k + 1, c); idx.push(b, d, c); } else if (i === nx - C) { idx.push(a, b, c); for (let k = c; k < d; k++) idx.push(b, k + 1, k); } else idx.push(a, b, c, b, d, c);
+    }
     const pa = new THREE.BufferAttribute(pos, 3), ia = new THREE.BufferAttribute(new Uint16Array(idx), 1);
     for (let x = RIB.x0; x < RIB.x1; x += w) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', pa); g.setIndex(ia);
       let z0 = 1e9, z1 = -1e9; for (let k = 0; k <= w; k += 4) { const c = ctx.track.coastZ(x + k); z0 = Math.min(z0, c); z1 = Math.max(z1, c); }
       const box = new THREE.Box3(new THREE.Vector3(0, -1, z0 + RIB.o0), new THREE.Vector3(w, 3, z1 + RIB.o1)); g.boundingBox = box; g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
       const m = new THREE.Mesh(g, matRib); m.position.x = x; m.renderOrder = 10; m.name = 'mar.orilla'; m.updateMatrixWorld(); m.matrixAutoUpdate = false; group.add(m);
+      if (talls) ajustes.push((c, zoom) => { if (Math.hypot(Math.max(0, x - c.x, c.x - x - w), Math.max(0, box.min.z - c.z, c.z - box.max.z), c.y) > talls.orilla * zoom) g.setDrawRange(cerca, Infinity); else g.setDrawRange(0, cerca); });
     }
   }
   // las matrices se leen justo antes de dibujar: el render desplaza la proyeccion un subpixel (TAA)
@@ -414,6 +427,6 @@ export function createSurface(ctx, baked, ripples) {
   });
   return {
     group, uniforms: u, materials: [matFar, matRib],
-    update(t) { const cam = ctx.camera; u.uT.value = t; u.uGrid.value.set(cam.position.x, cam.position.z); u.uNear2.value = 2 * cam.near; },
+    update(t) { const cam = ctx.camera; u.uT.value = t; u.uGrid.value.set(cam.position.x, cam.position.z); u.uNear2.value = 2 * cam.near; if (talls) { const zoom = Math.max(1, 0.6 / Math.tan((cam.fov * Math.PI) / 360)); for (const f of ajustes) f(cam.position, zoom); } },
   };
 }

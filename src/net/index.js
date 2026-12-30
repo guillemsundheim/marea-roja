@@ -42,7 +42,10 @@ export function createNet(ctx, { sala, amo }) {
     if (torna && meu) fil.di(meu); canvi(); // estaba a punto cuando se corto: que la sala lo sepa
   }
   /** Todos en el mismo mapa: se recarga la pagina con el de la sala, sin tocar el que cada uno tiene guardado. A media carrera, no: al salir de ella. */
-  function aMapa() { if (!S || S.mapa === MAPA || !MAPAS.includes(S.mapa) || (cursa && !arribat)) return false; const u = new URL(location.href); u.searchParams.set('mapa', S.mapa); u.searchParams.delete('screen'); location.replace(u); return true; }
+  function aMapa() { if (!S || S.mapa === MAPA || (cursa && !arribat)) return false; if (!MAPAS.includes(S.mapa)) return vella(); const u = new URL(location.href); u.searchParams.set('mapa', S.mapa); u.searchParams.delete('screen'); location.replace(u); return true; }
+  /** La sala corre en un mapa que esta pagina no conoce: es de antes de que se publicara. Se deja la sala con el aviso de siempre y, si en la web hay otra version, se recarga;
+   *  __version.stale() no lo hace mas de dos veces seguidas ni si la publicada es esta misma, asi que no puede quedarse dando vueltas. */
+  function vella() { if (fallo || !S.mapa) return false; fallo = 'version'; tallat = true; fil.fin(); canvi(); window.__version?.stale(); return true; }
   /** La sala ya no cuenta con esta carrera, o no con este jugador (ha tardado demasiado en volver): la acaba por su cuenta y no gana a nadie. */
   function sols() {
     if (cursa.sol) return; cursa.sol = true; const sinTi = !fallo && !!S?.ara && S.ara !== cursa.n; // han vuelto a salir sin el
@@ -115,6 +118,8 @@ export function createNet(ctx, { sala, amo }) {
     mapa(id) { fil.di({ t: 'mapa', id }); },
     /** Segundos hasta que toque quitar el numero n de la cuenta atras. */
     compte: (n) => (t0 ? (t0 - fil.hora(ctx.time.now)) / 1000 - (n - 1) * PAS : 9),
+    /** Segundos desde la salida en el paso de fisica en curso, iguales para todos; negativos en la cuenta atras, null mientras no se sabe cuando sera. */
+    marca: (h) => (t0 ? (aHora(h) - t0) / 1000 : null),
     meta() { if (meta) return; meta = temps(); cursa.fi = ctx.time.t + 6; cursa.creuat = ctx.time.t; avisaMeta(); },
     toca(a, b) { if (a.remot && b.remot) { remots.get(a.lloc)?.frega(); remots.get(b.lloc)?.frega(); return; } const r = a.isPlayer ? b : b.isPlayer ? a : null, x = r?.remot && remots.get(r.lloc); if (x) { if (x.tou > 0.5) tocs++; x.toca(); } },
     fixedUpdate(h) { if (remots.size) for (const r of remots.values()) r.pas(h, aHora(h)); },

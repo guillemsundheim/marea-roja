@@ -14,7 +14,8 @@ const far = (d) => (d < 24 ? 2 : d < 50 ? 4 : d < 115 ? 8 : d < 420 ? 16 : d < 1
 // Taludes y rocas: donde la celda gruesa se aparta del suelo real mas de lo que se admite a esa distancia, se parte (nunca mas fina que la original)
 const TOL = T.LLOC ? (d) => (d < 26 ? 0.3 : d < 60 ? 0.8 : d < 140 ? 2 : 5) : (d) => (d < 26 ? 0.12 : d < 60 ? 0.35 : d < 140 ? 1.2 : 4);
 const rough = (d, x, z, size) => TARGET(d, x, z, size) < size && offBy(x, z, size, Math.max(FINEST(d, x, z), size / 8), TOL(d));
-const target = (d, x, z, size) => { const t = base(d, x, z, size); return size <= t && size <= 32 && d < 420 && rough(d, x, z, size) ? size / 2 : t; };
+const prima = (d, x, z, size) => T.LLOC?.fi?.(x, z, size) && TARGET(d, x, z, size) < size && offBy(x, z, size, size > 8 ? 2 : 1, 0.1); // LLOC.fi: pegado a una pared o a unos peldanos no se admite error
+const target = (d, x, z, size) => { const t = base(d, x, z, size); if (size > 1 && size <= Math.min(t, 32) && prima(d, x, z, size)) return size / 2; return size <= t && size <= 32 && d < 420 && rough(d, x, z, size) ? size / 2 : t; };
 const base = (d, x, z, size) => {
   if (T.LLOC && size <= 32 && d < 130 && cantoLosa(x, z, size)) return 1;
   if (d > 40 || size > 32) return far(d);

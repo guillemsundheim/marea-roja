@@ -1,7 +1,7 @@
 // Portal de Sant Antoni (1737): arco almohadillado, pilastras pareadas de fajas, entablamento con trofeos de armas y escudo de marmol con leones sobre la clave.
-// Cerrado con un porton de madera claveteada: por ahi no se pasa.
+// El porton de madera claveteada esta abierto de par en par sobre un paso a oscuras: por ahi entra la cohorte. El choque de la muralla no se interrumpe: ningun coche cabe.
 import { arcada, capsa, pla, punt } from './obra_roma.js';
-import { CARREU, FERRO, L, MARBRE, MOVIL, U1, V, clamp, h1, lerp, per, torn, vareta, T } from './obra_tarragona_comu.js';
+import { CARREU, FERRO, L, MARBRE, MOVIL, PEDRA, U1, V, clamp, h1, lerp, per, torn, vareta, T } from './obra_tarragona_comu.js';
 import { sAt } from './obra_comu.js';
 
 const OR = [1.08, 1.02, 0.92], MB = { layer: L.concrete, k: 0.6, tint: [1.40, 1.30, 1.10] }, MF = { ...MB, tint: [0.72, 0.66, 0.55] }, FUSTA = (k) => ({ layer: L.concrete, k: 0.5, tint: [0.30 * k, 0.185 * k, 0.105 * k] });
@@ -17,15 +17,17 @@ const asta = (M, C, u0, y0, u1, y1, o, w, m) => vareta(M, sAt(C.at(u0).x, C.at(u
 /** C: camino del muro; uc: eje del portal; y: calzada; o: m del camino a la cara. */
 export function portal(M, C, uc, y, o) {
   const R = 1.75, ys = y + 3.70, P = (u, l, h) => punt(C, uc + u, o + l, y + h), caja = (u0, u1, h0, h1_, l0, l1, m = CARREU, e = {}) => capsa(M, C, uc + u0, uc + u1, y + h0, y + h1_, o + l0, o + l1, m, { to: OR, ...e });
-  // porton: tablones, travesanos de hierro y clavos
-  for (let i = 0; i < 10; i++) { const a = lerp(-R - 0.05, R + 0.05, i / 10), b = lerp(-R - 0.05, R + 0.05, (i + 1) / 10) - 0.02; pla(M, [P(a, -0.62, 0), P(b, -0.62, 0), P(b, -0.62, 5.5), P(a, -0.62, 5.5)], FUSTA(0.8 + 0.4 * h1(i * 3))); }
-  pla(M, [P(-0.03, -0.60, 0), P(0.03, -0.60, 0), P(0.03, -0.60, 5.4), P(-0.03, -0.60, 5.4)], FERRO); for (const h of [0.35, 1.45, 2.55, 3.65]) for (const g of [-1, 1]) capsa(M, C, uc + Math.min(g * 0.08, g * 1.7), uc + Math.max(g * 0.08, g * 1.7), y + h, y + h + 0.12, o - 0.62, o - 0.56, FERRO);
-  if (!MOVIL) for (let i = 0; i < 12; i++) for (const h of [0.9, 2.0, 3.1, 4.2]) { const u = lerp(-1.55, 1.55, i / 11); if (Math.abs(u) > 0.12) bony(M, C, uc + u, y + h, o - 0.62, 0.045, 0.045, 0.05, FERRO, { n: 5, k: 1 }); }
+  // porton abierto: dos hojas dobladas contra las jambas, con tablones, travesanos de hierro y clavos, que se pierden en el paso a oscuras. El fondo va a FI porque la malla del terreno ya sube a partir de ahi
+  const F0 = -0.10, FI = -0.66, HF = 3.72, NEGRE = { layer: L.concrete, fx: 5, tint: [0.010, 0.009, 0.008] }, dins = (g, u, a, b, h0, h1_, m) => pla(M, g < 0 ? [P(g * u, a, h0), P(g * u, b, h0), P(g * u, b, h1_), P(g * u, a, h1_)] : [P(g * u, b, h0), P(g * u, a, h0), P(g * u, a, h1_), P(g * u, b, h1_)], m); // cara que mira al paso
+  pla(M, [P(-1.85, FI, -0.1), P(1.85, FI, -0.1), P(1.85, FI, 5.6), P(-1.85, FI, 5.6)], NEGRE); caja(-R - 0.05, R + 0.05, -0.3, 0.05, FI, 0.06, PEDRA); // umbral
+  for (const g of [-1, 1]) { const n = 3, c = (a, b, h0, h1_, l0, l1, m) => capsa(M, C, uc + Math.min(g * a, g * b), uc + Math.max(g * a, g * b), y + h0, y + h1_, o + l0, o + l1, m);
+    for (let i = 0; i < n; i++) dins(g, 1.70, lerp(F0, FI, i / n), lerp(F0, FI, (i + 1) / n) + 0.012, 0.05, HF, FUSTA((0.9 + 0.4 * h1(i * 3 + g)) * (1 - 0.22 * i))); c(1.70, 1.80, 0.05, HF, FI, F0, FUSTA(0.85));
+    for (const h of [0.35, 1.45, 2.55, 3.45]) c(1.64, 1.72, h, h + 0.12, FI, F0 - 0.04, FERRO); if (!MOVIL) for (let i = 0; i < n; i++) for (const h of [0.9, 2.0, 3.0]) { const l = lerp(F0, FI, (i + 0.5) / n); c(1.655, 1.71, h, h + 0.07, l - 0.035, l + 0.035, FERRO); } }
   // jambas y rosca almohadilladas
-  for (const g of [-1, 1]) for (let i = 0; i < 6; i++) { const w = i % 2 ? 0.72 : 1.0, a = g * R, b = g * (R + w); caja(Math.min(a, b), Math.max(a, b), 0.02 + i * 0.615, 0.60 + i * 0.615, -0.3, 0.14, CARREU, { bisell: 0.05, f: 0.96 + 0.1 * h1(i + g * 7) }); }
+  for (const g of [-1, 1]) for (let i = 0; i < 6; i++) { const w = i % 2 ? 0.72 : 1.0, a = g * R, b = g * (R + w); caja(Math.min(a, b), Math.max(a, b), i ? 0.02 + i * 0.615 : -0.35, 0.60 + i * 0.615, -0.3, 0.14, CARREU, { bisell: 0.05, f: 0.96 + 0.1 * h1(i + g * 7) }); }
   arcada(M, C, uc, ys, R, { off: o, dv: 1.0, n: 13, surt: 0.08, fons: 0.8, to: OR, clau: 0.35, encoixinat: 0.10, ombra: 0.6 });
   // pilastras pareadas de fajas, con basa y capitel
-  for (const g of [-1, 1]) for (const d of [3.35, 4.65]) { const u = g * d, w = 0.42; caja(u - w - 0.10, u + w + 0.10, 0, 0.75, -0.1, 0.34); caja(u - w - 0.04, u + w + 0.04, 0.75, 0.92, -0.1, 0.29); for (let i = 0; i < 8; i++) { const h = 0.92 + i * 0.59, r = i % 2 ? 0.10 : 0.24; caja(u - w + (i % 2) * 0.05, u + w - (i % 2) * 0.05, h, h + 0.59, -0.1, r, CARREU, i % 2 ? {} : { bisell: 0.05 }); }
+  for (const g of [-1, 1]) for (const d of [3.35, 4.65]) { const u = g * d, w = 0.42; caja(u - w - 0.10, u + w + 0.10, -0.35, 0.75, -0.1, 0.34); caja(u - w - 0.04, u + w + 0.04, 0.75, 0.92, -0.1, 0.29); for (let i = 0; i < 8; i++) { const h = 0.92 + i * 0.59, r = i % 2 ? 0.10 : 0.24; caja(u - w + (i % 2) * 0.05, u + w - (i % 2) * 0.05, h, h + 0.59, -0.1, r, CARREU, i % 2 ? {} : { bisell: 0.05 }); }
     caja(u - w - 0.03, u + w + 0.03, 5.64, 5.74, -0.1, 0.27); caja(u - w, u + w, 5.74, 6.10, -0.1, 0.20, MB); for (const q of [-1, 1]) bony(M, C, uc + u + q * (w - 0.08), y + 5.96, o + 0.18, 0.17, 0.17, 0.14, MB); caja(u - w - 0.10, u + w + 0.10, 6.10, 6.24, -0.1, 0.32); }
   // entablamento
   for (const g of [-1, 1]) { const q = (a, b) => (g > 0 ? [a, b] : [-b, -a]); caja(...q(2.72, 5.26), 6.24, 6.62, -0.1, 0.24); caja(...q(2.76, 5.22), 6.62, 7.06, -0.1, 0.16); caja(...q(2.68, 5.32), 7.06, 7.20, -0.1, 0.34); caja(...q(2.60, 5.42), 7.20, 7.36, -0.1, 0.48); }

@@ -296,7 +296,7 @@ export default {
             8: 'Les pedres romanes no es mouen. El teu para-xocs, sí.',
           },
         },
-        cuenta: { local: 'Taverna Baccus', banistas: 'Romans {n} de {total}' },
+        cuenta: { local: 'Taverna Bacus', banistas: 'Romans {n} de {total}' },
         golpe: { tren: 'Xoc amb el tren' },
         aviso: {
           tren: '{piloto} ha pujat al tren sense bitllet',

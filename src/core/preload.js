@@ -18,7 +18,7 @@ const horda = ([dir, solo, copia]) => { const z = `models/zombies/${dir}`; retur
 /** En el orden en que hacen falta. */
 export const WORLD = [
   ...each('models/props/', 'mat_a0 mat_a1 mat_b0 mat_b1 fol_c fol_a', '.webp'), ...each('models/props/', 'signs deco', getLang() === 'es' ? '.webp' : `_${getLang()}.webp`),
-  ...each('models/props/', GRUPOS[MAPA].join(' '), '.glb'),
+  ...each('models/props/', GRUPOS[MAPA].join(' '), '.glb'), ...(GRUPOS[MAPA].includes('tarragona_ciutat') ? each('models/props/', 'tarragona_murals', '.webp') : []),
   ...each('textures/fx/', 'humo explosion', '_a.webp _b.webp _c.webp'), ...each('textures/fx/', 'llama liquido calcos', '.webp'),
   ...HORDA.flatMap(horda),
 ];

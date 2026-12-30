@@ -160,7 +160,7 @@ export function createHorda(ctx, xarxa) {
       const dh = lluny(r.car, x, q); if (z.aliena) { if (!creu(z, r, dh, (c) => lluny(c, z.x, z.z))) continue; } else { // los dos creemos llevarlo: se lo queda quien lo tenga mas cerca
         if (z.fins > t || !guanya(r.car.lloc, dh, xarxa.jo, lluny(me, z.x, z.z))) continue; canvia(z, true, r.car.lloc);
       }
-      const a = z.rep; a.x = x; a.z = q; a.h = (d.getUint8(o + 6) / 256) * TAU; a.v = d.getUint8(o + 7) / 40; a.clip = k >> 10; a.e = edat; z.sent = t;
+      const a = (z.rep ??= {}); a.x = x; a.z = q; a.h = (d.getUint8(o + 6) / 256) * TAU; a.v = d.getUint8(o + 7) / 40; a.clip = k >> 10; a.e = edat; z.sent = t;
     }
     // atropellos suyos que se han visto aqui y el no cuenta: por poco, pero para el no. Se le dan por hechos, y el muerto lo esta en los dos sitios
     for (let i = dubtes.length - 1; i >= 0; i--) { const q = dubtes[i]; if (q.r === r && s.t > q.t + DUBTE) { regals++; dubtes.splice(i, 1); baixes.push({ z: q.z, qui: r.car.lloc + 1, v: q.v, cut: q.cut }); } }

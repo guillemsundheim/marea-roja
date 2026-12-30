@@ -344,7 +344,7 @@ export class Vehicle {
   }
 
   /** Da por buena la calzada que pisa (o sobre la que lo acaban de poner). */
-  mark(tp = this.trackPos) { this.safeS = tp.s; this.safeY = tp.y; this.safeT = this.ctx.time.t; this.hop = 0; this.hopS = tp.s; this.fallT = this.ledgeT = this.below = 0; }
+  mark(tp = this.trackPos) { this.safeS = tp.s; this.safeY = tp.y; this.safeT = this.ctx.time.t; this.hop = 0; this.hopS = tp.s; this.fallT = this.ledgeT = this.below = this.sotaT = this.sotaL = this.sotaA = this.sotaB = 0; }
   /** Caidas de los mapas de montana: el coche que acaba muy por debajo de la carretera, o en otro tramo sin haber ido por un
    *  atajo, vuelve a donde se salio. Asi caerse nunca adelanta. */
   watchFall(h) {
@@ -355,7 +355,15 @@ export class Vehicle {
     this.below = Math.max(0, (cut ? Math.min(this.safeY, tp.y) : this.safeY) - this.pos.y);
     const ferm = (this.contacts > 0 || this.airTime < 2.5) && (track.ferm(this.pos.x, this.pos.z) || !!JOC.parque?.some(([a, b, c, d]) => this.pos.x > a && this.pos.x < b && this.pos.z > c && this.pos.z < d)); // un bote por el atajo no es una caida
     this.fallT = this.below > JOC.caida && !ferm || (road && !same) ? this.fallT + h : 0; this.ledgeT = this.below > LEDGE && !ferm ? this.ledgeT + h : 0;
-    if (this.fallT > 0.3 || this.ledgeT > (this.isPlayer ? 4 : 2)) this.fell();
+    if (this.fallT > 0.3 || this.ledgeT > (this.isPlayer ? 4 : 2)) this.fell(); else if (JOC.sota && this.isPlayer) this.watchSota(h, ds, ferm);
+  }
+  /** Al pie de un muro largo del que no se sube (JOC.sota), en el mismo tramo de carretera del que se salio. */
+  get alPeu() { const S = JOC.sota, tp = this.trackPos; return !!S && this.isPlayer && Math.abs(this.hop) <= HOP && Math.abs(tp.lat) > tp.hw + 2 && tp.y - this.pos.y > S.y && S.trams.some((r) => track.inRange(tp.s, r)); }
+  /** Alli no hay caida que lo delate y la salida puede quedar a medio kilometro. Se cuenta el tiempo perdido: el que pasa menos el que costaria, a S.v m/s, lo
+   *  que avanza por donde aun no habia pasado. Quien va decidido hacia una punta no ve la grua; quien se restriega contra el muro o va y viene, si. */
+  watchSota(h, ds, ferm) {
+    const l = this.sotaL += ds, nou = Math.max(l - this.sotaB, this.sotaA - l, 0); this.sotaA = Math.min(this.sotaA, l); this.sotaB = Math.max(this.sotaB, l);
+    this.sotaT = Math.max(0, this.sotaT + (ferm || !this.alPeu ? -h : h - nou / JOC.sota.v)); if (this.sotaT > JOC.sota.t) this.fell(false, this.trackPos.s); // lo recorrido por abajo ya le ha costado lo suyo: sube a la altura por la que iba
   }
   /** Varado de pie en un pretil, un escalon o un hueco del monte (sin vuelco ni caida que lo delate): tras apretar un rato sin moverse viene la grua,
    *  como si la pidiera. Con un coche o el tren encima no cuenta (es una pelea), ni con el freno de mano (es quemar rueda). */
@@ -367,12 +375,12 @@ export class Vehicle {
     if (this.frozen || this.speedAbs > 3 || Math.max(c.throttle, c.brake) < 0.3 || c.handbrake > 0.3 || this.overlapsCar() || this.ctx.props?.tren?.toca(this, 0.5)) return;
     if ((this.jamT += h) > JAM) { this.jamT = 0; this.ctx.events.emit('action:recover'); }
   }
-  /** Despenado o hundido en el lago (agua): avisa (by: quien lo echo) y lo devuelve a la calzada. */
-  fell(agua = false) {
+  /** Despenado o hundido en el lago (agua): avisa (by: quien lo echo) y lo devuelve a la calzada, un poco antes de donde se salio o en `at`. */
+  fell(agua = false, at = null) {
     const { ctx } = this, by = this.lastHitBy && !this.lastHitBy.removed && this.lastHitT > this.safeT - 3 ? this.lastHitBy : null, from = this.safeS;
     ctx.events.emit('car:fell', { car: this, by, position: this.pos.clone(), drop: this.below, s: from, agua });
     if (by?.isPlayer) this.applyDamage(0.15, null, null, by); // al rival despenado el viaje le sale caro
-    if (!this.wrecked) this.recover(track.wrapS((from ?? this.trackPos.s) - 8));
+    if (!this.wrecked) this.recover(at ?? track.wrapS((from ?? this.trackPos.s) - 8));
   }
 
   overlapsCar() {
@@ -411,7 +419,7 @@ export class Vehicle {
   /** Devuelve el coche al centro del circuito, mirando en el sentido de la carrera. En la montana, si esta en un tramo que no
    *  es el suyo o por debajo de la carretera, a la ultima calzada que piso: la grua tampoco adelanta. */
   recover(at) {
-    const tp = this.trackPos, lost = FALLS && this.safeS != null && (Math.abs(this.hop) > HOP || (tp.y - this.pos.y > 3 && gapS(tp.s, this.safeS) > 10));
+    const tp = this.trackPos, lost = FALLS && this.safeS != null && (Math.abs(this.hop) > HOP || (tp.y - this.pos.y > 3 && gapS(tp.s, this.safeS) > 10 && !this.alPeu));
     let s = at ?? (lost ? this.safeS : Number.isFinite(tp.s) ? tp.s : track.START_S); const others = this.ctx.vehicles?.list ?? [];
     for (const p of this.ctx.props?.passos ?? []) if (Math.abs(gapS(s, p.s)) < p.half + 12) s = track.wrapS(p.s - p.half - 13); // la grua no deja a nadie en la via
     let best = 0, bd = -1, bs = s;

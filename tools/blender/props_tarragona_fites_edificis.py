@@ -2,7 +2,7 @@
 from props_lib import *
 from props_sitges_esglesia import ruido, tono, piedra, quads, malla, arco, tira, relleno, corre, fina, acaba, desgast
 from props_tarragona_fites_peces import rotul, vell, sup, torn
-from props_tarragona_fites_catedral import carcanyol, cercle, cinta, sant
+from props_tarragona_fites_catedral import carcanyol, carreu, cercle, cinta, sant
 TAU, HP = 2 * np.pi, math.pi / 2
 HX = lambda c: A(*hexc(c))
 VIDRE, FOSC, FERRO, BLANC = HX('#2f3c45'), HX('#191b1e'), HX('#24282b'), HX('#f0ede4')
@@ -46,11 +46,12 @@ def balustres(m, x0, x1, y0, h, z, col, pas=.52):
 # ---------------------------------------------------------------- Ayuntamiento
 def ajuntament(m):
     """Fachada neoclasica de 44 m: planta baja de silleria clara, planta noble amarilla con balcones, cuerpo central con nichos, friso, fronton con reloj y balaustrada con jarrones."""
-    L = m.lod; PB, GROC, PED = HX('#dcd8ce'), HX('#f0d896'), HX('#ece4d2'); W, C, Zc, D = 22., 7.3, .7, -21.
+    L = m.lod; PB, GROC, PED = HX('#eaddc3'), HX('#f3dfa8'), HX('#ece4d2'); W, C, Zc, D = 22., 7.3, .7, -21.
     cb, cg, cp = tono(PB, .1, 6, .14, 1.2, .2), tono(GROC, .07, 15, .24, 1.6, .05, 7), piedra(PED, .1, 1.4); X = [9.4, 13.1, 16.8, 20.4]; Y1, Y2, Y3 = 6.0, 13.9, 15.3
+    def baix(x0, x1, hu, talla=None): mur(m, x0, x1, 0, Y1, 0, hu, 'stucco', cb if L else tono(PB * .6, .1, 6, .1, 1.2, .2)); carreu(m, x0, x1, .75, 5.92, cb, hu, talla, h=.57, w=1.2, z=.025, junta=.035, to=.045, lay='stucco')     # sillares grandes: con hiladas de 20 cm parecia ladrillo
     for s in (-1, 1):   # alas
         x0, x1 = sorted((s * C, s * W)); hb = [(s * x - .62, s * x + .62, 1.9, 4.5) for x in X]; hn = [(s * x - .66, s * x + .66, 7.0, 10.3) for x in X]; ha = [(s * x - .55, s * x + .55, 11.9, 12.9) for x in X]
-        mur(m, x0, x1, 0, Y1, 0, [] if L else hb, 'obra', cb); mur(m, x0, x1, Y1, Y2, 0, [] if L else hn + ha, 'stucco', cg, W=4)
+        baix(x0, x1, [] if L else hb); mur(m, x0, x1, Y1, Y2, 0, [] if L else hn + ha, 'stucco', cg, W=4)
         for h in hb: finestra(m, *h, 0, .4, PB * .85, tra=.7); L or (capsa(m, h[0] - .16, h[1] + .16, h[2] - .16, h[2], 0, .12, 'stucco', PB, 'xXyYZ', True), fina(quads)(m, [quadre(h[0] + (h[1] - h[0]) * (i + .5) / 5 - .015, h[0] + (h[1] - h[0]) * (i + .5) / 5 + .015, h[2], h[3], -.08) for i in range(5)], 'matte', FERRO))
         for i, h in enumerate(hn):
             finestra(m, *h, 0, .45, PED * .9, tra=.72); a, b = h[0], h[1]; e = .24
@@ -68,8 +69,8 @@ def ajuntament(m):
         with m.at(s * W, 0, 0, ry=s * HP): a, b = (0, -D) if s > 0 else (D, 0); mur(m, a, b, 0, Y1, 0, [], 'stucco', cb, W=6); mur(m, a, b, Y1, Y2, 0, [], 'stucco', cg, W=6); [fina(quads)(m, [quadre(x - .6, x + .6, y, y + 2.2, .02)], 'matte', HX('#8c9a86')) for x in (np.arange(3) + .5) * (b - a) / 3 + a for y in (2, 7.6)]
     # cuerpo central, adelantado
     hc = [(-1.0, 1.0, 7.0, 10.9)]; hl = [(s * 5.0 - .62, s * 5.0 + .62, 1.9, 4.5) for s in (-1, 1)]; w, ys = 1.75, 3.5; P = arco(0, w, 0, ys, m.q(12, 6))[0]
-    mur(m, -C, C, 0, Y1, Zc, [(-w, w, 0, ys + w)] + ([] if L else hl), 'obra', cb);
-    H = np.array([p for p in P if p[1] >= ys - 1e-3]); H = H[np.argsort(H[:, 0])]; quads(m, [((*a, Zc), (*b, Zc), (b[0], ys + w, Zc), (a[0], ys + w, Zc)) for a, b in zip(H[:-1], H[1:])], 'obra', cb); fina(quads)(m, tira(P, arco(0, w + .5, 0, ys, m.q(12, 6))[0], Zc + .06, Zc + .06), 'stucco', PB * 1.04); O = np.array(P); O = O if O[0][0] < O[-1][0] else O[::-1]
+    with m.at(0, 0, Zc): baix(-C, C, [(-w, w, 0, ys + w)] + ([] if L else hl), lambda a, b: [(-c - .3, c + .3) for c in ([w] if a < ys else [math.sqrt(max(0, w * w - (a - ys) ** 2))] if a < ys + w + .3 else [])])
+    H = np.array([p for p in P if p[1] >= ys - 1e-3]); H = H[np.argsort(H[:, 0])]; quads(m, [((*a, Zc), (*b, Zc), (b[0], ys + w, Zc), (a[0], ys + w, Zc)) for a, b in zip(H[:-1], H[1:])], 'stucco', cb); fina(quads)(m, tira(P, arco(0, w + .5, 0, ys, m.q(12, 6))[0], Zc + .06, Zc + .06), 'stucco', PB * 1.04); O = np.array(P); O = O if O[0][0] < O[-1][0] else O[::-1]
     quads(m, [((*b, Zc), (*a, Zc), (*a, Zc - 2.2), (*b, Zc - 2.2)) for a, b in zip(O[:-1], O[1:])], 'stucco', PB * .8); relleno(m, P, Zc - 2.2, 'matte', FOSC); L or (reixa(m, -w, w, 0, 3.4, Zc - 1.2, FERRO, .22, gr=.045), capsa(m, -.24, .24, ys + w - .1, ys + w + .6, Zc, Zc + .2, 'stucco', PB, 'xXyYZ', True))
     [finestra(m, *h, Zc, .4, PB * .85, tra=.7) for h in hl]; capsa(m, -C, C, 0, .75, Zc, Zc + .16, 'stucco', PB * .82, 'xXYZ') if L else [capsa(m, *sorted((s * (w + .5), s * C)), 0, .75, Zc, Zc + .16, 'stucco', PB * .82, 'xXYZ') for s in (-1, 1)]
     hn = [(s * 3.55 - .62, s * 3.55 + .62, 7.4, 10.4) for s in (-1, 1)]; mur(m, -C, C, Y1, Y2, Zc, [] if L else hc + hn, 'stucco', cg, W=3); finestra(m, *hc[0], Zc, .5, PED * .9, tra=.72)
@@ -181,7 +182,7 @@ def hotel(m):
     n = m.q(12, 6); X = np.linspace(XH, -XH, n + 1); ZB = lambda x: ZH(x) - D
     for x0, x1 in zip(X[:-1], X[1:]):
         w = math.hypot(x1 - x0, ZB(x1) - ZB(x0)); 
-        with m.at(x0, 0, ZB(x0), ry=math.pi - math.atan2(ZB(x1) - ZB(x0), x0 - x1)):
+        with m.at(x0, 0, ZB(x0), ry=math.pi + math.atan2(ZB(x1) - ZB(x0), x0 - x1)):
             mur(m, 0, w, YB, YT + .75, 0, [], 'stucco', cb, W=7, H=5); mur(m, 0, w, 0, YB, 0, [], 'stucco', cm, W=7, H=8); k = 2 if not L else 1
             for j in range(NF): fina(quads)(m, [quadre((i + .5) * w / k - (.95 if not L else 2), (i + .5) * w / k + (.95 if not L else 2), Y[j] + 1.0, Y[j] + 2.35, .03) for i in range(k)], 'gloss' if not L else 'matte', PV); L or fina(quads)(m, [quadre((i + .5) * w / k - 1.1, (i + .5) * w / k + 1.1, Y[j] + .85, Y[j] + 1.0, .1) for i in range(k)], 'stucco', B * .8)
             fina(quads)(m, [quadre(w * .15, w * .85, 4.4, 5.8, .03)], 'gloss' if not L else 'matte', PV)

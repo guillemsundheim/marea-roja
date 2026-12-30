@@ -349,7 +349,7 @@ const GRADA = G ? /* glsl */`  // --- gradacion de la nieve, en espacio AgX: con
   float l = lum(c); c = pow(c, vec3(1.52)) * 1.22;
   float mxc = max(c.r,max(c.g,c.b)), stn = (mxc-min(c.r,min(c.g,c.b)))/max(mxc,1e-3); // los colores vivos no se tinen
   float sh = (1.0-smoothstep(0.0, 0.42, l))*(1.0-smoothstep(0.25,0.75,stn)), hi = smoothstep(0.45, 0.95, l);
-  c += sh*vec3(-0.020, 0.003, 0.014); c *= mix(vec3(1.0), ${LOOK.altes ? v3(LOOK.altes) : 'vec3(1.025, 1.0, 0.955)'}, hi);
+  c += sh*${LOOK.ombra ? v3(LOOK.ombra) : 'vec3(-0.020, 0.003, 0.014)'}; c *= mix(vec3(1.0), ${LOOK.altes ? v3(LOOK.altes) : 'vec3(1.025, 1.0, 0.955)'}, hi);
   l = lum(c); c = max(vec3(0.0), mix(vec3(l), c, 1.26 - 0.20*hi));
 `;
 const FINAL = /* glsl */`

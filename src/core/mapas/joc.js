@@ -10,6 +10,12 @@ export const JOC = {
     atajos: [],
     /** Recintos [x0, x1, z0, z1] mas bajos que la calzada por los que se puede pasear sin que venga la grua (ademas de track.ferm). */
     parque: [],
+    /** Pasillos al pie de un muro largo, sin caida que delate al que juega: { trams: [s0, s1] de la carretera que les pasa por encima, y: m que quedan por debajo de ella,
+     *  t: s que se le dejan perder antes de la grua, v: m/s a los que se considera que se esta marchando }. null = no hay. */
+    sota: null,
+    /** Mapas con muchedumbres: { cop: muertos de un mismo golpe que cobran entero y encadenan (los demas, el precio pelado), combo: eslabones a partir de los que el premio del combo
+     *  deja de crecer al cuadrado }. null = sin tope. */
+    tope: null,
     /** m que se estiran esas zonas por cada punta. */
     margen: 0,
     /** Rutas de los rivales por la playa: { reserva: ultimos huecos del murete que no se planean de salida y quedan para el que se pasa del suyo; vira: m que se
@@ -61,6 +67,8 @@ export const JOC = {
   tarragona: {
     caida: 9, corte: 900, atajos: ['curtArena', 'curtTallafoc'], margen: 30, platja: { reserva: 1, vira: 3.5 }, atajosIA: true, tiempo: 1.44,
     parque: [[-206, 322, -74, 98]], // los jardines del anfiteatro, dentro de la vuelta que da la calzada
+    sota: { trams: [[765, 1245], [1895, 2470]], y: 1.2, t: 7, v: 14 }, // al pie del paseo de Sant Antoni y de la falsa braga
+    tope: { cop: 3, combo: 15 }, // cohortes de veintiuno y castells de quince
     bidones: [[-4, 0], [581, -640]], // uno en la arena y otro en el cortafuegos
     garaje: { x: -10, z: 3.2, giro: -0.3, alza: 0.1 }, // en la arena, dentro de la vuelta de los carros (que pasan por detras y no por delante de la camara), con la grada llena al fondo
     postales: [

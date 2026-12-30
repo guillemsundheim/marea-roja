@@ -1,11 +1,11 @@
-// Hitos de Tarragona: Catedral con su escalinata, Ayuntamiento, hotel en media luna y Balco del Mediterrani con Roger de Lluria. Modelos: tools/blender/props_tarragona_fites*.py.
+// Hitos de Tarragona: Catedral con su escalinata, Ayuntamiento, hotel en media luna, Balco del Mediterrani con Roger de Lluria y el Augusto del Passeig Arqueologic. Modelos: tools/blender/props_tarragona_fites*.py.
 // Los solares salen de LLOC.SOLARS (core/mapas/tarragona.js). Aqui estan tambien los alcances, choques y roturas de las piezas romanas ta_*, que coloca quien las necesite.
 import { RANGE } from '../instancer.js';
 import { SPEC } from '../destruct.js';
 import { SOLID, VIENTO } from '../kit.js';
 
 Object.assign(RANGE, {
-  tg_catedral: [340, 3000, 260], tg_escales: [120, 900, 120], tg_ajuntament: [90, 1500, 180], tg_hotel: [110, 2500, 220], tg_hotel_d: [110, 2500, 220], tg_hotel_e: [110, 2500, 220], tg_lluria: [70, 1500, 140],
+  tg_catedral: [340, 3000, 260], tg_escales: [120, 900, 120], tg_ajuntament: [90, 1500, 180], tg_hotel: [110, 2500, 220], tg_hotel_d: [110, 2500, 220], tg_hotel_e: [110, 2500, 220], tg_lluria: [80, 1500, 160], tg_august: [44, 900, 90],
   ta_tambor: [30, 320, 50], ta_columna: [42, 900, 90], ta_columna_t: [34, 420, 60], ta_fust: [30, 320, 50], ta_capitell: [22, 260, 40], ta_sarcofag: [26, 320, 50], ta_bloc: [24, 280, 45], ta_tors: [30, 360, 55], ta_amfora: [20, 200, 35], ta_panell: [26, 260, 40],
   ta_fanal: [36, 520, 80], ta_banc: [26, 260, 45],
 });
@@ -43,8 +43,10 @@ export function fites(k, ctx) {
     for (let j = 0; j < n; j++) { const a = X[j], b = X[j + 1], [x, z] = dins(ho, hr, a, zh(a)); k.field.add(name, x, H.y, z, { ry: hr - Math.atan2(zh(b) - zh(a), b - a), cell: name }); }
   };
   if (M.tg_hotel_d) { ala('tg_hotel_d', 5.6, 38, 9); ala('tg_hotel_e', -38, -5.6, 8); }
-  // ---- Roger de Lluria, en la punta del Balco: la bajada gira ante el, asi que se ve de frente desde s 3000 y, desde la playa, recortado sobre el muro
-  const [Lx, Lz] = [-214.2, -12.7]; gran('tg_lluria', Lx, k.ground(Lx, Lz) - 0.05, Lz, 1.95, [[0, 2.1, 0, 2.6, 2.1, 2.6]]); k.take(Lx, Lz, 6);
+  // ---- Roger de Lluria, en la punta del Balco: la bajada gira ante el, asi que se ve de frente desde s 3000 y, desde la playa, recortado sobre el muro. Un 25 % mayor: a su tamano, tras el muro no pasaba de figurita
+  const [Lx, Lz] = [-214.2, -12.7]; gran('tg_lluria', Lx, k.ground(Lx, Lz) - 0.05, Lz, 1.95, [[0, 2.1, 0, 2.6, 2.1, 2.6]], 1.25); k.take(Lx, Lz, 7.5);
+  // ---- Augusto de Prima Porta, en el jardin de la izquierda y al pie de la torre del Arquebisbe: mira a quien llega, medio vuelto a la calzada. Se apartan los cipreses de delante y de detras: sobre verde oscuro el bronce no se leeria
+  if (M.tg_august) { const T = k.T, p = T.sample(2150, 0, {}), al = (s, e) => { const q = T.sample(s, 0, {}); return T.sample(s, -(q.hw + e), {}); }, q = al(2150, 6.9), e = 1.5; gran('tg_august', q.x, k.ground(q.x, q.z) - 0.04, q.z, p.heading + Math.PI + 0.75, [[0, 0.93, 0, 0.72, 0.93, 0.72], [0, 2.8, 0, 0.35, 1, 0.3]], e); for (const [s, d, r] of [[2150, 7.4, 4.8], [2143, 6.6, 3], [2136, 6, 2]]) { const c = al(s, d); k.take(c.x, c.z, r); } }
   // farolas de globos en el paseo del Balco: asoman por encima del muro
   if (M.ta_fanal) for (let s = 2952; s < 3085; s += 21) { const p = k.T.sample(s, 13.9, {}), y = k.ground(p.x, p.z); if (y > k.T.sample(s, 0, {}).y + 5) k.put('ta_fanal', p.x, p.z, { ry: p.heading, rad: 0.3 }); }
   for (const [r, w] of [[A, 9], [H, 12]]) for (let u = -r.L; u <= r.L; u += 9) for (const v of [-w / 2, w / 2]) { const [x, z] = lloc(r, u, v); k.take(x, z, 9); }

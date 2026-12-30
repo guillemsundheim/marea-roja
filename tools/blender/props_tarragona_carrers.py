@@ -2,7 +2,7 @@
 catalejo del Balco), coche y moto aparcados y rotulos patrimoniales con letra de trazo. Color de vertice y capas que ya hay: sin textura nueva.
 blender -b --factory-startup -P tools/blender/props_build.py -- tarragona_carrers"""
 from props_lib import *
-from props_montserrat_bosc import text, tauler, ample, pla, fletxa, arcp, L_, X, O
+from props_montserrat_bosc import cinta, text, tauler, ample, pla, fletxa, arcp, L_, X, O
 VERMELL, OR, CREMA, FUSTA, FOSCA, CUIR, FERRO, BRONZE = hexc('#a81e18'), hexc('#dba028'), hexc('#efe4cc'), (.62, .44, .28), (.40, .27, .17), hexc('#c9ab7c'), (.035, .036, .04), hexc('#b98a3a')
 NEGRE, BLANC, PATRIMONI = (.012, .012, .014), hexc('#ece9e2'), hexc('#6a2f22')
 L_.update({'D': (.80, [[(.1, .03), (.1, .97), (.30, .97)] + arcp(.30, .5, .40, .47, 90, -90, 8) + [(.1, .03)]]), 'f': (.38, [arcp(.30, .84, .15, .13, 75, 180, 4) + [(.15, 0)], [(.02, .67), (.34, .67)]]), 'j': (.26, [[(.14, X), (.14, -.18), (.0, -.26)], [(.14, .86), (.14, .97)]]),
@@ -83,15 +83,36 @@ def escuts(m):
     m.rod((-1.25, 1.18, 0), (1.25, 1.18, 0), .035, m.q(6, 4), **k); m.rod((-1.2, .30, .22), (1.2, .30, .22), .03, m.q(5, 3), **k) if not m.lod else 0
     for i in range(3): escut(m, -.78 + i * .78, .10, .30, rx=-.22, fons=VERMELL if i != 1 else hexc('#7d1512'))
     for i in range(m.q(6, 4)): pilum(m, -1.0 + i * m.q(.4, .66), -.42, rx=.20, rz=.05 * ((i * 7) % 3 - 1))
+def dreta(V, t): a, b, c = (V[i] for i in t); return t if (b[0] - a[0]) * (c[1] - a[1]) > (b[1] - a[1]) * (c[0] - a[0]) else t[::-1]
+def llorer(m, x, y, r, z, n, L, w, col):
+    """Corona de laurel abierta por arriba: dos ramas; de cerca, tallo con hojas en espiga; de lejos, una fila de hojas anchas."""
+    for s in (-1, 1):
+        def fulla(a, da, rr):
+            c = A(s * math.sin(a) * rr, -math.cos(a) * rr); t = A(s * math.cos(a + da), math.sin(a + da)); u = A(-t[1], t[0]); Q = [tuple(A(x, y) + c + q) for q in (-t * L * .45, -u * w, t * L * .55, u * w)]; pla(m, Q, z + .002, col, 'canvas')
+        for i in range(n):
+            a = .16 + (i + .4) * 2.6 / n
+            if m.lod: fulla(a, 0, r)
+            else: fulla(a, .55, r - .07); fulla(a, -.55, r + .07)
+        if not m.lod: V, F = cinta([(x + s * math.sin(a) * r, y - math.cos(a) * r) for a in np.linspace(0, 2.7, 8)], .032); m.raw('U', np.column_stack([V, np.full(len(V), z)]), np.tile(A(0, 0, 1), (len(V), 1)), V, [dreta(V, t) for t in F], 'canvas', col=col, ao=False)
 def estendard(m):
-    """Signum con vexillum: asta, discos dorados, pano rojo con flecos."""
-    m.rod((0, -.25, 0), (0, 3.05, 0), .028, m.q(6, 4), 'planks', col=FOSCA); m.rod((-.46, 2.72, .03), (.46, 2.72, .03), .02, m.q(5, 3), 'planks', col=FUSTA); m.lathe([(.001, 3.02), (.06, 3.10), (.045, 3.2), (0, 3.44)], m.q(5, 3), 'paintmetal', col=BRONZE)
-    tela(m, .80, 1.90, 2.70, .045, m.q(6, 2), m.q(5, 2), VERMELL, .55)
-    u = np.linspace(-.5, .5, m.q(7, 3)); m.grid(np.array([[(.80 * a, y, .045 + math.sin(a * 11 + b * 2) * .05 * b) for a in u] for y, b in ((1.90, 1), (1.78, 1.12))]), 'canvas', double=True, col=OR, wind=.6)
-    if m.lod: return
-    with m.at(0, 2.33, .075): pla(m, [(.17 * math.sin(-a), .17 * math.cos(a)) for a in np.linspace(0, 2 * np.pi, 12, endpoint=False)], 0, OR, 'canvas'); pla(m, [(.115 * math.sin(-a), .115 * math.cos(a)) for a in np.linspace(0, 2 * np.pi, 10, endpoint=False)], .004, VERMELL, 'canvas')
-    for i, y in enumerate((1.62, 1.36, 1.10)):
-        with m.at(0, y, .035, rx=math.pi / 2): m.lathe([(0, 0), (.105, 0), (.115, .012), (.07, .03), (0, .045)], 10, 'paintmetal', col=BRONZE)
+    """Vexillum de 9 m para el borde del anfiteatro y el campamento: asta, travesano, pano rojo con cenefa y flecos de oro, corona de laurel y SPQT (el senado y el pueblo de Tarraco). Se lee por las dos caras."""
+    W, y1, y0, Z, nx, ny, e = 2.36, 8.08, 4.98, .10, m.q(8, 4), m.q(6, 2), m.q(.10, .13); X = np.linspace(-W / 2, W / 2, nx + 1); Y = np.linspace(y1, y0, ny + 1); ona = m.q(.06, .02) * np.cos(X * 4.6 + .6); d = m.q(.016, .02); k0 = len(m.parts); k = dict(ao=False, col=OR)
+    m.grid(np.array([[(x, y, 0) for x in X] for y in Y]), 'canvas', double=True, col=hexc('#7f1013'), ao=False)
+    for q in (0, math.pi):
+        with m.at(ry=q):
+            for a, b in ((y1, y1 - e), (y0 + e + .05, y0 + .05)): m.grid(np.array([[(x, y, d) for x in X] for y in (a, b)]), 'canvas', flip=True, **k)
+            for s in (-1, 1): a, b = sorted((s * W / 2, s * (W / 2 - e))); m.grid(np.array([[(a, y, d), (b, y, d)] for y in Y]), 'canvas', flip=True, **k)
+            l, m.lod = m.lod, 0; text(m, 'SPQT', -ample('SPQT') * .32, 5.46, .64, d, OR, .18); m.lod = l; llorer(m, 0, 7.04, .60, d, m.q(7, 5), m.q(.36, .54), m.q(.062, .12), OR)
+    if m.lod: m.grid(np.array([[(x, y, 0) for x in X] for y in (y0, y0 - .20)]), 'canvas', double=True, ao=False, col=hexc('#b57d1c'))
+    else: n = 21; [m.grid(np.array([[(W * ((i + u) / n - .5), y, 0) for u in c] for y, c in ((y0, (.03, .97)), (y0 - .24, (.25, .75)))]), 'canvas', double=True, ao=False, col=hexc('#b57d1c')) for i in range(n)]
+    for p in m.parts[k0:]: P = p[1]; v = (y1 - P[:, 1]) / (y1 - y0); P[:, 2] += Z + np.interp(P[:, 0], X, ona) * v; p[5][:, 0] = LAYERS.index('canvas'); p[5][:, 3] = np.clip(v, 0, 1.2) * .45 * 255  # la decoracion sigue los pliegues y el viento del pano
+    f = dict(layer='planks', col=FOSCA); o = dict(layer='paintmetal', col=BRONZE); m.tube([(0, -.3, 0), (0, 8.75, 0)], m.q([.068, .050], [.10, .085]), m.q(7, 4), caps=False, **f);  # de lejos, mas grueso: con menos de un pixel el pano flotaba
+    m.rod((-1.30, 8.16, .075), (1.30, 8.16, .075), .038, m.q(6, 3), **f)
+    m.lathe([(.05, 8.60), (.11, 8.68), (.055, 8.78), (.035, 8.84), (.105, 8.98), (.055, 9.16), (0, 9.36)] if not m.lod else [(.05, 8.60), (.12, 8.92), (0, 9.36)], m.q(8, 4), sharp=9, **o)
+    for s in (-1, 1): m.rod((s * 1.2, 8.18, .07), (0, 8.62, .03), .010, 3, 'canvas', caps=False, col=hexc('#a98f62')) if not m.lod else 0; m.ball((s * 1.33, 8.16, .075), .068, m.q(7, 4), m.q(4, 2), 'paintmetal', col=BRONZE)
+    for y in (4.42, 3.90, 3.38):  # faleras
+        with m.at(0, y, 0, rx=math.pi / 2): m.lathe([(0, -.085), (.12, -.075), (.215, -.05), (.215, .05), (.12, .075), (0, .085)] if not m.lod else [(0, -.07), (.215, -.05), (.215, .05), (0, .07)], m.q(12, 6), **o)
+    m.box((0, .12, 0), (.52, .34, .52), 'sillar', ch=.03, col=(1, .94, .82))
 def bandera(m):
     """Mastil con la bandera de la ciudad colgada en vertical."""
     k = dict(layer='paintmetal', col=(.16, .17, .18)); m.lathe([(.16, 0), (.16, .06), (.07, .14), (.045, .3)], m.q(10, 5), **k); m.tube([(0, .2, 0), (0, 5.3, 0)], [.045, .032], m.q(7, 4), caps=False, **k); m.ball((0, 5.34, 0), .06, m.q(7, 4), m.q(5, 3), 'paintmetal', col=OR); m.rod((0, 5.05, 0), (.98, 5.05, 0), .02, m.q(5, 3), **k); m.rod((0, 2.35, 0), (.98, 2.35, 0), .016, m.q(5, 3), **k) if not m.lod else 0
@@ -137,7 +158,7 @@ def retall(m):
     p([(.16, .50), (.50, .50), (.54, .60), (.54, 1.26), (.50, 1.36), (.16, 1.36), (.12, 1.26), (.12, .60)], OR, .007); p([(.18, .54), (.48, .54), (.50, .62), (.50, 1.24), (.48, 1.32), (.18, 1.32), (.16, 1.24), (.16, .62)], VERMELL, .008); p([(.33 + .09 * math.sin(-a), .93 + .09 * math.cos(a)) for a in np.linspace(0, 6.283, 10, endpoint=False)], BRONZE, .010); p([(.31, 1.0), (.35, 1.0), (.37, 1.22), (.29, 1.22)], OR, .009); p([(.29, .64), (.37, .64), (.35, .86), (.31, .86)], OR, .009)
     p([(-.62, 1.10), (-.57, 1.10), (-.55, 1.72), (-.595, 1.84), (-.64, 1.72)], hexc('#c4c9ce'), .006); p([(-.70, 1.06), (-.49, 1.06), (-.49, 1.10), (-.70, 1.10)], OR, .007); p([(-.62, .92), (-.57, .92), (-.57, 1.06), (-.62, 1.06)], FOSCA, .007); p([(-.66, .94), (-.48, .98), (-.46, 1.24), (-.52, 1.24)], hexc('#d8a47c'), .005)
     text(m, 'IMPERATOR', -ample('IMPERATOR') * .15 / 2, .16, .15, z + .012, NEGRE, .15)
-L_['E'] = (.66, [[(.60, .97), (.1, .97), (.1, .03), (.60, .03)], [(.1, .5), (.52, .5)]]); L_['O'] = (.86, [arcp(.43, .5, .36, .47, 90, 450, 10)])
+L_['Q'] = (.86, [arcp(.43, .5, .36, .47, 90, 450, 10), [(.50, .28), (.84, -.05)]]); L_['E'] = (.66, [[(.60, .97), (.1, .97), (.1, .03), (.60, .03)], [(.1, .5), (.52, .5)]]); L_['O'] = (.86, [arcp(.43, .5, .36, .47, 90, 450, 10)])
 def estaca(m):
     """Empalizada de campamento: estacas afiladas y dos traviesas."""
     n = m.q(8, 6); r = m.rng
@@ -175,58 +196,205 @@ def ullera(m):
         m.box((0, 0, 0), (.24, .26, .42), ch=.045, **b)
         for s in (-1, 1): m.tube([(s * .065, .04, -.22), (s * .065, .04, -.38)], .038, m.q(7, 4), 'plastic', col=NEGRE); m.tube([(s * .065, .04, .20), (s * .065, .04, .30)], .052, m.q(8, 4), 'paintmetal', col=(.55, .56, .58))
         if not m.lod: m.box((.128, -.03, -.05), (.012, .10, .10), 'steel', col=(.8, .8, .8)); [pla(m, [(s * .065 + .042 * math.sin(-a), .04 + .042 * math.cos(a)) for a in np.linspace(0, 6.283, 8, endpoint=False)], .302, (.03, .05, .08), 'gloss') for s in (-1, 1)]
-def roda_cotxe(m, x, y, z, R, w):
-    with m.at(x, y, z, rz=math.pi / 2 if x < 0 else -math.pi / 2):
-        P = [(R - .10, -w / 2), (R - .02, -w / 2), (R, -w / 2 + .03), (R, w / 2 - .03), (R - .02, w / 2), (R - .10, w / 2)]; m.lathe(P[1:5] if not m.lod else [P[1], P[4], (0, w / 2)], m.q(12, 7), 'rubber', col=(.5, .5, .5)); m.lathe([(R - .02, w / 2), (R - .09, w / 2 - .012), (.07, w / 2 - .045), (0, w / 2 - .02)], 12, 'steel', col=(.62, .63, .66)) if not m.lod else 0
-def cotxe(m):
-    """Utilitario de cinco puertas sin marca: casco por secciones (tint), cristales oscuros."""
-    lo = m.lod; R = .30
-    # secciones a lo largo de z (+Z delante): (z, y bajo, y cintura, medio ancho bajo, medio ancho cintura)
-    S = [(-1.92, .42, .78, .66, .64), (-1.86, .30, .93, .76, .74), (-1.55, .24, 1.0, .82, .80), (-.6, .22, .98, .84, .82), (.55, .22, .95, .84, .82), (1.0, .23, .90, .83, .79), (1.62, .26, .78, .79, .72), (1.86, .32, .66, .70, .64), (1.93, .42, .56, .60, .56)]
-    if lo: S = [S[i] for i in (0, 2, 5, 7, 8)]
-    rows = []
-    for z, y0, y1, a, b in S:
-        h = y1 - y0; q = [(-b * .92, y1), (-b, y1 - .035), (-a, y0 + h * .52), (-a * .985, y0 + h * .2), (-a * .90, y0)]; q = q if not lo else [q[0], q[2], q[4]]; rows.append([(x, y, z) for x, y in q[::-1]] + [(-x, y, z) for x, y in q])
-    P = np.array(rows, float); m.grid(P, 'paintmetal', tint=1, flip=True)
-    for i, n in ((0, -1), (-1, 1)): V = P[i]; c = V.mean(0); k = len(V); m.raw('U', np.vstack([c, V]), np.tile(A(0, .15, n), (k + 1, 1)), np.vstack([c, V])[:, :2], [[0, 1 + j, 1 + (j + 1) % k] if n < 0 else [0, 1 + (j + 1) % k, 1 + j] for j in range(k)], 'paintmetal', tint=1)
-    # habitaculo: cristal con marcos pintados y techo
-    G = [(-1.80, .97, .66), (-1.36, 1.42, .57), (-.2, 1.47, .575), (.28, 1.43, .565), (1.02, .91, .70)]; T = np.array([[(-w, y, z), (w, y, z)] for z, y, w in G])
-    cr = dict(layer='gloss', col=(.035, .045, .055)); pa = dict(layer='paintmetal', tint=1)
-    m.grid(T[1:4], flip=True, **pa); m.grid(T[3:5], flip=True, **cr); m.grid(T[0:2], flip=True, **cr)
-    for s in (-1, 1):
-        q = np.array([[(s * .79, .95, z), (s * G[i][2], G[i][1] - .01, z)] for i, z in ((1, -1.36), (2, -.2), (3, .28))]); m.grid(q, flip=s < 0, **cr); m.raw('U', [(s * .74, .96, -1.80), (s * .79, .95, -1.36), (s * .57, 1.41, -1.36)], [(s, .3, 0)] * 3, [(0, 0), (1, 0), (1, 1)], [[0, 1, 2] if s < 0 else [0, 2, 1]], **cr); m.raw('U', [(s * .79, .95, .28), (s * .73, .90, 1.02), (s * .565, 1.42, .28)], [(s, .3, 0)] * 3, [(0, 0), (1, 0), (0, 1)], [[0, 1, 2] if s < 0 else [0, 2, 1]], **cr)
-        if lo: continue
-        for a, b in (((s * .795, .95, -.45), (s * .585, 1.46, -.36)), ((s * .74, .91, 1.02), (s * .575, 1.44, .28)), ((s * .75, .96, -1.80), (s * .58, 1.42, -1.36))): m.rod(a, b, .028, 4, 'paintmetal', tint=1, caps=False)
-        for z in (-.42, .62): m.box((s * .838, .62, z), (.008, .56, .012), 'matte', ch=.001, col=NEGRE)
-        for z in (-.30, .42 - 1.15): m.box((s * .842, .80, z), (.025, .03, .14), 'plastic', col=(.05, .05, .055))
-        m.box((s * .90, .96, .72), (.16, .11, .09), 'plastic', ch=.03, col=(.05, .05, .055)); m.box((s * .50, .575, 1.835), (.26, .13, .13), 'gloss', ch=.03, col=(.75, .78, .80)); m.box((s * .62, .76, -1.86), (.13, .24, .06), 'gloss', ch=.02, col=(.35, .015, .012))
-    for z in (-1.22, 1.22):
+class Xapa:
+    """Chapa de coche: caras soldadas por posicion, con normal suave salvo en las aristas vivas. Se da la mitad derecha (x >= 0) y se refleja."""
+    def __init__(s): s.C = []
+    def cara(s, k, *P, ref=None):
+        """Triangulo o cuadrilatero de acabado k (None: hueco). ref: hacia donde mira, si el orden no lo dice."""
+        if k is None: return
+        P = np.array(P, float); n = np.cross(P[2] - P[0], P[-1] - P[1]) if len(P) == 4 else np.cross(P[1] - P[0], P[2] - P[0])
+        if ref is not None and n @ A(*ref) < 0: P = P[::-1]
+        s.C += [(k, P), (k, P[::-1] * A(-1, 1, 1))]
+    def banda(s, R, S, k, ref=None):
+        """Tira entre dos polilineas de igual largo, R abajo y S arriba; k: un acabado o uno por tramo."""
+        for i in range(len(R) - 1): s.cara(k if k is None or isinstance(k, str) else k[i], R[i], R[i + 1], S[i + 1], S[i], ref=ref)
+    def cosit(s, R, S, k, ref):
+        """Tira entre dos polilineas de distinto numero de puntos: avanza siempre la que va mas atrasada."""
+        L = [np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array(q, float), axis=0), axis=1))]) for q in (R, S)]; u, v = (l / l[-1] for l in L); i = j = 0
+        while i < len(R) - 1 or j < len(S) - 1:
+            if j == len(S) - 1 or (i < len(R) - 1 and u[i + 1] <= v[j + 1]): s.cara(k, R[i], R[i + 1], S[j], ref=ref); i += 1
+            else: s.cara(k, R[i], S[j + 1], S[j], ref=ref); j += 1
+    def surt(s, m, E, viu=44):
+        T, K = [], []
+        for k, P in s.C:
+            if len(P) == 4: q = ((0, 1, 2), (0, 2, 3)) if np.linalg.norm(P[0] - P[2]) <= np.linalg.norm(P[1] - P[3]) + 1e-6 else ((0, 1, 3), (1, 2, 3))
+            else: q = ((0, 1, 2),)
+            for t in q:
+                t = P[list(t)]
+                if np.linalg.norm(np.cross(t[1] - t[0], t[2] - t[0])) > 1e-7: T.append(t); K.append(k)
+        T = np.array(T); K = np.array(K); fn = nrm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); an = np.stack([np.arccos(np.clip((nrm(T[:, (i + 1) % 3] - T[:, i]) * nrm(T[:, (i + 2) % 3] - T[:, i])).sum(1), -1, 1)) for i in range(3)], 1)
+        on = {}; [on.setdefault(tuple(np.round(T[t, c] * 1000).astype(int)), []).append((t, c)) for t in range(len(T)) for c in range(3)]; N = np.zeros_like(T); lim = math.cos(math.radians(viu))
+        for V in on.values():
+            for t, c in V: N[t, c] = sum(fn[a] * an[a, b] for a, b in V if fn[a] @ fn[t] > lim)
+        for k in dict.fromkeys(K.tolist()):
+            e = dict(E[k]); P = T[K == k].reshape(-1, 3); c = e.pop('col', (1, 1, 1)); m.raw('U', P, N[K == k].reshape(-1, 3), np.stack([P[:, 2] + .37 * P[:, 0], P[:, 1] + .61 * P[:, 0]], 1) / TILE[e['layer']], np.arange(len(P)).reshape(-1, 3), col=c(P) if callable(c) else c, **e)
+def pintura(P):
+    """Pintura cansada: limpia arriba, polvo de la calle en los bajos."""
+    k = np.clip((P[:, 1] - .22) / .34, 0, 1)[:, None]; return A(.60, .56, .50) + (A(.95, .95, .95) - A(.60, .56, .50)) * k * k * (3 - 2 * k)
+ACABATS = dict(x=dict(layer='plastic', tint=1, col=pintura), v=dict(layer='gloss', col=(.020, .027, .033), ao=False), n=dict(layer='matte', col=(.014, .014, .015)), p=dict(layer='plastic', col=(.062, .062, .066)), f=dict(layer='gloss', col=(.40, .43, .46)), F=dict(layer='gloss', col=(.93, .95, .97), ao=False), i=dict(layer='gloss', col=(.80, .22, .02)), r=dict(layer='gloss', col=(.40, .010, .009)), b=dict(layer='plastic', col=(.80, .80, .78)), e=dict(layer='plastic', col=(.02, .07, .42)))
+def roda_cotxe(m, x, z, R=.30, w=.17, tapa=True):
+    """Rueda con neumatico de flanco redondo; tapacubos cerrado de cinco ventanas o llanta de chapa negra con buje."""
+    g = dict(layer='rubber', col=(.62, .62, .62)); h = w / 2; s = 1 if x > 0 else -1
+    m.quad(*[(x - s * h, R - R * 1.05 * math.cos(a), z + R * 1.05 * math.sin(a)) for a in (-1.27, -.42, .42, 1.27)][::s], **g)  # flanco interior: la rueda del otro lado asoma bajo el parachoques
+    with m.at(x, R, z, rz=math.pi / 2 if x < 0 else -math.pi / 2):
+        c = (.30, .305, .32) if tapa else (.045, .045, .05); d = dict(layer='plastic', col=c)
+        if m.lod: m.lathe([(R, h), (0, h)], 12, **g); q = math.pi / 2 if x > 0 else -math.pi / 2; m.lathe([(R, -h), (R, h)], 3, a0=q + .3, a1=q + math.pi - .3, **g); m.lathe([(R * .62, h + .014), (0, h + .014)], 8, layer='plastic', col=(.24, .245, .255)) if tapa else 0; return
+        m.lathe([(R, -h), (R, h - .035), (R - .022, h - .004), (R - .075, h)], 18, **g); m.lathe([(R - .073, h - .004), (R - .088, h + .006), (R - .12, h - .020), (.05, h - .004), (0, h + .002)], 15, sharp=.9, **d)
+        for i in range(5):
+            a = i * 2 * np.pi / 5; q = [(r * math.sin(a + b), y, r * math.cos(a + b)) for r, b, y in ((R - .125, -.30, h - .016), (R - .125, .30, h - .016), (.080, .34, h - .004), (.080, -.34, h - .004))] if tapa else [(r * math.sin(a + b), y, r * math.cos(a + b)) for r, b, y in ((.150, -.13, h - .008), (.150, .13, h - .008), (.120, .16, h - .006), (.120, -.16, h - .006))]
+            m.raw('U', q, [(0, 1, 0)] * 4, [(0, 0)] * 4, [[0, 1, 2], [0, 2, 3]], 'matte', col=(.010, .010, .011), ao=False)
+        if not tapa: m.lathe([(.062, h - .002), (.050, h + .018), (0, h + .022)], 9, 'steel', col=(.75, .75, .76))
+def turisme(m, D):
+    """Carroceria por anillos en planta. Columnas: morro (centro a esquina), flanco con pasos de rueda y cola; niveles: de los bajos al hombro. Encima, cabina con el cristal a ras de chapa."""
+    lo = m.lod; X = Xapa(); zr, ra, R = D['roda'], D['arc'], .30; top = lambda z: np.interp(z, *zip(*D['espatlla'])); amp = lambda z: np.interp(z, *zip(*D['ample'])); T3 = dict(m=(0, .30, .575, .78, .94, 1), f=(0, .22, .46, .74, .93, 1), c=(0, .20, .40, .62, .92, 1))
+    O3 = dict(m=(-.07, -.02, -.02, -.02, -.045, -.10), f=(-.05, -.012, 0, -.003, -.018, -.052), c=(-.06, -.015, -.01, -.016, -.028, -.055)); C = []  # columna: (x, z, normal en planta, y bajo, tipo)
+    nas, cua = [D[k][::2] if lo else D[k] for k in ('morro', 'cua')]
+    for i, (x, z) in enumerate(nas): C.append((x, z, 'm', None))
+    for q, zc in enumerate((zr, -zr)):
+        for a in np.radians((0, 45, 135, 180) if lo else (0, 28, 58, 90, 122, 152, 180)): z = zc + ra * math.cos(a); y = R + ra * math.sin(a); C.append((float(amp(z)), z, 'f', None if math.sin(a) < .01 else y))
+        if not q and not lo: C += [(float(amp(z)), z, 'f', None) for z in D['portes']]
+    for x, z in cua: C.append((x, z, 'c', None))
+    n = len(C); pl = np.array([(c[0], c[1]) for c in C]); tg = np.gradient(pl, axis=0); nr = nrm(np.stack([-tg[:, 1], tg[:, 0]], 1)); nr[0] = (0, 1); nr[-1] = (0, -1); nv = (0, 2, 4, 5) if lo else range(6); L = [[] for _ in range(6)]
+    for i, (x, z, k, arc) in enumerate(C):
+        y1 = float(top(z)); y0 = D['baix']; cant = (k == 'm' and i == len(nas) - 1) or (k == 'c' and i == n - len(cua)); t = [(a + b) / 2 for a, b in zip(T3[k], T3['f'])] if cant else T3[k]
+        for j in range(6):
+            y = y0 + (y1 - y0) * t[j]; o = O3[k][j]
+            if arc: y = max(y, arc + (y1 - arc) * (0, .16, .38, .66, .9, 1)[j]); o = (.014, .008)[j] if j < 2 else o
+            L[j].append((max(0., x + nr[i, 0] * o) if x > 0 else 0., y, z + nr[i, 1] * o))
+    # acabados por tramo y banda (0-1 bajos, 2-3 faros y calandra, 3 pilotos, 4 hombro)
+    a, b = len(nas), n - len(cua); s_ = lambda i: 'm' if i < a else 'c' if i >= b - 1 else 'f'
+    def que(i, j):
+        if s_(i) == 'm':
+            if j < 2: return 'p' if lo else None
+            u = i / (a - 1); return 'x' if j == 4 else 'i' if i == a - 1 else 'f' if u >= .5 else 'n' if j == 2 else 'x'
+        if s_(i) == 'c':
+            if j < 2: return 'p' if lo else None
+            return 'r' if j == 3 and i <= b else 'x'
+        return 'x'
+    J = list(nv)
+    for p, q in zip(J, J[1:]): X.banda(L[p], L[q], [que(i, q - 1 if q < 5 else 4) if not (lo and q == 4) else (lambda k: 'x' if k == 'n' else k)(que(i, 3)) for i in range(n - 1)])
+    # cabina: anillo de base y de techo, curvados entre los dos
+    G0, G1, tipus = D['base'], D['sostre'], D['vidres']; I = [i for i in (0, 3, 4, 5, 6, 7, 8, 9, 11) if not (i and i < 11 and tipus[i - 1] == tipus[i] == 'x' and i == 6)] if lo else range(len(G0)); G0, G1 = (np.array([g[i] for i in I], float) for g in (G0, G1)); I = list(I); tp = [tipus[i] for i in I[:-1]]; tg = np.gradient(G0[:, [0, 2]], axis=0); nn = nrm(np.stack([-tg[:, 1], tg[:, 0]], 1)); nn[0] = (0, 1); nn[-1] = (0, -1)
+    tt = (0, .92, 1) if lo else (0, .07, .5, .92, 1); r = [G0 + (G1 - G0) * t + np.stack([nn[:, 0], 0 * nn[:, 0], nn[:, 1]], 1) * .02 * 4 * t * (1 - t) for t in tt]
+    for q in r: q[0, 0] = q[-1, 0] = 0
+    for j in range(len(tt) - 1): X.banda(r[j], r[j + 1], ['x' if t == 'x' else {0: 'n' if t in 'vd' else 'x', len(tt) - 2: 'x'}.get(j, 'x' if t == 'h' and j == 1 else 'v') if not lo else ('v' if j == 0 and t != 'h' else 'x') for t in tp])
+    zc = (G1[0, 2] + G1[-1, 2]) / 2; dins = lambda P, fx, fz, dy: np.stack([P[:, 0] * fx, P[:, 1] + dy, zc + (P[:, 2] - zc) * fz], 1); S = [r[-1]] + ([dins(G1, .92, .955, .024), dins(G1, .66, .86, .042)] if not lo else [])
+    for p, q in zip(S, S[1:]): X.banda(p, q, 'x')
+    e = S[-1]; c = e * A(0, 1, 1); c[1:-1, 1] += m.q(.010, .05); X.banda(e, c, 'x', ref=(0, 1, 0))
+    # capo: del borde del morro a la base del parabrisas; las aletas cosen lo que sobra
+    ip = next(i for i, c in enumerate(C) if c[2] == 'f' and abs(c[1] - (zr - ra)) < 1e-6); P0 = np.array(L[5][:a]); nw = D['davant'] if not lo else sum(1 for i in I if i < D['davant']); W = r[0][:nw]; k0 = np.linspace(0, 1, a); P1 = np.stack([np.interp(k0, np.linspace(0, 1, nw), W[:, q]) for q in range(3)], 1) if nw != a - 1 else None
+    N0 = P0[:-1]; W = np.stack([np.interp(np.linspace(0, 1, a - 1), np.linspace(0, 1, nw), W[:, q]) for q in range(3)], 1) if nw != a - 1 else W; H = [N0]
+    for s in ((.45,) if lo else (.10, .36, .68)): H.append(np.stack([N0[:, 0] + (W[:, 0] - N0[:, 0]) * s, N0[:, 1] + (W[:, 1] - N0[:, 1]) * (1 - (1 - s) ** 1.7) + .012 * (1 - (N0[:, 0] / .7) ** 2) * math.sin(math.pi * s), N0[:, 2] + (W[:, 2] - N0[:, 2]) * s], 1))
+    H.append(W); [X.banda(p, q, 'x', ref=(0, 1, 0)) for p, q in zip(H, H[1:])]; vora = [h[-1] for h in H]; X.cosit([L[5][i] for i in range(a - 1, ip + 1)], [N0[-1]] + vora[1:], 'x', (.8, 1, .5)); X.cosit(L[5][ip:], r[0][nw - 1:], 'x', (0, 1, 0))
+    # pasos de rueda negros
+    for q in (0, 1):
+        i0 = next(i for i, c in enumerate(C) if c[2] == 'f' and abs(c[1] - ((-1) ** q * zr + ra)) < 1e-6); k = 4 if lo else 7; b_ = [A(*L[0][i]) for i in range(i0, i0 + k)]; b_[0][1] = b_[-1][1] = R; d = [p * A(0, 1, 1) + A(.50, 0, 0) for p in b_]
+        if not lo: [X.cara('n', b_[i], b_[i + 1], d[i + 1], d[i], ref=A(0, R, (-1) ** q * zr) - (b_[i] + b_[i + 1]) / 2 * A(0, 1, 1)) for i in range(k - 1)]
+        e = A(.155, .04, .10) if lo else A(0, 0, 0); X.cara('n', *(A(.50 + e[0], y, (-1) ** q * zr + z * (ra + e[2])) for y, z in ((.2, 1), (.2, -1), (R + ra + e[1], -1), (R + ra + e[1], 1))), ref=(1, 0, 0))
+    X.cara('n', (0, .06, 1.45), (.58, .06, 1.45), (.58, .06, -1.5), (0, .06, -1.5), ref=(0, 1, 0))  # panza: sin ella, donde no hay sombra proyectada, el coche flota
+    m.quad((-.76, .19, -1.82), (.76, .19, -1.82), (.76, .19, 1.80), (-.76, .19, 1.80), col=(.01, .01, .01))  # hacia abajo: la sombra la hacen las caras de espaldas al sol, y sin esta era un aro con luz dentro
+    # parachoques, matriculas y espejos
+    nv3 = np.stack([nr[:, 0], 0 * nr[:, 0], nr[:, 1]], 1); base = np.array([(x, 0, z) for x, z, *_ in C]); y0 = D['baix']; fi, ff = list(range(a + 1)), list(range(b - 1, n)); zf, zd = C[0][1], C[-1][1]
+    def ran(P, d, w, k, ref):
+        """Junta o moldura plana: cinta de semiancho w en la direccion d."""
+        d = A(*d) * w; [X.cara(k, P[i] - d, P[i] + d, P[i + 1] + d, P[i + 1] - d, ref=ref) for i in range(len(P) - 1)]
+    z = zf + (.052 if not lo else .012); y = y0 + .165; h = L[2][0][1]
+    if lo: X.cara('b', (0, y - .052, z), (.25, y - .052, z), (.25, y + .052, z), (0, y + .052, z), ref=(0, 0, 1)); X.cara('b', (0, D['placa'] - .052, zd - .012), (.25, D['placa'] - .052, zd - .012), (.25, D['placa'] + .052, zd - .012), (0, D['placa'] + .052, zd - .012), ref=(0, 0, -1)); X.cara('n', (0, h, zf - .006), (.46, h, zf - .034), (.46, h + .10, zf - .034), (0, h + .10, zf - .006), ref=(0, 0, 1))
+    else:
+        for ids, prof, punta in ((fi, ((-.04, -.012), (.030, .012), (.052, .10), (.052, .225), (.034, .285), (-.04, .298)), -1), (ff, ((-.04, .0), (.030, .02), (.046, .11), (.046, .25), (.030, .305), (-.04, .315)), 0)):
+            k = (L[2][ids[0] if ids is fi else ids[-1]][1] - y0 + .014) / prof[-1][1]; F = [[base[i] + nv3[i] * (o if q != punta % len(ids) else min(o, .012)) * A(1, 0, 1) + A(0, y0 + y * k, 0) for q, i in enumerate(ids)] for o, y in prof]
+            for q in F: q[0 if ids is fi else -1][0] = 0
+            [X.banda(p, q, 'p') for p, q in zip(F, F[1:])]
+        z = zf + .054; X.cara('n', (0, y0 + .03, z - .012), (.42, y0 + .03, z - .022), (.42, y0 + .085, z - .004), (0, y0 + .085, z + .001), ref=(0, 0, 1))
+        for z, y, q in ((zf + .056, y0 + .165, 1), (zd - .016, D['placa'], -1)):
+            if q < 0: X.cara('n', (0, y - .085, z + .004), (.30, y - .085, z + .010), (.30, y + .085, z + .010), (0, y + .085, z + .004), ref=(0, 0, q))
+            z += .004 * q; X.cara('b', (0, y - .052, z), (.25, y - .052, z), (.25, y + .052, z), (0, y + .052, z), ref=(0, 0, q)); [X.cara('n', (u, y - .03, z + .003 * q), (u + .026, y - .03, z + .003 * q), (u + .026, y + .03, z + .003 * q), (u, y + .03, z + .003 * q), ref=(0, 0, q)) for u in (.012, .055, .125, .168)]
+        # faros con reflector, piloto partido, junta del capo, de las puertas y del porton
+        def far(u, v): j = 2 if v < .5 else 3; t = v * 2 - (j - 2); p, q = (A(*L[j][k]) * (1 - t) + A(*L[j + 1][k]) * t for k in (a - 3, a - 2)); return p + (q - p) * u  # punto del faro, que hace panza
+        o = nrm(np.cross(far(1, .5) - far(0, .5), far(.5, 1) - far(.5, 0))) * .007; e_ = [far(.5 + .40 * math.cos(t), .5 + .40 * math.sin(t)) + o for t in np.arange(9) * math.pi / 4]; [X.cara('F', far(.5, .5) + o, e_[k], e_[k + 1], ref=(0, 0, 1)) for k in range(8)]
+        i = b; q = [A(*L[j][k]) + nv3[k] * .005 for j, k in ((3, i), (3, i + 1), (4, i + 1), (4, i))]; X.cara('i', q[0], q[1], q[1] + (q[2] - q[1]) * .34, q[0] + (q[3] - q[0]) * .34, ref=(0, 0, -1))
+        ran([p + A(0, .005, 0) for p in vora[:-1]] + [vora[-1] + A(0, .006, 0)], (1, 0, .3), .006, 'n', (0, 1, 0)); ran([A(*p) + A(0, .006, .007) for p in P0[:-1]], (0, .5, .8), .005, 'n', (0, .7, .7))
+        for z in D['portes']: i = next(i for i, c in enumerate(C) if c[1] == z); ran([A(*L[j][i]) + nv3[i] * .004 for j in range(6)], (0, 0, 1), .006, 'n', (1, 0, 0))
+        i = b + 1; ran([A(*L[j][i]) + nv3[i] * .005 for j in range(2, 6)], (nr[i, 1], 0, -nr[i, 0]), .006, 'n', (nr[i, 0], 0, nr[i, 1]))
+        g = D['guia']; P = [A(float(amp(z)), 0, z) for z in (zr - ra - .03, .3, -.4, -zr + ra + .03)]; Q = [[p + A(o, y, 0) for p in P] for o, y in ((-.01, g), (.017, g + .008), (.017, g + .052), (-.01, g + .06))]; [X.banda(p, q, 'p') for p, q in zip(Q, Q[1:])]
         for s in (-1, 1):
-            if not lo: m.raw('U', [(s * .847, .24, z)] + [(s * .847, .30 + .37 * math.sin(a), z + .37 * math.cos(a)) for a in np.linspace(-.15, math.pi + .15, 9)], [(s, 0, 0)] * 10, [(0, 0)] * 10, [[0, i, i + 1] if s < 0 else [0, i + 1, i] for i in range(1, 9)], 'matte', col=(.008, .008, .009), ao=False)
-            roda_cotxe(m, s * .77, R, z, R, .19)
-    if lo: return
-    m.box((0, .36, 1.90), (1.2, .12, .06), 'plastic', ch=.02, col=(.04, .04, .045)); m.box((0, .40, -1.90), (1.25, .14, .07), 'plastic', ch=.02, col=(.04, .04, .045)); m.box((0, .47, 1.945), (.46, .10, .01), 'plastic', ch=.003, col=(.85, .85, .83)); m.box((0, .66, -1.925), (.46, .10, .01), 'plastic', ch=.003, col=(.85, .85, .83)); m.box((0, .21, 0), (1.5, .06, 3.4), 'matte', col=(.01, .01, .01))
+            m.box((s * (float(amp(D['maneta'][1])) + .006), D['maneta'][0], D['maneta'][1]), (.044, .042, .17), 'plastic', faces='yYz' + ('X' if s > 0 else 'x'), col=(.035, .035, .038))
+            m.rod((s * .10, G0[0, 1] + .035, G0[0, 2] - .015), (s * .10 + .40, G0[0, 1] + .055, G0[0, 2] - .085), .008, 3, 'matte', caps=False, col=(.02, .02, .02))
+        x, y, z = D['sostre'][0]; m.rod((0, y + .035, z - .06), (0, y + .30, z - .42), .006, 3, 'matte', caps=False, col=(.02, .02, .02)); m.rod((-.42, y0 + .01, zd + .16), (-.42, y0 + .005, zd - .035), .024, 4, 'steel', col=(.30, .29, .28))
+    x, y, z = D['base'][4]
+    for s in (-1, 1): m.box((s * (x + .155), y + .075, z - .07), (.17, .125, .085), 'plastic', ch=.032, col=(.045, .045, .048), **({} if not lo else dict(faces='YzZ' + ('X' if s > 0 else 'x'))))
+    return X, C, L, r, ran
+def cotxe(m):
+    """Utilitario de tres puertas de los noventa, sin marca. Color por tint."""
+    D = dict(roda=1.22, arc=.365, baix=.21, morro=[(0, 1.915), (.30, 1.905), (.48, 1.875), (.66, 1.80), (.765, 1.69)], cua=[(.785, -1.72), (.69, -1.85), (.50, -1.895), (.28, -1.91), (0, -1.915)], portes=(.70, -.41),
+             ample=[(-1.72, .785), (-1.585, .805), (-1.22, .828), (-.6, .838), (.4, .838), (1.22, .822), (1.585, .79), (1.69, .765)], espatlla=[(-1.915, .955), (-1.2, .955), (-.4, .932), (.70, .895), (.86, .885), (1.22, .845), (1.585, .785), (1.80, .738), (1.915, .715)],
+             base=[(0, .945, 1.06), (.30, .942, 1.045), (.52, .935, .995), (.665, .92, .90), (.722, .908, .80), (.748, .945, -.37), (.748, .948, -.47), (.738, .972, -1.26), (.715, .978, -1.60), (.615, .975, -1.755), (.34, .972, -1.80), (0, .97, -1.81)],
+             sostre=[(0, 1.432, .34), (.27, 1.428, .33), (.46, 1.42, .30), (.565, 1.405, .235), (.592, 1.40, .15), (.612, 1.425, -.37), (.612, 1.426, -.46), (.602, 1.405, -1.16), (.578, 1.39, -1.36), (.50, 1.385, -1.44), (.27, 1.39, -1.475), (0, 1.392, -1.485)],
+             vidres='dddxvxvxxvv', davant=4, placa=.62, guia=.49, maneta=(.80, -.27))
+    X, C, L, r, ran = turisme(m, D); X.surt(m, ACABATS); [roda_cotxe(m, s * .728, z) for s in (-1, 1) for z in (-1.22, 1.22)]
+def furgo(m):
+    """Furgoneta pequena de reparto, vieja y sin marca: morro de utilitario, caja cerrada, puerta corredera, dos puertas detras y baca."""
+    D = dict(roda=1.30, arc=.375, baix=.22, morro=[(0, 1.985), (.32, 1.975), (.50, 1.945), (.67, 1.87), (.775, 1.76)], cua=[(.80, -1.87), (.73, -1.965), (.52, -1.985), (.27, -1.99), (0, -1.99)], portes=(.80, -.21),
+             ample=[(-1.87, .80), (-1.675, .815), (-1.3, .83), (-.6, .835), (.4, .835), (1.3, .822), (1.675, .80), (1.76, .775)], espatlla=[(-1.99, 1.0), (-.4, 1.0), (.80, .985), (.925, .975), (1.3, .925), (1.675, .855), (1.87, .80), (1.985, .775)],
+             base=[(0, 1.04, 1.36), (.30, 1.037, 1.345), (.54, 1.03, 1.30), (.68, 1.01, 1.19), (.735, .998, 1.08), (.768, 1.02, -.16), (.768, 1.022, -.26), (.746, 1.02, -1.70), (.715, 1.02, -1.85), (.62, 1.02, -1.90), (.07, 1.02, -1.922), (0, 1.02, -1.922)],
+             sostre=[(0, 1.755, .66), (.28, 1.752, .65), (.49, 1.745, .62), (.605, 1.73, .55), (.64, 1.725, .46), (.676, 1.76, -.16), (.676, 1.761, -.26), (.668, 1.76, -1.64), (.64, 1.75, -1.79), (.55, 1.745, -1.845), (.07, 1.75, -1.865), (0, 1.75, -1.865)],
+             vidres='dddxvxxxxhx', davant=4, placa=.66, guia=.52, maneta=(.87, -.07))
+    X, C, L, r, ran = turisme(m, D)
+    if not m.lod:
+        def paret(z, f=.004): return [A(*(q[6] + (q[7] - q[6]) * (z - q[6][2]) / (q[7][2] - q[6][2]))) + A(f, 0, 0) for q in r]
+        for z in (-.24, -1.22): ran(paret(z), (0, 0, 1), .006, 'n', (1, 0, 0))
+        ran([A(*p) + A(.005, 0, 0) for p, c in zip(L[4], C) if c[2] == 'f' and -1.62 < c[1] < -.2], (0, 1, 0), .013, 'n', (1, 0, 0)); ran([q[-1] + A(0, 0, -.005) for q in r], (1, 0, 0), .006, 'n', (0, 0, -1)); ran([A(*L[j][-1]) + A(0, 0, -.005) for j in range(2, 6)], (1, 0, 0), .006, 'n', (0, 0, -1))
+        for y0, y1 in ((1.12, 1.17), (1.60, 1.65)): Q = [[A(*(paret(z)[0] + (paret(z)[-1] - paret(z)[0]) * (y - 1.02) / .74)) + A(.022 * (1 if y in (y0 + .012, y1 - .012) else 0) + .012, 0, 0) for z in (-.34, -1.60)] for y in (y0, y0 + .012, y1 - .012, y1)]; [X.banda(p, q, 'x') for p, q in zip(Q, Q[1:])]
+    else: q, p = r[0], r[-1]; X.cara('v', *[A(x, *(q[-1] + (p[-1] - q[-1]) * t)[1:]) + A(0, 0, -.012 + .02 * (x > .3)) for x, t in ((.07, .48), (.575, .48), (.53, .92), (.07, .92))], ref=(0, 0, -1))
+    k = dict(layer='steel', col=(.30, .30, .31), caps=False)
+    for z in (-.20, -.85, -1.5): m.rod((-.62, 1.87, z), (.62, 1.87, z), .017, m.q(4, 3), **k)
+    for s in (-1, 1): m.rod((s * .60, 1.875, -.05), (s * .60, 1.875, -1.65), .017, m.q(4, 3), **k); [m.rod((s * .60, 1.75, z), (s * .60, 1.875, z), .014, 3, **k) for z in (-.20, -1.5)] if not m.lod else 0
+    X.surt(m, ACABATS); [roda_cotxe(m, s * .728, z, tapa=False) for s in (-1, 1) for z in (-1.30, 1.30)]
 def moto(m):
-    """Escuter aparcado: escudo, plataforma, sillin y cofre. Color por tint."""
-    p = dict(layer='paintmetal', tint=1); n = dict(layer='plastic', col=(.03, .03, .033)); R = .235
+    """Escuter urbano aparcado, sin marca: escudo, plataforma, carenado trasero, sillin y cofre. Color por tint."""
+    lo = m.lod; X = Xapa(); R = .235; k = dict(layer='plastic', col=(.035, .035, .038)); f = dict(layer='steel', col=(.32, .32, .34))
+    def seccions(S, forma, ac, tap=True):
+        """Volumen por secciones a lo largo de z: S = (z, y bajo, y alto, semiancho); forma = (fraccion del ancho, del alto) desde abajo."""
+        P = [[(w * a, y0 + (y1 - y0) * b, z) for a, b in forma] for z, y0, y1, w in sorted(S, reverse=True)]; [X.banda(q, p, ac) for p, q in zip(P, P[1:])]
+        if tap: [[X.cara(ac, (0, p[0][1], p[0][2]), p[i], p[i + 1], ref=(0, 0, n)) for i in range(len(p) - 1)] for p, n in ((P[0], 1), (P[-1], -1))]
+    pas = lambda L: L if not lo else L[::2] if len(L) % 2 else L[::2] + L[-1:]
+    # carenado, sillin, plataforma y cofre
+    F = [(1, 0), (1.04, .38), (.90, .80), (.55, 1), (0, 1.04)]; F = F if not lo else [F[0], F[2], F[4]]
+    seccions(pas([(-.13, .29, .44, .12), (-.20, .27, .62, .155), (-.42, .25, .66, .18), (-.66, .32, .68, .178), (-.86, .43, .69, .135), (-.97, .53, .68, .07)]), F, 'x')
+    seccions(pas([(-.12, .66, .735, .10), (-.18, .655, .775, .135), (-.46, .665, .775, .15), (-.54, .67, .81, .15), (-.80, .68, .815, .13)]), F, 'n'); seccions([(-.18, .235, .325, .13), (.33, .235, .325, .14)], [(1, 0), (1.1, .5), (1.05, 1), (0, 1)] if not lo else [(1, 0), (1.05, 1), (0, 1)], 'p', False)
+    seccions([(-.70, .84, 1.10, .16), (-.74, .83, 1.13, .185), (-1.02, .83, 1.13, .185), (-1.07, .84, 1.09, .16)] if not lo else [(-.71, .84, 1.12, .18), (-1.05, .84, 1.12, .18)], F, 'x'); m.box((0, .82, -.88), (.20, .05, .28), faces='xXyzZ', **k)
+    # escudo: cara pintada en quilla y reverso oscuro
+    E = [(.27, .33, .15), (.42, .43, .20), (.62, .485, .215), (.80, .47, .19), (.95, .41, .11)]; E = E if not lo else [E[i] for i in (0, 2, 3, 4)]; a, d = ([[(0, y, z + .055), (w * .62, y, z + .035), (w, y, z - .035)] if not lo else [(0, y, z + .055), (w, y, z - .035)] for y, z, w in E] for _ in (0, 1))
+    for p, q in zip(a, a[1:]): X.banda(p, q, 'x', ref=(0, 0, 1)); X.banda([(x * .97, y, z - .022) for x, y, z in p], [(x * .97, y, z - .022) for x, y, z in q], 'p', ref=(0, 0, -1))
+    # guardabarros delantero, ruedas, horquilla
+    t = np.radians(np.linspace(-8, 126, 6 if not lo else 4)); G = [[(x, R + r * math.sin(b), .64 + r * math.cos(b)) for x, r in (((.082, .215), (.068, .268), (0, .282)) if not lo else ((.08, .235), (0, .28)))] for b in t]; [X.banda(q, p, 'x') or X.banda([A(*v) * A(.96, 1, 1) - A(0, .004, 0) for v in p], [A(*v) * A(.96, 1, 1) - A(0, .004, 0) for v in q], 'n') for p, q in zip(G, G[1:])]
     for z in (-.62, .64):
-        with m.at(0, R, z, rz=math.pi / 2): m.lathe([(R - .09, -.055), (R, -.03), (R, .03), (R - .09, .055)] if not m.lod else [(0, -.05), (R, -.04), (R, .04), (0, .05)], m.q(14, 7), 'rubber', col=(.45, .45, .45)); [m.lathe([(R - .09, s * .02), (0, s * .035)][::s], 8, 'steel', col=(.6, .6, .62)) for s in (-1, 1)] if not m.lod else 0
-    m.box((0, .33, .02), (.30, .09, .52), ch=.03, **n); g = lambda q, **k: m.grid(np.array([[(-w, y, z), (-w * .8, y + d, z + .05), (w * .8, y + d, z + .05), (w, y, z)] for w, y, z, d in q]), double=True, **k)
-    g([(.17, .34, .30, 0), (.20, .55, .40, 0), (.19, .80, .44, 0), (.13, .98, .40, 0)], **p); m.box((0, .56, .47), (.13, .22, .12), 'gloss', ch=.03, col=(.75, .78, .8)) if not m.lod else 0
-    m.tube([(0, .24, .66), (0, .62, .52), (0, 1.0, .38)], .035, m.q(6, 4), 'steel', col=(.3, .3, .32)); m.tube([(-.05, .40, .66), (0, .48, .70), (.05, .40, .66)], .05, 4, **p) if not m.lod else 0
-    m.rod((-.33, 1.03, .33), (.33, 1.03, .33), .020, m.q(6, 3), **n); m.box((0, .99, .42), (.20, .14, .15), ch=.04, **p)
-    P = [(.10, .34, -.20), (.17, .40, -.30), (.19, .56, -.45), (.17, .62, -.75), (.08, .62, -.95)]; m.grid(np.array([[(-w, .30, z), (-w * 1.05, y, z), (0, y + .06, z), (w * 1.05, y, z), (w, .30, z)] for w, y, z in P]), flip=True, **p); m.box((0, .72, -.50), (.27, .12, .66), ch=.05, **n); m.box((0, .87, -.88), (.36, .28, .32), ch=.06, **n)
-    if m.lod: return
-    for s in (-1, 1): m.rod((s * .24, 1.03, .33), (s * .34, 1.24, .30), .010, 4, 'steel', caps=False); m.ball((s * .36, 1.27, .29), .06, 6, 4, 'plastic', (1.2, .8, .4), col=(.03, .03, .033)); m.box((s * .27, 1.03, .33), (.13, .042, .042), ch=.012, layer='rubber')
-    m.box((0, .60, -.99), (.18, .07, .05), 'gloss', ch=.015, col=(.4, .015, .012)); m.box((0, .45, -.98), (.19, .14, .01), 'plastic', ch=.002, col=(.85, .85, .82)); m.tube([(.14, .28, -.25), (.17, .26, -.62), (.17, .32, -.88)], [.035, .05, .05], 7, 'steel', col=(.35, .35, .37)); m.rod((.02, .30, -.05), (.24, .02, -.02), .014, 4, 'steel')
+        with m.at(0, R, z, rz=math.pi / 2):
+            if lo: m.lathe([(0, -.05), (R, -.045), (R, .045), (0, .05)], 10, 'rubber', col=(.6, .6, .6)); [m.lathe([(R * .55, s * .064), (0, s * .064)][::s], 7, 'plastic', col=(.22, .22, .23)) for s in (-1, 1)]
+            else: m.lathe([(R - .085, -.045), (R - .025, -.052), (R, -.022), (R, .022), (R - .025, .052), (R - .085, .045)], 14, 'rubber', col=(.6, .6, .6)); [m.lathe([(R - .083, s * .044), (R - .105, s * .024), (.05, s * .034), (0, s * .046)][::s], 11, 'plastic', col=(.26, .265, .28)) for s in (-1, 1)]
+    for s in (-1, 1): m.tube([(s * .062, .25, .655), (s * .055, .58, .52)], .017, 4, caps=False, **f) if not lo else 0
+    # manillar con su carenado, faro, retrovisores
+    seccions([(.30, .97, 1.08, .06), (.42, .94, 1.10, .095), (.485, .97, 1.08, .075)] if not lo else [(.31, .96, 1.09, .08), (.48, .96, 1.09, .08)], F, 'x'); w = .056; X.cara('F', (0, .985, .492), (w, .995, .488), (w, 1.055, .488), (0, 1.065, .492), ref=(0, 0, 1))
+    m.rod((-.33, 1.045, .345), (.33, 1.045, .345), .017, m.q(6, 3), **k)
+    for s in (-1, 1):
+        if lo: m.quad(*[(s * .355 + s * a, 1.235 + b, .315) for a, b in ((-.055, -.035), (.055, -.035), (.055, .035), (-.055, .035))][::s], layer='plastic', double=True, col=(.035, .035, .038)); m.rod((s * .22, 1.05, .345), (s * .345, 1.21, .315), .010, 3, caps=False, **k); continue
+        m.rod((s * .22, 1.05, .345), (s * .33, 1.045, .345), .024, 6, 'rubber', col=(.7, .7, .7)); m.rod((s * .20, 1.04, .375), (s * .32, 1.035, .395), .007, 3, caps=False, **f); m.rod((s * .20, 1.05, .345), (s * .345, 1.22, .315), .008, 4, caps=False, **k); m.ball((s * .365, 1.245, .312), .058, 7, 4, 'plastic', (1.25, .8, .35), col=(.035, .035, .038)); m.box((s * .165, .74, .465), (.05, .045, .05), 'gloss', ch=.015, col=(.80, .22, .02))
+    # piloto, matricula, escape y caballete
+    X.cara('r', (0, .575, -.977), (.058, .575, -.977), (.052, .65, -.977), (0, .65, -.977), ref=(0, 0, -1)); X.cara('b', (0, .40, -1.0), (.10, .40, -1.0), (.10, .53, -.985), (0, .53, -.985), ref=(0, 0, -1))
+    if not lo: X.cara('n', (.10, .40, -.995), (0, .40, -.995), (0, .56, -.975), (.10, .56, -.975), ref=(0, 0, 1)); m.tube([(.13, .25, -.28), (.165, .23, -.52), (.175, .27, -.70), (.18, .31, -.90)], [.022, .045, .052, .045], 8, **f); m.rod((-.10, .27, -.12), (-.27, .015, -.10), .012, 4, **f)
+    X.surt(m, ACABATS)
 
 # ------------------------------------------------------------------ rotulos patrimoniales: marron rojizo con letra clara
 def temple(m, x, y, h, z, c):
     """Pictograma: fronton y columnas."""
     pla(m, [(x - h * .5, y + h * .62), (x + h * .5, y + h * .62), (x, y + h * .95)], z, c); [pla(m, [(x + i * h * .27 - h * .06, y + h * .12), (x + i * h * .27 + h * .06, y + h * .12), (x + i * h * .27 + h * .06, y + h * .56), (x + i * h * .27 - h * .06, y + h * .56)], z, c) for i in (-1.4, -.47, .47, 1.4)]; pla(m, [(x - h * .5, y), (x + h * .5, y), (x + h * .5, y + h * .08), (x - h * .5, y + h * .08)], z, c)
-def retol(t, d, fons=PATRIMONI, h=.26):
+def pi(m, x, y, h, z, c):
+    """Pictograma: pino de tres faldas."""
+    pla(m, [(x - h * .06, y), (x + h * .06, y), (x + h * .06, y + h * .24), (x - h * .06, y + h * .24)], z, c); [pla(m, [(x - h * a, y + h * b), (x + h * a, y + h * b), (x, y + h * e)], z, c) for a, b, e in ((.40, .20, .56), (.32, .42, .76), (.23, .62, .98))]
+def retol(t, d, fons=PATRIMONI, h=.26, dib=temple):
+    """Una linea con flecha y pictograma; d = giro de la flecha (0 arriba, 90 izquierda, -90 derecha). La flecha va en el lado hacia el que apunta."""
     def f(m):
-        W = ample(t) * h + h * 3.7; H = h * 2.3; y = 2.0 + H / 2; z = tauler(m, W, H, y, fons, BLANC); fletxa(m, -W / 2 + h * .85, y, h * 1.25, z, BLANC, d); text(m, t, -W / 2 + h * 1.7, y - h * .45, h, z, BLANC, .15); temple(m, W / 2 - h * 1.0, y - h * .6, h * 1.25, z, BLANC)
+        W = ample(t) * h + h * 3.7; H = h * 2.3; y = 2.0 + H / 2; z = tauler(m, W, H, y, fons, BLANC); q = d < 0; fletxa(m, (W / 2 - h * .85) if q else (-W / 2 + h * .85), y, h * 1.25, z, BLANC, d); text(m, t, -W / 2 + h * (2.0 if q else 1.7), y - h * .45, h, z, BLANC, .15); dib(m, (-W / 2 + h * 1.0) if q else (W / 2 - h * 1.0), y - h * .6, h * 1.25, z, BLANC)
     return f
 def platja(m):
     """Entrada de la playa: banda roja y ola."""
@@ -235,6 +403,6 @@ def platja(m):
         u = np.linspace(-.8, .8, m.q(17, 9)); P = np.array([[(a, y - .20 - j * .15 + .04 * math.sin(a * 11) + o, z + .002) for a in u] for o in (0, .055)]); m.grid(P, 'matte', col=hexc('#1f6f9e'), ao=False)
 
 MODELS = dict(ta_tenda=(tenda, 2), ta_carpa=(carpa, 2), ta_escuts=(escuts, 2), ta_estendard=(estendard, 2), ta_bandera=(bandera, 2), ta_amfores=(amfores, 2), ta_catapulta=(catapulta, 2), ta_ninot=(ninot, 2), ta_retall=(retall, 2), ta_estaca=(estaca, 2), ta_carro=(carro, 2), ta_brasa=(brasa, 2),
-              ta_candelabre=(candelabre, 2), ta_ullera=(ullera, 2), ta_cotxe=(cotxe, 2), ta_moto=(moto, 2),
-              ta_r_amf=(retol('Amfiteatre', 0), 1), ta_r_pont=(retol('Pont del Diable', 0), 1), ta_r_cat=(retol('Catedral', 90), 1), ta_r_balco=(retol('Balcó', 0), 1), ta_r_murs=(retol('Muralles', 90), 1), ta_r_platja=(platja, 1))
-AO = dict(ta_r_amf=dict(rays=12), ta_r_pont=dict(rays=12), ta_r_cat=dict(rays=12), ta_r_balco=dict(rays=12), ta_r_murs=dict(rays=12), ta_cotxe=dict(ao_dist=1.0), ta_carpa=dict(ao_dist=1.6))
+              ta_candelabre=(candelabre, 2), ta_ullera=(ullera, 2), ta_cotxe=(cotxe, 2), ta_furgo=(furgo, 2), ta_moto=(moto, 2),
+              ta_r_amf=(retol('Amfiteatre', 90), 1), ta_r_pont=(retol('Pont del Diable', 0), 1), ta_r_cat=(retol('Catedral', -90), 1), ta_r_balco=(retol('Balcó', 0), 1), ta_r_murs=(retol('Muralles', 90), 1), ta_r_platja=(platja, 1), ta_r_tall=(retol('Tallafoc', 90, dib=pi), 1))
+AO = dict(ta_r_amf=dict(rays=12), ta_r_pont=dict(rays=12), ta_r_cat=dict(rays=12), ta_r_balco=dict(rays=12), ta_r_murs=dict(rays=12), ta_r_tall=dict(rays=12), ta_cotxe=dict(ao_dist=1.0), ta_furgo=dict(ao_dist=1.0), ta_carpa=dict(ao_dist=1.6))

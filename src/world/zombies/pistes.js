@@ -12,7 +12,7 @@ export const BAJA = 0, COLA = 1, SUBE = 2;
 const HORES = [-3.1, -2.7, -2.3, -1.9, -1.5, -1.15, -0.8, -0.45, -0.1, 0.25, 0.6, 1, 1.5, 2.1, 2.8, 3.6], CENTRE = [8, 5, 3, 10, 6, 1, 4, 7, 9, 2, 0, 11, 12, 13, 14, 15];
 
 /** Eje de una pista: Catmull-Rom por los puntos [x, z] y muestras cada metro con tangente, curvatura y cota en cinco filas, de -w a +w de lado. */
-function eje(P, w, ground, volta) {
+function eje(P, w, ground, volta, dins) {
   const raw = []; for (let i = 0; i < P.length - 1; i++) {
     const m = P.length - 1, a = P[volta ? (i + m - 1) % m : max(0, i - 1)], b = P[i], c = P[i + 1], d = P[volta ? (i + 2) % m : min(m, i + 2)], n = Math.ceil(hypot(c[0] - b[0], c[1] - b[1]) * 4);
     for (let j = 0; j < n; j++) { const t = j / n, f = (k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); raw.push([f(0), f(1)]); }
@@ -22,8 +22,9 @@ function eje(P, w, ground, volta) {
   for (let i = 0, j = 0; i <= N; i++) { const s = min(i, L - 1e-6); while (j < cum.length - 2 && cum[j + 1] < s) j++; const t = (s - cum[j]) / (cum[j + 1] - cum[j]); e.x[i] = raw[j][0] + (raw[j + 1][0] - raw[j][0]) * t; e.z[i] = raw[j][1] + (raw[j + 1][1] - raw[j][1]) * t; }
   for (let i = 0; i <= N; i++) { const a = max(0, i - 1), b = min(N, i + 1), dx = e.x[b] - e.x[a], dz = e.z[b] - e.z[a], l = hypot(dx, dz) || 1; e.tx[i] = dx / l; e.tz[i] = dz / l; }
   for (let i = 0; i <= N; i++) { const a = max(0, i - 3), b = min(N, i + 3); e.k[i] = (e.tx[a] * e.tz[b] - e.tz[a] * e.tx[b]) / (b - a); } // + = gira a la derecha
-  // cota: media de 5 m para que los esquis no copien cada arruga, sin hundirse en los lomos
-  e.y.forEach((Y, q) => { const lat = (q / 2 - 1) * w, g = F(); for (let i = 0; i <= N; i++) g[i] = ground(e.x[i] - e.tz[i] * lat, e.z[i] + e.tx[i] * lat); for (let i = 0; i <= N; i++) { let m = 0, c = 0; for (let j = max(0, i - 2); j <= min(N, i + 2); j++) { m += g[j]; c++; } Y[i] = max(m / c, g[i] - 0.02); } });
+  // cota: media de 5 m para que los esquis no copien cada arruga, sin hundirse en los lomos. Bajo techo (dins) sigue la del umbral: el suelo de alli es el de encima del muro
+  e.d0 = dins?.[0] ?? -1; e.d1 = dins ? L - dins[1] : 1e9; const dq = (i) => clamp(i, Math.ceil(e.d0), min(N, floor(e.d1)));
+  e.y.forEach((Y, q) => { const lat = (q / 2 - 1) * w, g = F(); for (let i = 0; i <= N; i++) { const j = dq(i); g[i] = ground(e.x[j] - e.tz[j] * lat, e.z[j] + e.tx[j] * lat); } for (let i = 0; i <= N; i++) { let m = 0, c = 0; for (let j = max(0, i - 2); j <= min(N, i + 2); j++) { m += g[j]; c++; } Y[i] = max(m / c, g[i] - 0.02); } });
   return e;
 }
 /** Cota de la pista en (d, lat): bilineal entre filas. */
@@ -37,16 +38,18 @@ export class Pista {
    * def: { id, punts: [[x, z]...] de arriba abajo, ample, v: [salida, crucero], gir: [amplitud, longitud de onda], n: [escritorio, movil], kinds, guia,
    *        passos: [{ s, x, z }] cruces con la carretera, cua: { n, pas } cola al final, retorn: s que tarda en volver arriba (escondido),
    *        tren?: { n: [e, m], pas, v, clip, esquena, files?: [e, m] de frente (el guia va solo delante), sep: m entre ellos, dins: clip de la segunda fila en adelante,
-   *                 cicle: m por paso (todos a la vez), ona: m que se adelanta y atrasa cada uno, eix: [atras, delante] apoyos de quien es largo, trenca: la primera baja los suelta a todos },
+   *                 cicle: m por paso (todos a la vez), ona: m que se adelanta y atrasa cada uno, eix: [atras, delante] apoyos de quien es largo, trenca: la primera baja los suelta a todos,
+   *                 espera: s que aguarda escondida a que nadie mire por donde ha de salir, estret: lo que se juntan de lado al pasar por una puerta },
+   *        dins?: [m, m] de la pista bajo techo al principio y al final (una puerta, un portal): ahi no se les ve,
    *        dret?: a pie, sin esquis ni inclinarse; tancada?: circuito, el ultimo punto es el primero; salt?: { d, a, alt, rampa: [largo, alto], ample, curt: m que vuela el que se queda corto } }
    */
   constructor(def, ground, movil, clips) {
-    this.def = def; this.id = def.id; this.C = clips; const w = (def.ample ?? 8) / 2, e = (this.e = eje(def.punts, w, ground, def.tancada)); this.L = e.L;
+    this.def = def; this.id = def.id; this.C = clips; const w = (def.ample ?? 8) / 2, e = (this.e = eje(def.punts, w, ground, def.tancada, def.dins)); this.L = e.L;
     this.n = (def.tren?.n ?? def.n)[movil ? 1 : 0]; [this.A, this.onda] = def.gir ?? [1.5, 25]; this.k = TAU / this.onda; [this.v0, this.v1] = def.v ?? [5, 9]; this.pas = def.cua?.pas ?? 1.45; this.Tu = def.retorn ?? 4;
     this.passos = (def.passos ?? []).map((p) => { let m = 1e9, d = 0; for (let i = 0; i <= e.N; i++) { const q = hypot(e.x[i] - p.x, e.z[i] - p.z); if (q < m) { m = q; d = i; } } let cr = 0; if (def.tren?.files) { const a = sample(p.s, 0), b = sample(p.s, 1); cr = e.tx[d] * (b.x - a.x) + e.tz[d] * (b.z - a.z); } return { s: p.s, d, eta: 99, cr }; }); // cr: 1 si la pista va hacia la derecha del conductor, -1 si hacia su izquierda
     this.s = this.s2 = null; if (def.salt) { const o = def.salt; this.s = this.salto(o, o.a, o.alt); if (o.curt) this.s2 = this.salto(o, o.curt, o.alt * 0.62); }
     this.ts = [null, this.s, this.s2].map((s) => { const t = new Float32Array(e.N + 1); for (let i = 1; i <= e.N; i++) t[i] = t[i - 1] + 1 / this.crucero(i - 0.5, s); return t; }); this.T = this.ts[0][e.N]; // tiempo de bajada hasta cada metro, segun lo que haga en el salto
-    this.q = min(this.n - 1, def.cua?.n ?? 0); this.cada = (this.T + this.Tu) / max(1, this.n - this.q); this.gente = []; this.cola = []; this.pols = null; this.veu = null; this.files = def.tren?.files?.[movil ? 1 : 0] ?? 1; this.gu = def.guia && def.tren?.files ? 1 : 0; this.llarg = def.tren ? (Math.ceil((this.n - this.gu) / this.files) - 1) * def.tren.pas : 0; this.trencada = false; this.cap = 0; this.cm = 1; this.tl = 0; this.sal = 0; this.tc = 0; this.aliena = false; this.rep = null; // aliena: en una sala, la lleva el aparato de otro jugador (net/horda.js) y rep es su ultima noticia de la tira
+    this.q = min(this.n - 1, def.cua?.n ?? 0); this.cada = (this.T + this.Tu) / max(1, this.n - this.q); this.gente = []; this.cola = []; this.pols = null; this.veu = null; this.files = def.tren?.files?.[movil ? 1 : 0] ?? 1; this.gu = def.guia && def.tren?.files ? 1 : 0; this.llarg = def.tren ? (Math.ceil((this.n - this.gu) / this.files) - 1) * def.tren.pas : 0; this.trencada = false; this.cap = 0; this.cm = 1; this.tl = 0; this.sal = 0; this.tc = 0; this.esp = 0; this.aliena = false; this.rep = null; // aliena: en una sala, la lleva el aparato de otro jugador (net/horda.js) y rep es su ultima noticia de la tira
   }
   /** Vuelo de d a d + a con la cima `alt` metros por encima del labio: velocidad y tiempo salen de la fisica, no se inventan. */
   salto({ d, rampa = [9, 1.8] }, a, alt) {
@@ -67,17 +70,21 @@ export class Pista {
   tria(q) { q.off = q.off0; const k = (q.i * 3 + q.vuelta) % 7; q.mode = !this.s ? 0 : k === 3 || k === 6 ? 0 : k === 1 || k === 4 ? 2 : 1; if (this.s && !q.mode) q.off = (q.i & 1 ? 1 : -1) * (this.def.salt.ample / 2 + 1.5 + 0.8 * ((q.i * 0.618) % 1)); }
   /** Sitio de partida, siempre el mismo: los primeros en la cola y el resto a intervalos iguales por la bajada. */
   coloca(z) {
-    const q = z.pq; q.cae = q.susto = q.ox = q.oz = q.vuelta = q.esp = q.pt = 0; q.rep = null; q.lento = q.cita = q.ap = 1; q.t = z.r1 * 9; z.fuera = false; if (q.i === 0) { this.cola.length = 0; this.aliena = false; this.rep = null; this.tl = this.cada * 0.5; this.sal = this.tc = 0; this.trencada = false; this.cm = 1; this.cap = (this.passos[0]?.d ?? this.L / 2) - 46; for (const p of this.passos) p.eta = 99; }
+    const q = z.pq; q.cae = q.susto = q.ox = q.oz = q.vuelta = q.esp = q.pt = 0; q.rep = null; q.lento = q.cita = q.ap = 1; q.t = z.r1 * 9; z.fuera = false; if (q.i === 0) { this.cola.length = 0; this.aliena = false; this.rep = null; this.tl = this.cada * 0.5; this.sal = this.tc = this.esp = 0; this.trencada = false; this.cm = 1; this.cap = (this.passos[0]?.d ?? this.L / 2) - 46; for (const p of this.passos) p.eta = 99; }
     if (!this.def.tren) this.tria(q); z.h = null; if (this.def.tren) return this.mueve(z, 0);
     if (q.i < this.q) { q.f = COLA; q.d = this.L - q.i * this.pas; q.v = 0; this.cola.push(z); }
     else { q.f = BAJA; q.d = min(this.L - this.q * this.pas - 1, this.on(((q.i - this.q + 0.5) / (this.n - this.q)) * this.T)); if (q.mode) { const S = this.vol(q); if (q.d > S.d - 4 && q.d < S.d + S.a) q.d = S.d - 6; } q.v = this.crucero(q.d, null); }
     this.mueve(z, 0);
   }
+  /** Lo que se juntan las filas para caber por la puerta de entrada y la de salida. */
+  porta(d) { const m = this.def.tren.estret, e = this.e; return m ? 1 - (1 - m) * (1 - ss(e.d0 + 1, e.d0 + 5, d) * (1 - ss(e.d1 - 5, e.d1 - 1, d))) : 1; }
+  /** Se rompe la formacion con el dentro o aun por salir: aparece en la puerta, no al otro lado del muro. */
+  treu(z) { const q = z.pq, e = this.e, d = clamp(q.u ?? 0, max(0, e.d0) + 0.3, min(this.L, e.d1) - 0.3); if (d === q.u) return; q.d = d; q.ap = 1; this.posa(z, 0, this.C.marxa, -1, false, z.x, z.z); }
   /** Una vez por fotograma. jug: { s, v } del jugador; veu(x, y, z): 0 nadie mira, 1 se ve de lejos, 2 de cerca. */
   tick(dt, jug, veu) {
     this.veu = veu; this.jl = jug.lat ?? 0; this.tc -= dt; if (this.tc <= 0 && !this.aliena) { this.tc = 0.2; for (const p of this.passos) { const g = wrapS(p.s - jug.s); p.eta = jug.v > 7 && g < 620 ? g / max(this.def.tren?.files ? 24 : 13, jug.v) : 99; } this.def.tren ? this.citaTren() : this.cites(); }
     if (this.aliena && this.rep) { const r = this.rep; r.e += dt; this.cm = r.cm; const d = r.cap + this.def.tren.v * r.cm * min(r.e, 2) - this.cap; this.cap += abs(d) > 8 ? d : d * min(1, 3 * dt); } else if (this.aliena && !this.def.tren) return;
-    if (this.def.tren) { this.cap += this.def.tren.v * this.cm * dt; if (this.def.tancada) { if (this.cap > this.L) this.cap -= this.L; } else if (this.cap > this.L + this.llarg + 6) this.cap = 0; return; }
+    if (this.def.tren) { this.cap += this.def.tren.v * this.cm * dt; if (this.def.tancada) { if (this.cap > this.L) this.cap -= this.L; } else if (this.cap > this.L + this.llarg + 6) { const e = this.e, m = this.def.tren.espera ?? 0; if (m && (this.aliena || (this.esp < m && veu(e.x[0], e.y[2][0], e.z[0])))) { this.esp += dt; this.cap = this.L + this.llarg + 6; } else this.cap = this.esp = 0; } else this.esp = 0; return; } // la que lleva otro aparato espera a que el la saque
     for (let i = this.cola.length - 1; i >= 0; i--) if (!this.cola[i].alive) this.cola.splice(i, 1);
     // al primero de la cola se lo lleva la silla; donde no hay silla, desaparece cuando nadie lo mira
     this.tl -= dt; this.sal -= dt; const z = this.cola[0]; if (z && z.pq.f === COLA && z.pq.d > this.L - 0.4 && !z.pq.cae && this.cola.length > (this.def.cua ? 1 : 0)) { z.pq.esp += dt; const w = this.def.cua ? 0 : veu(z.x, z.y, z.z); if (this.tl <= 0 && (w === 0 || z.pq.esp > (w === 1 ? 1.5 : 9))) { this.cola.shift(); this.fora(z); this.tl = this.def.cua ? this.cada : 0.5; } }
@@ -132,7 +139,7 @@ export class Pista {
     const q = z.pq, C = this.C, sil = z.estil ?? 0, tren = this.def.tren, x0 = z.x, z0 = z.z; let clip = C.esqui, ph = -1, once = false; q.t += dt; q.susto = max(0, q.susto - dt); if (q.f === SUBE && !tren) { q.esp += dt; if ((q.ap -= dt / 0.3) <= 0) { q.ap = 0; z.fuera = true; } if (z.fuera) return z; } else if (q.ap < 1) q.ap = min(1, q.ap + dt / 0.35);
     const S = this.vol(q);
     if (tren) { // tira: todos por la misma huella, a paso fijo; quien falta deja su hueco
-      const peu = this.def.dret, volta = this.def.tancada, Tc = peu ? 0.75 : 3.4; clip = tren.clip ? C[q.fila > 0 && tren.dins ? tren.dins : tren.clip] : C.falca; let u = this.cap - q.fila * tren.pas + (tren.ona ? tren.ona * sin(this.cap / 19 + q.i * 2.1) : 0); if (volta) u = ((u % this.L) + this.L) % this.L;
+      const peu = this.def.dret, volta = this.def.tancada, Tc = peu ? 0.75 : 3.4; clip = tren.clip ? C[q.fila > 0 && tren.dins ? tren.dins : tren.clip] : C.falca; let u = this.cap - q.fila * tren.pas + (tren.ona ? tren.ona * sin(this.cap / 19 + q.i * 2.1) : 0); if (volta) u = ((u % this.L) + this.L) % this.L; q.u = u;
       if (q.cae) { q.cae += dt; if (q.cae > Tc) q.cae = 0; clip = peu ? C.golpe : C.caiguda; ph = min(0.999, q.cae / Tc); once = true; } else if (tren.cicle) ph = (((this.cap / tren.cicle) % 1) + 1) % 1;
       q.v = tren.v * this.cm; z.fuera = u < 0 || u > this.L; q.f = BAJA; if (z.fuera) { q.ap = 0; return z; } q.d = u; q.ap = volta ? 1 : min(1, u / 2, (this.L - u) / 2);
     } else {
@@ -151,11 +158,11 @@ export class Pista {
   posa(z, dt, clip, ph, once, x0, z0) {
     const q = z.pq, C = this.C, sil = z.estil ?? 0, e = this.e, tren = this.def.tren, S = this.vol(q), base = this.s; let vuelo = 0, y; q.base = clip;
     const d = clamp(q.d, 0, e.L), i = min(e.N - 1, floor(d)), f = d - i, cx = e.x[i] + (e.x[i + 1] - e.x[i]) * f, cz = e.z[i] + (e.z[i + 1] - e.z[i]) * f, tx = e.tx[i] + (e.tx[i + 1] - e.tx[i]) * f, tz = e.tz[i] + (e.tz[i + 1] - e.tz[i]) * f;
-    const A = this.amp(d), th = this.k * d + q.fi * TAU, L1 = this.L - this.q * this.pas, o = q.off * ss(0, 14, d) * (1 - ss(L1 - 30, L1 - 4, d)) * (base && q.mode ? 1 - ss(base.d - 34, base.d - 18, d) * (1 - ss(base.d + base.a, base.d + base.a + 25, d)) : 1), lat = tren?.files ? q.off : o + A * sin(th), dl = A * this.k * cos(th), kap = -A * this.k * this.k * sin(th) + e.k[i]; if (ph < 0 && clip === C.esqui) ph = (((th / TAU) % 1) + 1) % 1;
+    const A = this.amp(d), th = this.k * d + q.fi * TAU, L1 = this.L - this.q * this.pas, o = q.off * ss(0, 14, d) * (1 - ss(L1 - 30, L1 - 4, d)) * (base && q.mode ? 1 - ss(base.d - 34, base.d - 18, d) * (1 - ss(base.d + base.a, base.d + base.a + 25, d)) : 1), lat = tren?.files ? q.off * this.porta(d) : o + A * sin(th), dl = A * this.k * cos(th), kap = -A * this.k * this.k * sin(th) + e.k[i]; if (ph < 0 && clip === C.esqui) ph = (((th / TAU) % 1) + 1) % 1;
     let dx = tx - tz * dl, dz = tz + tx * dl; const l = hypot(dx, dz) || 1; dx /= l; dz /= l; z.x = cx - tz * lat; z.z = cz + tx * lat;
     // cota y cabeceo: apoyan la punta y la cola del esqui, no el centro. De cerca, sobre el suelo de verdad: la tabla de la pista alisa el canto de la calzada y se veian esquis enterrados
     let pend, bies = 0; if (this.def.dret) { // de pie sobre el suelo; el carro, que es largo, cabecea entre sus dos apoyos
-      const h = (k) => (dt > 0 && z.d2 < 2500 ? groundY(z.x + dx * k, z.z + dz * k) : cota(e, d + k, lat)), X = tren?.eix; if (X) { const a = h(X[0]), b = h(X[1]); pend = (b - a) / (X[1] - X[0]); y = a - pend * X[0]; } else { y = h(0); pend = 0; }
+      const h = (k) => (dt > 0 && z.d2 < 2500 && d + k > e.d0 && d + k < e.d1 ? groundY(z.x + dx * k, z.z + dz * k) : cota(e, d + k, lat)), X = tren?.eix; if (X) { const a = h(X[0]), b = h(X[1]); pend = (b - a) / (X[1] - X[0]); y = a - pend * X[0]; } else { y = h(0); pend = 0; }
     } else if (S && q.f === BAJA && d > S.d && d < S.d + S.a) { const t = (d - S.d) / S.v; y = S.y0 + S.vy * t - 4.905 * t * t; pend = ((S.vy - G * t) / S.v) * 0.75; vuelo = 1; clip = C.salt; ph = min(0.999, t / S.T); }
     else { const c = (dx * tx + dz * tz) * 0.8, b = (dz * tx - dx * tz) * 0.8, cerca = dt > 0 && z.d2 < 2500, h = (k) => (cerca ? groundY(z.x + dx * 0.8 * k, z.z + dz * 0.8 * k) : cota(e, d + c * k, lat + b * k)) + (S && d + c * k < S.d ? S.h * max(0, (d + c * k - S.d + S.l) / S.l) ** 1.5 : 0), a = h(1), g = h(-1); y = max(h(0), (a + g) / 2); pend = (a - g) / 1.6;
       if (cerca) { const l = groundY(z.x + dz * 0.35, z.z - dx * 0.35), r = groundY(z.x - dz * 0.35, z.z + dx * 0.35); bies = clamp(atan((l - r) / 0.7), -0.6, 0.6); y = max(y, (l + r) / 2); } } // a media ladera, el esqui de arriba no se entierra

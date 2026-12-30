@@ -18,4 +18,9 @@ export class Solids {
     const e = n * 4; t.push(e, e + 2, e + 1, e + 1, e + 2, e + 3);
     return this._add(this.ctx.RAPIER.ColliderDesc.trimesh(new Float32Array(v), new Uint32Array(t)), 'ramp', {});
   }
+  /** Lo mismo de una sola pieza convexa y pendiente recta: en la malla, la panza tropieza con las aristas de dentro y uno de cada cuatro saltos sale al doble de alto. Empieza al 10 % para ir pegada a la curva del modelo. */
+  falca(x, y, z, ry, L, W, H) {
+    const v = [], c = Math.cos(ry), s = Math.sin(ry); for (const lx of [-W / 2, W / 2]) for (const [ly, lz] of [[0, L * 0.1], [H + 0.035, L], [-0.8, L * 0.1], [-0.8, L]]) v.push(x + c * lx + s * lz, y + ly, z - s * lx + c * lz);
+    return this._add(this.ctx.RAPIER.ColliderDesc.convexHull(new Float32Array(v)), 'ramp', {});
+  }
 }

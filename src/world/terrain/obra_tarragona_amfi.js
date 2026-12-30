@@ -7,5 +7,5 @@ import { voltant } from './obra_tarragona_amfi_voltant.js';
 import { grades } from './obra_tarragona_amfi_grades.js';
 
 export function build(M) { P.buckets.clear(); P.solid = M.solid; fosses(); podi(); esglesia(); grades(); facana(); boquet(); arc(); rampa(); pont(); voltant(); }
-/** Mallas propias, por zonas del anfiteatro. */
-export function malles(mats, mesh) { for (const b of P.buckets.values()) if (b.idx.length) mesh(b.geometry(), mats.built, !MOVIL).name = 'amfi'; }
+/** Mallas propias, por zonas del anfiteatro. Las listas de JS se sueltan al momento: vivirian toda la carrera colgadas del modulo. */
+export function malles(mats, mesh) { for (const b of P.buckets.values()) if (b.idx.length) mesh(b.geometry(), mats.built, !MOVIL).name = 'amfi'; P.buckets.clear(); P.solid = null; }

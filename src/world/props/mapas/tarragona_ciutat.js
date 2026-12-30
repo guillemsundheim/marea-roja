@@ -1,4 +1,4 @@
-// La ciudad de Tarragona: fronts de calle con modulos modelados (tarragona_ciutat.glb), la Part Alta en gradas hasta la Catedral, el
+// La ciudad de Tarragona: frentes de calle con modulos modelados (tarragona_ciutat.glb), la Part Alta en gradas hasta la Catedral, el
 // ensanche con la Rambla Nova, los bloques modernos y el puerto. Todo macizo: el conductor no debe ver nunca un solar vacio entre dos calles.
 import { rng } from '../../../core/noise.js';
 import { MOVIL } from '../../../core/device.js';
@@ -7,14 +7,15 @@ import { RANGE } from '../instancer.js';
 import { Obra, tirada, lin, PEDRA, CREMA } from './tarragona_ciutat_obra.js';
 import { EST, materialCiutat } from './tarragona_ciutat_mat.js';
 import { port } from './tarragona_ciutat_port.js';
-import { PLACA, ALTA, EIXAMPLE, MODERNS, RAMBLA, mon, pla, U, V } from './tarragona_ciutat_dades.js';
+import { PLACA, ALTA, EIXAMPLE, MODERNS, MURALS, RAMBLA, mon, pla, U, V } from './tarragona_ciutat_dades.js';
 
 // los modulos se cortan pronto: detras tienen la misma fachada dibujada por el sombreador, que es la que da la sombra
 { const M = MOVIL ? 150 : 340; for (const k of 'tporta tarc treixa tbotiga tportal tbalc tfin tgem tgal tfran'.split(' ')) RANGE['p_' + k] = [56, M, 0]; for (const k of 'tporti tforj tcorr tcap ttrib tcorn tbal tvela tpersi tsen'.split(' ')) RANGE['b_' + k] = [48, M * 0.94, k === 'tforj' || k === 'tcorr' || k === 'tvela' || k === 'ttrib' ? (MOVIL ? 0 : 60) : 0]; }
-const POST = ['#6b5038', '#3c5d49', '#9d978a', '#466072'], TELES = ['#8a3b2c', '#2f5f63', '#b98b3a', '#5d6b47', '#efe6d2', '#a8482f', '#3f5f7d'], CANYA = ['#a27f52', '#4d7650', '#c9c3b4'], RETOLS = [1, 5, 7, 10, 0, 9, 3, 1, 5]; // rotulos inventados y ya traducidos: bar, forn, queviures, estanc...
+const LLOSA = lin('#cfc3ae'), POST = ['#6b5038', '#3c5d49', '#9d978a', '#466072'], TELES = ['#8a3b2c', '#2f5f63', '#b98b3a', '#5d6b47', '#efe6d2', '#a8482f', '#3f5f7d'], CANYA = ['#a27f52', '#4d7650', '#c9c3b4'], RETOLS = [1, 5, 7, 10, 0, 9, 3, 1, 5]; // rotulos inventados y ya traducidos: bar, forn, queviures, estanc...
 
 export function ciutat(k, ctx) {
   const t0 = performance.now(), { T, field, solids, take, free, ground, wrap } = k, Z = T.ZONES, LL = T.LLOC, O = new Obra(k), r = rng(1812), rnd = (a, b) => a + (b - a) * r(), tria = (a) => a[Math.floor(r() * a.length)];
+  const posats = [], retol = (x, z) => { const a = Math.floor(r() * RETOLS.length), n = RETOLS.length; let q = RETOLS[a]; for (let j = 1; j < n && posats.some((v) => v[2] === q && Math.hypot(v[0] - x, v[1] - z) < 22); j++) q = RETOLS[(a + j) % n]; posats.push([x, z, q]); return q; }; // dos tiendas a la vista una de otra nunca llevan el mismo rotulo
   const te = (n) => !!field.assets.models[n], pannells = te('p_tbalc'), P = (s, lat) => T.sample(wrap(s), lat, {});
 
   /** Modulos de cerca sobre la fachada de una casa: leen las mismas tiradas que el sombreador. */
@@ -24,7 +25,7 @@ export function ciutat(k, ctx) {
     const porta = Math.floor(R[3] * nb);
     for (let f = 0; f < n; f++) for (let i = 0; i < nb; i++) {
       const q = tirada(i, f, llavor), y = f ? y0 + h0 + (f - 1) * fh : y0, dalt = f === n - 1, x = i + 0.5, sy = f ? fh / 3.1 : h0 / 3.9;
-      if (!f) { posa(est === EST.BALCONS ? (i === porta ? (Q[3] < 0.5 ? 'p_tportal' : 'p_tporta') : Q[2] < 0.5 ? 'p_tbotiga' : 'p_tarc') : q[2] < 0.45 ? 'p_tarc' : q[2] < 0.8 ? 'p_tporta' : 'p_treixa', x, y, sy, wall, llum()); if (estil.velam && i !== porta) { if (r() < estil.velam) posa('b_tvela', x, y, sy, tria(TELES)); else if (est === EST.BALCONS && r() < 0.6 && te('shopsign')) posa('shopsign', x, y + 3.3 * sy, 0.8, '#ffffff', tria(RETOLS), 0.1, 0.78); } continue; }
+      if (!f) { posa(est === EST.BALCONS ? (i === porta ? (Q[3] < 0.5 ? 'p_tportal' : 'p_tporta') : Q[2] < 0.5 ? 'p_tbotiga' : 'p_tarc') : q[2] < 0.45 ? 'p_tarc' : q[2] < 0.8 ? 'p_tporta' : 'p_treixa', x, y, sy, wall, llum()); if (estil.velam && i !== porta) { if (r() < estil.velam) posa('b_tvela', x, y, sy, tria(TELES)); else if (est === EST.BALCONS && r() < 0.6 && te('shopsign')) posa('shopsign', x, y + 3.3 * sy, 0.8, '#ffffff', retol(A[0] + (B[0] - A[0]) * x / nb, A[1] + (B[1] - A[1]) * x / nb), 0.1, 0.78); } continue; }
       const balco = est === EST.BALCONS ? !(dalt && R[2] < 0.35) : q[0] < (dalt ? 0.32 : 0.62), hi = est === EST.BALCONS || q[1] < 0.86, corr = est === EST.BALCONS && f === 1 && Q[0] < 0.6;
       if (!hi) { const a = [A[0] + (B[0] - A[0]) * i / nb, A[1] + (B[1] - A[1]) * i / nb], b = [A[0] + (B[0] - A[0]) * (i + 1) / nb, A[1] + (B[1] - A[1]) * (i + 1) / nb]; G.paret(a, b, y, y + fh, wc); continue; }
       posa(balco ? (est === EST.BALCONS && Q[2] < 0.55 ? 'p_tfran' : 'p_tbalc') : est === EST.VELLA && f === 1 && q[3] > 0.86 ? 'p_tgem' : dalt && est === EST.VELLA && Q[0] < 0.3 ? 'p_tgal' : 'p_tfin', x, y, sy, wall, llum());
@@ -54,7 +55,7 @@ export function ciutat(k, ctx) {
     return lots;
   }
 
-  // ------------------------------------------------------------------ fronts de carrer
+  // ------------------------------------------------------------------ frentes de calle
   const hw = (s) => P(s, 0).hw, PL = { ample: [6.2, 9.4], plantes: [4, 5], fons: [11, 13], colors: PLACA, vell: 0.12, teula: 0.2, velam: 0.62, balustre: true, h0: 4.0 };
   front(Z.font[0] - 9, Z.font[1] - 4, -1, (s) => hw(s) + 21.6, PL);
   { // a la derecha, el Ayuntamiento parte la hilera: las casas llegan justo a sus costados
@@ -66,7 +67,7 @@ export function ciutat(k, ctx) {
   const AU = { ample: [6.5, 11], plantes: [2, 3], fons: [10, 12], colors: ALTA, vell: 0.35, teula: 0.5, velam: 0.2, balustre: true, h0: 3.6 };
   front(300, 470, 1, (s) => hw(s) + 8.6, { ...AU, plantes: [3, 5], colors: EIXAMPLE }); front(476, 594, 1, (s) => hw(s) + 8.6, AU);
 
-  // ------------------------------------------------------------------ barris
+  // ------------------------------------------------------------------ barrios
   const _p = {}, mur = (x, z) => { const p = T.project(x, z, _p), q = LL.vora(p.s, p.lat); return p.dist - p.hw - Math.max(0, q.pl) - Math.max(0, q.flat); }; // m por fuera de la franja llana de la calzada
   const net = (x, z, m) => mur(x, z) > m + (_p.lat < 0 && T.inRange(_p.s, Z.muralla, 20) ? 13 : 0) && !LL.keep(x, z, 3) && Object.values(LL.SOLARS).every((q) => LL.outR(q, x, z) > Math.min(q.t ?? 6, 9) + 1);
   /** Casa suelta de barrio: centro de la fachada en el marco (a, b), normal hacia (na, nb). */
@@ -82,31 +83,43 @@ export function ciutat(k, ctx) {
     return L_;
   }
   const ocupa = []; // la vegetacion de los demas no entra en las manzanas
-  // a banda i banda de la portada del Circ: cases altes que treuen el cap per damunt del mur
+  // a los lados de la portada del Circ: casas altas que asoman por encima del muro
   for (const c of [-1, 1]) { const s = Z.tunel[0] + 11, l0 = 28, l1 = c < 0 ? 58 : 50, n = 4, q = (l, ds) => { const p = P(s + ds, c * l); return [p.x, p.z]; }; for (let i = 0; i < n; i++) { const a = l0 + (l1 - l0) * i / n, b = l0 + (l1 - l0) * (i + 1) / n, X = c > 0 ? [a, b] : [b, a], F = [q(X[0], 0), q(X[1], 0), q(X[0], 11), q(X[1], 11)]; if (F.some((f) => LL.keep(f[0], f[1], 1))) continue; const g = F.map((f) => ground(f[0], f[1])), y0 = P(s, 0).y + 0.1, N_ = 5 + (r() < 0.5 ? 1 : 0); const o = { A: F[0], B: F[1], A2: F[2], B2: F[3], y0, peu: [Math.min(...g) - 0.5, Math.min(...g) - 0.5], n: N_, wall: tria(PLACA), est: r() < 0.5 ? EST.VELLA : EST.BALCONS, llavor: Math.floor(r() * 256), roof: r() < 0.5 ? 'teula' : 'terrat', nivel: 0 }; O.casa(o); ocupa.push({ cx: (F[0][0] + F[3][0]) / 2, cz: (F[0][1] + F[3][1]) / 2 }); take((F[0][0] + F[3][0]) / 2, (F[0][1] + F[3][1]) / 2, 5); } }
-  // Part Alta: carrers estrets paral·lels a la Catedral, cases de 3 i 4 plantes
+  // Part Alta: calles estrechas paralelas a la Catedral, casas de 3 y 4 plantas
   const dinsAlta = (x, z) => { const p = T.project(x, z, _p); return p.lat < 0 && p.s > 640 && p.s < Z.tunel[1] && x < 440 && !(x < 104 && z > -238); }; // al sur de esa linea, el Circo y los jardines del anfiteatro
   {
     const gen = { w: () => rnd(5.2, 9.5), casa: () => { const t = r(); return { n: t < 0.18 ? 2 : t < 0.68 ? 3 : 4, fh: rnd(2.8, 3.1), h0: 3.2, wall: tria(ALTA), est: r() < 0.7 ? EST.VELLA : EST.BALCONS, fons: EST.DARRERE, roof: r() < 0.68 ? 'teula' : 'terrat', detall: MOVIL ? 0 : 1, veto: (x, z) => !dinsAlta(x, z) }; } };
     for (let b = -640, i = 0; b < -110; b += 27.5, i++) for (let a = -20 + (i % 3) * 9; a < 470; ) { const llarg = rnd(38, 66), d = rnd(9.5, 11.3); for (const [bb, sg] of [[b + d, 1], [b - d, -1]]) ocupa.push(...filera(a, bb, 0, llarg, sg, d, gen)); a += llarg + 4.6; }
   }
-  // eixample: illes tancades de 5 a 7 plantes a banda i banda de la Rambla Nova
+  // eixample: manzanas cerradas de 5 a 7 plantas a los dos lados de la Rambla Nova
   const dinsEix = (x, z) => { const p = T.project(x, z, _p); return (p.lat > 0 && p.s > Z.font[0] - 6 && p.s < Z.baixada[1] + 30 || p.dist > 120 && x < -300) && x > -755 && z > -890; };
   {
     const gen = { w: () => rnd(9, 15), casa: () => { const n = Math.round(rnd(4.6, 7.4)), totxo = r() > 0.8, q = r(), bal = r() < 0.66, C = totxo && !bal ? MODERNS : EIXAMPLE; return { n, fh: 3.2, h0: 4.2, wall: C[Math.floor(q * C.length)], est: bal ? EST.BALCONS : EST.MODERN, fons: EST.MODERN, roof: r() < 0.12 ? 'teula' : 'terrat', detall: MOVIL ? 0 : 1, veto: (x, z) => !dinsEix(x, z) }; } }; // el ladrillo, solo en los bloques modernos
     const cols = []; for (let a = RAMBLA.a + RAMBLA.half, q = 0; a < 170; a += 74 + 9, q++) cols.push([a, a + 74]); for (let a = RAMBLA.a - RAMBLA.half; a > -760; a -= 74 + 11) cols.push([a - 74, a]);
     for (const [a0, a1] of cols) for (let b = a1 > RAMBLA.a - 40 && a0 < 0 ? RAMBLA.b0 - 72 : RAMBLA.b0; b > -1000; b -= 88 + 11) { const b0 = b - 88, d = 13; ocupa.push(...filera(a0, b, 0, a1 - a0, 1, d, gen), ...filera(a0, b0, 0, a1 - a0, -1, d, gen), ...filera(a1, b0 + d, 1, b - b0 - 2 * d, 1, d, gen), ...filera(a0, b0 + d, 1, b - b0 - 2 * d, -1, d, gen)); }
   }
-  // ------------------------------------------------------------------ placa de la Font: enllosat de punta a punta
-  for (const c of [-1, 1]) { const F = [], a = Z.font[0] + (c < 0 ? 2 : -15), n = Math.round((Z.font[1] - 2 - a) / 4), l = (Z.font[1] - 2 - a) / n, w = T.sidewalk(Z.font[0] + 40)[c < 0 ? 0 : 1]; for (const e of [w - 0.05, 13.5, 22.1]) { const q = []; for (let i = 0; i <= n; i++) { const s = a + i * l, p = P(s, c * (hw(s) + e)); q.push([p.x, ground(p.x, p.z) + 0.03, p.z]); } F.push(q); } O.solera(F[0], F[1], 0, 13.5 - w, lin('#cfc3ae'), l); O.solera(F[1], F[2], 13.5 - w, 22.1 - w, lin('#cfc3ae'), l); }
-  // cases damunt de la volta del Circ: una filera a cada portada i dues al llarg fins al primer esfondrament; per llevant la coberta acaba a LL.CIRC.cant m de l'eix
+  // ------------------------------------------------------------------ plaza de la Font: enlosado de punta a punta
+  /** Losa entre s0 y s1 por el lado c, en las filas E (m del asfalto): sigue el suelo y cada vertice sube lo justo para que el terreno no asome entre dos. e0: donde empieza a contar el dibujo. */
+  const llosa = (c, s0, s1, E, e0, pas = 1.8) => {
+    const n = Math.round((s1 - s0) / pas), l = (s1 - s0) / n, m = E.length, X = [], puja = new Float32Array((n + 1) * m), va = (x, z) => k.surf(x, z);
+    for (let i = 0; i <= n; i++) { const b = hw(s0 + i * l); for (const e of E) { const p = P(s0 + i * l, c * (b + e)); X.push([p.x, va(p.x, p.z), p.z]); } }
+    const mira = (q) => { const f = 1 / q.length, d = va(q.reduce((a, i) => a + X[i][0] * f, 0), q.reduce((a, i) => a + X[i][2] * f, 0)) - q.reduce((a, i) => a + X[i][1] * f, 0); if (d > 0) for (const i of q) puja[i] = Math.max(puja[i], d); };
+    for (let i = 0; i <= n; i++) for (let j = 0; j < m; j++) { const v = i * m + j; if (i < n) mira([v, v + m]); if (j < m - 1) mira([v, v + 1]); if (i < n && j < m - 1) mira([v, v + 1, v + m, v + m + 1]); }
+    X.forEach((q, i) => { q[1] += puja[i] + 0.045; }); for (let j = 0; j + 1 < m; j++) O.solera(Array.from({ length: n + 1 }, (_, i) => X[i * m + j]), Array.from({ length: n + 1 }, (_, i) => X[i * m + j + 1]), Math.max(0, E[j] - e0), E[j + 1] - e0, LLOSA, l);
+  };
+  for (const c of [-1, 1]) {
+    const i = c < 0 ? 0 : 1, w = T.sidewalk(Z.font[0] + 40)[i], v = T.sidewalk(Z.font[0] - 6)[i], fil = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), cant = (w) => [w - 0.05, w + 0.1, ...fil(w + 1.6, 22.1, 9)], [a, b] = Z.font; // cant: baja el bordillo de la acera de golpe, que nada quede hundido a su lado
+    llosa(c, a, b - 2, cant(w), w); llosa(c, b - 2, b + 6.4, fil(w + 0.5, 22.1, 8), w); llosa(c, a - 12, a, [0.36, 1.9, ...cant(v)], w);
+    if (c > 0) llosa(c, a - 12, a + 27, fil(22.1, 38, 6), w); // hasta el pie de las manzanas que miran a la entrada
+  }
+  // casas encima de la boveda del Circ: una hilera en cada portada y dos a lo largo hasta el primer derrumbe; por levante la cubierta acaba a LL.CIRC.cant m del eje
   {
     const y = (s, l) => { const p = P(s, l); return [p.x, p.z]; }, [a, b] = Z.tunel;
     /* pts: frente, de izquierda a derecha visto de cara */ const fila = (pts, fons, est) => { const N_ = pts.length - 1, cases = []; for (let i = 0; i < N_; i++) { const n = 2 + (r() < 0.55 ? 1 : 0), g = Math.max(...[pts[i], pts[i + 1], fons[i], fons[i + 1]].map((q) => ground(q[0], q[1]))); cases.push({ A: pts[i], B: pts[i + 1], A2: fons[i], B2: fons[i + 1], y0: g + 0.04, peu: [g - 1.4, g - 1.4], n, h0: 3.2, fh: 2.95, wall: tria(ALTA), llavor: Math.floor(r() * 256), est, roof: r() < 0.7 ? 'teula' : 'terrat', nivel: 0, top: g + 3.2 + (n - 1) * 2.95 }); } cases.forEach((c, i) => { const o = { ...c, rec: pannells ? 0.42 : 0, nb: Math.max(1, Math.round(Math.hypot(c.B[0] - c.A[0], c.B[1] - c.A[1]) / 3.1)), tops: [cases[i - 1]?.top ?? -1e3, cases[i + 1]?.top ?? -1e3], estil: {} }; const q = O.casa(o); if (pannells) modula(o, q); }); };
     const tr = [-13.4, -6.9, -0.4, 6.4, 13.4]; fila(tr.map((l) => y(a + 13, l)), tr.map((l) => y(a + 23, l)), EST.VELLA); const cant = (LL.CIRC?.cant ?? 13.8) - 0.6, tb = [-13.4, -6.6, 0.8, cant]; fila(tb.map((l) => y(b - 13, -l)), tb.map((l) => y(b - 21, -l)), EST.VELLA);
     const m = [], fi = b - 7 - Math.max(43, ...(LL.CIRC?.forats ?? []).map(([d, l]) => d + l + 2.2)); for (let s = a + 25, i = 0; s < fi; s += 6 + ((i++ * 7) % 4)) m.push(s); if (m.length > 1) { const M = [...m].reverse(); fila(M.map((s) => y(s, -13.2)), M.map((s) => y(s, -2.6)), EST.VELLA); fila(m.map((s) => y(s, 13.2)), m.map((s) => y(s, 2.6)), EST.VELLA); }
   }
-  // entre la Via Augusta y Sant Antoni: viles baixes que no tapen el mar des del passeig de dalt
+  // entre la Via Augusta y Sant Antoni: villas bajas que no tapan el mar desde el paseo de arriba
   {
     const entre = (x, z) => { const p = T.project(x, z, _p); return p.lat > 0 && (p.s > Z.augusta[0] + 20 && p.s < Z.augusta[1] || p.s > Z.antoni[0] && p.s < Z.antoni[1] + 60); };
     const lim = (s) => P(s, 0).y + 0.3, h0 = 3.1, fh = 2.95;
@@ -124,7 +137,7 @@ export function ciutat(k, ctx) {
       k.put(q[0], p.x, p.z, { y: y - 0.1, ry: r() * 6.28, s: e * rnd(0.8, 1), tint: q[0] === 'oleander' ? undefined : tria(['#ffffff', '#e8f0d8', '#d8dcc0']), rad: 1.6, soft: true });
     }
   }
-  // blocs moderns: al nord de la muralla i a ponent, cada cop mes esborrats
+  // bloques modernos: al norte de la muralla y a poniente, cada vez mas simples
   {
     const bloc = (x, z, w, d, n, nivel, wall = tria(MODERNS)) => { const g = ground(x, z); if (g < 2.2) return; const t = Math.round(r() * 2) * Math.PI / 2 + 0.52, c = Math.cos(t), s = Math.sin(t), q = (u, v) => [x + c * u + s * v, z - s * u + c * v]; O.casa({ A: q(-w / 2, d / 2), B: q(w / 2, d / 2), A2: q(-w / 2, -d / 2), B2: q(w / 2, -d / 2), y0: g + 0.6, peu: [g - 5, g - 5], n, h0: 3.6, fh: 3, wall, llavor: Math.floor(r() * 256), est: EST.MODERN, fons: EST.MODERN, roof: 'terrat', detall: 0, nivel, nb: Math.round(w / 3.4) }); };
     for (let x = -720; x < 330; x += 58) for (let z = -690; z > -1000; z -= 62) { const X = x + rnd(-14, 14), W = z + rnd(-14, 14), p = T.project(X, W, _p); if (p.dist < 95 || p.lat < 0 && p.s > 640 && p.s < 2752 || dinsEix(X, W) && X < -250 && W > -880 || LL.keep(X, W, 20) || r() < 0.18) continue; if (X > 210 && W > -900) continue; bloc(X, W, rnd(18, 34), rnd(11, 14), Math.round(rnd(4, 9)), 1); }
@@ -139,6 +152,15 @@ export function ciutat(k, ctx) {
     { const m = [], a0 = -66, a1 = 58; for (const b of [b0 + 21, b0 + 1]) m.push(Array.from({ length: 13 }, (_, i) => { const [x, z] = mon(RAMBLA.a + a0 + (a1 - a0) * i / 12, b); return [x, ground(x, z) + 0.12, z]; })); O.solera(m[0], m[1], 0, 20, V_, (a1 - a0) / 12); }
     if (te('alzina_a')) for (let i = 0; i < (MOVIL ? 26 : 60); i++) for (const a of [-7.4, 7.4]) { const [x, z] = mon(RAMBLA.a + a, b0 - 8 - i * 8.5); field.add('alzina_a', x, ground(x, z) + 0.1, z, { ry: r() * 6.28, s: rnd(1.25, 1.55), tint: tria(['#e4f2c4', '#d6eab4', '#f2f7d8']) }); }
   }
+  // calle con palmeras a cada lado de la via, al pie de los bloques que se ven desde el viaducto: sin ella nacian de la hierba
+  {
+    const eix = (x) => { let b = 1e9, q = 0; for (let z = 40; z < 110; z += 0.5) { const d = LL.via(x, z).d; if (d < b) { b = d; q = z; } } return q; }, n = 15, X = Array.from({ length: n + 1 }, (_, i) => -288 - i * 11.2), Zv = X.map((x) => (eix(x - 4) + eix(x) + eix(x + 4)) / 3), w = Math.hypot(X[n] - X[0], Zv[n] - Zv[0]), nx = (Zv[n] - Zv[0]) / w, nz = (X[0] - X[n]) / w;
+    for (const c of [-1, 1]) {
+      const fila = (d, alt = 0.14) => X.map((x, i) => { const a = x + nx * d * c, b = Zv[i] + nz * d * c; return [a, ground(a, b) + alt, b]; }), F = [fila(7.4), fila(8.4), fila(12.8), fila(14)], tira = (a, b, col) => O.solera(a, b, 0, 4, col, 11.2, 0); tira(F[0], F[1], lin('#cdbfa6')); tira(F[1], F[2], [0.34, 0.34, 0.35]); tira(F[2], F[3], lin('#cdbfa6'));
+      if (te('palm_b')) fila(7.9, 0).forEach(([x, y, z], i) => { if (r() < 0.88) field.add(i % 4 === 3 ? 'palm_a' : 'palm_b', x, y, z, { ry: r() * 6.28, s: rnd(0.85, 1.1) }); take(x, z, 1.4); });
+      if (te('ta_cotxe')) for (let i = 0; i < n; i++) if (r() < 0.5) { const p = F[2], a = p[i], b = p[i + 1], t = rnd(0.25, 0.75), x = a[0] + (b[0] - a[0]) * t - nx * c * 1.2, z = a[2] + (b[2] - a[2]) * t - nz * c * 1.2; field.add('ta_cotxe', x, ground(x, z) + 0.14, z, { ry: Math.atan2(b[0] - a[0], b[2] - a[2]) + (r() < 0.5 ? Math.PI : 0), cae: [(ground(x + 1.2, z) - ground(x - 1.2, z)) / 2.4, (ground(x, z + 1.2) - ground(x, z - 1.2)) / 2.4], tint: tria(['#d8d4c8', '#7d2a24', '#34506a', '#c9962e', '#3c4a40']) }); }
+    }
+  }
   for (const o of ocupa) if (o) take(o.cx, o.cz, 6.5);
 
   // quien se sale de la calzada no atraviesa las casas cercanas
@@ -146,5 +168,6 @@ export function ciutat(k, ctx) {
   if (ctx.physics && ctx.RAPIER) { const F = O.llista.filter((c) => c.front), tapada = (c, p) => { const q = P(p.s, 0), n = Math.ceil(p.dist / 3); for (let i = 1; i < n; i++) { const x = q.x + (c.x - q.x) * i / n, z = q.z + (c.z - q.z) * i / n; if (F.some((f) => Math.hypot(f.x - x, f.z - z) < 6)) return true; } return false; }; // detras de una hilera no llega nadie
     for (const c of O.llista) { const p = T.project(c.x, c.z, _p); if (c.front || p.dist > 55 || c.nivel > 1 || tapada(c, p)) continue; caixes++; solids._add(ctx.RAPIER.ColliderDesc.cuboid(c.w / 2, (c.top - c.y) / 2, c.d / 2).setTranslation(c.x, (c.top + c.y) / 2, c.z).setRotation({ x: 0, y: Math.sin(c.ry / 2), z: 0, w: Math.cos(c.ry / 2) }), 'static', { name: 'casa' }); } }
 
+  for (const m of MURALS) if (!m.fet) console.warn('[ciutat] mural sin pared:', m.nom); // las casas se han movido: hay que recolocarlo en tarragona_ciutat_dades.js
   const mat = materialCiutat(field.assets.materials); O.finish(field.root, mat); ciutat.compte = { cases: O.llista, tris: O.tris, malles: O.cel.size, caixes, ms: Math.round(performance.now() - t0) };
 }

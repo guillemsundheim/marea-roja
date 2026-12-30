@@ -3,9 +3,12 @@
 // aFac: x = huecos a lo largo, y = plantas desde la calle, z = estilo + (semilla + 0.5) / 256, w = plantas + ancho del hueco / 16. Estilo 0: superficie normal.
 import * as THREE from 'three';
 import { LAYER as L } from '../assets.js';
+import { MOVIL } from '../../../core/device.js';
+import { ligero } from '../../../core/ligero.js';
+import { need, traer } from '../../../core/need.js';
 
 /** Estilos de pared. */
-export const EST = { LLIS: 0, VELLA: 1, BALCONS: 2, MODERN: 3, DARRERE: 4, PALAU: 5, NAU: 6, TERRA: 7 };
+export const EST = { LLIS: 0, VELLA: 1, BALCONS: 2, MODERN: 3, DARRERE: 4, PALAU: 5, NAU: 6, TERRA: 7, MURAL: 8 };
 
 const GLSL = /* glsl */`
 varying vec4 vFac; float fcVidre = 0.0;
@@ -17,13 +20,18 @@ vec3 terra(vec3 c, vec4 dd, float taca) { // enlosado: aFac.xy en metros, a lo l
   float lluny = clamp(max(w.x, w.y) * 2.2, 0.0, 1.0), j = max(fcC(abs(fract(u) - 0.5), 0.489, 0.6, w.x / 0.9), fcC(abs(fract(p.y / 0.5) - 0.5), 0.48, 0.6, w.y / 0.5));
   c *= mix(0.86 + 0.24 * r.x, 0.98, lluny) * mix(0.80, 1.10, taca); c = mix(c, c * 0.5, j * (1.0 - lluny)); float b = max(fcC(abs(fract(p.x / 6.3) - 0.5), 0.0, 0.05, w.x / 6.3), fcC(p.y, 5.0, 5.5, w.y)); return mix(c, c * vec3(0.62, 0.52, 0.47), b);
 }
+uniform sampler2D uMural;
+vec3 mural(vec3 c, vec4 dd, float taca) { // medianera pintada: aFac.xy en la lamina, w = 0 en el revoco de alrededor. La lamina llega multiplicada por su alfa
+  c *= mix(0.80, 1.06, taca); if (vFac.w < 0.5) return c; vec4 m = textureGrad(uMural, vFac.xy, dd.xy, dd.zw); return mix(c, min(m.rgb / max(pow(m.a, 2.2), 0.02), vec3(1.0)) * mix(0.84, 1.04, taca), m.a);
+}
 vec3 facana(vec3 paret, vec4 dd, float taca) {
+  if (vFac.z > 7.9) return mural(paret, dd, taca);
   if (vFac.z > 6.9) return terra(paret, dd, taca);
   float st = floor(vFac.z), sd = floor(fract(vFac.z) * 256.0), n = floor(vFac.w), bw = fract(vFac.w) * 16.0; const float fh = 3.1;
   vec2 d = max(abs(dd.xy), abs(dd.zw)), c = max(vec2(0.0), vec2(floor(vFac.x), min(floor(vFac.y), n - 1.0))), q = vFac.xy - c; float x = (q.x - 0.5) * bw, y = q.y * fh, wx = max(d.x * bw, 0.004), wy = max(d.y * fh, 0.004);
   uint us = uint(sd); vec4 r = fcR(fcH(uvec2(c), us)), up = fcR(fcH(uvec2(c + vec2(0.0, 1.0)), us)), R = fcR(fcH(uvec2(7u, 13u), us)), Q = fcR(fcH(uvec2(3u, 5u), us));
   float top = step(n - 1.5, c.y), baix = step(c.y, 0.5); // ultima planta y bajos
-  // brutura: chorretones bajo la cornisa y humedad al pie
+  // suciedad: chorretones bajo la cornisa y humedad al pie
   paret *= mix(0.80, 1.06, taca) * (1.0 - 0.16 * smoothstep(n - 0.5, n, vFac.y) * (0.5 + taca)) * (1.0 - 0.20 * smoothstep(0.35, 0.0, vFac.y));
   vec3 post = R.x < 0.40 ? vec3(0.150, 0.085, 0.045) : R.x < 0.72 ? vec3(0.045, 0.110, 0.070) : R.x < 0.88 ? vec3(0.34, 0.31, 0.25) : vec3(0.060, 0.110, 0.150), marc = mix(paret * 1.12, vec3(0.62, 0.50, 0.33), step(0.45, R.y)), ferro = vec3(0.016, 0.018, 0.018);
   float hi = 1.0, a = 0.5, y0 = 0.05, y1 = 2.42, balco = 0.0, balcoUp = 0.0, ample = 0.42, arc = 0.0;
@@ -60,11 +68,18 @@ vec3 facana(vec3 paret, vec4 dd, float taca) {
 }
 `;
 
+/** Lamina de los murales: hasta que llega, y si no llega, revoco liso. */
+function lamina() {
+  const u = { value: new THREE.DataTexture(new Uint8Array(4), 1, 1) }, url = (import.meta.env?.DEV ? 'public/models/props/' : 'models/props/') + 'tarragona_murals.webp'; u.value.needsUpdate = true;
+  need(async () => createImageBitmap(await (await traer(ligero(url)).catch((e) => { if (MOVIL) return traer(url); throw e; })).blob(), { premultiplyAlpha: 'premultiply', colorSpaceConversion: 'none' })).then((im) => { const t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = MOVIL ? 4 : 8; t.needsUpdate = true; u.value = t; }, (e) => console.warn('[ciutat] sin murales:', e.message)); return u;
+}
+
 export function materialCiutat({ U }) {
+  const uMural = lamina();
   const M = new THREE.MeshStandardMaterial({ name: 'props_ciutat', roughness: 1, metalness: 1 }), canvia = (s, a, b) => { if (!s.includes(a)) console.warn('[ciutat] falta en el shader:', a); return s.replace(a, b); };
   M.defines = { ...M.defines, ...U.defines };
   M.onBeforeCompile = (sh) => {
-    U.onBeforeCompile(sh);
+    U.onBeforeCompile(sh); sh.uniforms.uMural = uMural;
     sh.vertexShader = canvia(canvia(sh.vertexShader, '#include <common>', '#include <common>\nattribute vec4 aFac; varying vec4 vFac;'), '#include <begin_vertex>', '#include <begin_vertex>\nvFac = aFac;');
     sh.fragmentShader = canvia(sh.fragmentShader, 'void main() {', GLSL + 'void main() {');
     sh.fragmentShader = canvia(sh.fragmentShader, 'float roughnessFactor = pNr.b;', `float roughnessFactor = pNr.b;
@@ -72,5 +87,5 @@ export function materialCiutat({ U }) {
         if (pLayer == ${L.teja}.0) diffuseColor.rgb = mix(dot(diffuseColor.rgb, vec3(0.45, 0.4, 0.15)) * vec3(1.42, 1.08, 0.80), diffuseColor.rgb, 0.42); // teja vieja, quemada por el sol
         if (vFac.z >= 1.0) { diffuseColor.rgb = facana(diffuseColor.rgb, fcD, fcT); roughnessFactor = mix(roughnessFactor, 0.16, fcVidre); } }`);
   };
-  M.customProgramCacheKey = () => 'props_ciutat1'; return M;
+  M.customProgramCacheKey = () => 'props_ciutat2'; return M;
 }

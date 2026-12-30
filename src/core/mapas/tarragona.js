@@ -48,6 +48,10 @@ const CIRC = { x: -29.2, z: -262.6, nx: 0.284, nz: 0.9588, R: 77, r: 60, y: 31.2
 
 /** Via: eje [x, z, y de la cabeza del carril], de poniente a levante. Pasa bajo el viaducto y, sobre dos puentes, por encima del atajo de la arena y de la calzada. */
 const VIA = [[-760, 112, 5.6], [-660, 104, 5.6], [-558, 92, 5.6], [-400, 73, 6], [-300, 62, 6.3], [-252, 58, 6.4], [-184, 54, 6.6], [-98, 52, 8.6], [-30, 52, 9.9], [33, 52, 10.4], [117, 59, 10.8], [206, 63, 11], [311, 77, 11.2], [360, 80, 11.3], [405, 82, 11.4], [470, 86, 11.6]];
+/** Arco romano en el cesped de la esquina nordeste: centro, eje (unitario) y radio que se deja libre. Lo levanta la obra. */
+const ARC = { x: 485, z: -511, ux: 0.932, uz: 0.362, r: 9 };
+/** Escalinata de la Catedral (tg_escales): m delante del centro del solar donde empieza y acaba, semiancho con los pretiles, lo que baja y la pendiente. */
+const GRAONS = { d0: 62, d1: 88, w: 10.3, baixa: 3.95, k: 0.15 };
 /** Boca del tunel por donde se va el tren. */
 const BOCA_TREN = [398, 81.5];
 /** Terraplen: cota de la corona bajo el carril y semiancho. muro: tramo de x con muro de arcos hacia la playa, a `lat` m del eje. */
@@ -91,17 +95,19 @@ export default {
   /** Direccion hacia el sol: mediodia de Santa Tecla (23 de septiembre), sobre el mar. */
   sol: [0.12, 0.68, 0.73],
   horneado: { FILE: 'tarragona.bin', LIGHT: 'movil/tarragona.bin', caixa: { x: 900, z0: -960, z1: 560 } }, filas: 660,
-  defensa: [[1, 1972, 2049]], fachadas: 'font', rebot: [27, 35, 9, 20], ciutat: true, gespa: [380, 470], desnivells: true,
+  defensa: [[1, 1972, 2049]], fachadas: 'font', rebot: [27, 35, 9, 20], ciutat: true, llosat: [[175, -455, 245, 200], [-440, -470, 330, 440]], gespa: [380, 470], desnivells: true,
   /** Boveda del circo: mas alta que un tunel de carretera, con ventanas y luz de dia en las bocas. talus: caida de la cubierta fuera de los muros. */
   volta: { half: 1.3, spring: 2.2, top: 9.3, roof: 11, llum: 7.6, talus: 12, color: [1, 0.86, 0.66], sol: true },
   capes: { steel: 'roma_carreu', dirt: 'roma_saulo' },
+  /** Cuanto brillo directo del sol devuelve la hoja (props/assets.js): con el sol de mediodia tan blanco, entero deja las copas como nevadas. */
+  fulla: 0.18,
   obra: 'tarragona', teules: 0.12, so: 'tarragona', senyera: true, aire: 'mar urbs',
   aceras: [['paseo', 3, 7], ['sota', 2.6, 2.6], ['augusta', 2.6, 3], ['pretori', 3, 2.8], ['antoni', 3, 6], ['cantonada', 2.8, 4], ['muralla', 3.4, 3.6], ['font', 5, 5], ['tunel', 1.3, 1.3], ['baixada', 3.2, 2.6], ['puente', 1.6, 1.6]],
   voreres: {
-    sota: { layer: 'concrete' }, augusta: { layer: 'concrete', tint: [1.02, 0.99, 0.94] }, pretori: { layer: 'concrete', tint: [1.12, 1.06, 0.95] }, antoni: { layer: 'concrete', tint: [1.12, 1.06, 0.95] }, cantonada: { layer: 'concrete', tint: [0.98, 0.96, 0.92] }, muralla: { layer: 'dirt', tint: [0.90, 0.91, 0.94] }, font: { layer: 'cobble', tint: [1.22, 1.14, 1.0] }, tunel: { layer: 'masonry', tint: [0.8, 0.77, 0.7] }, baixada: { layer: 'concrete', tint: [1.06, 1.02, 0.94] }, puente: { layer: 'concrete', tint: [0.98, 0.95, 0.9] },
+    paseo: { layer: 'paving', sand: 0.08 }, sota: { layer: 'concrete' }, augusta: { layer: 'concrete', tint: [1.02, 0.99, 0.94] }, pretori: { layer: 'concrete', tint: [1.12, 1.06, 0.95] }, antoni: { layer: 'concrete', tint: [1.12, 1.06, 0.95] }, cantonada: { layer: 'concrete', tint: [0.98, 0.96, 0.92] }, muralla: { layer: 'dirt', tint: [0.90, 0.91, 0.94] }, font: { layer: 'cobble', tint: [1.22, 1.14, 1.0] }, tunel: { layer: 'masonry', tint: [0.8, 0.77, 0.7] }, baixada: { layer: 'concrete', tint: [1.06, 1.02, 0.94] }, puente: { layer: 'concrete', tint: [0.98, 0.95, 0.9] },
   },
-  /** Arena de la playa en la calzada, 0..1. */
-  sorra: (s, T) => { const [a, b] = T.ZONES.paseo, l = T.wrapS(b - a), d = T.wrapS(s - a); return d > l ? 0 : smoothstep(0, 30, Math.min(d, l - d)); },
+  /** Arena de la playa en la calzada, 0..1: poca, y nada en s = 0, donde su dibujo no casa. */
+  sorra: (s, T) => { const [a, b] = T.ZONES.paseo, l = T.wrapS(b - a), d = T.wrapS(s - a), q = T.wrapS(s); return d > l ? 0 : 0.5 * smoothstep(0, 30, Math.min(d, l - d)) * smoothstep(1, 14, Math.min(q, T.LENGTH - q)); },
   pasos: [18, 470, 768, 1052, 1290, 2190, 2478, 2604, 2700, 2960, 3330],
   BOUNDS: { minX: -760, maxX: 860, minZ: -900, maxZ: 420 },
   /** Meta: en el paseo, con el anfiteatro detras a la izquierda y el mar a la derecha. */
@@ -264,6 +270,14 @@ function create(E) {
   const MIRADOR = { x: -213.6, z: -11.2, y: 31.5, r: 5.8 };
   const LL = Object.values(SOLARS).filter((r) => r !== SOLARS.CAPCALERA); // el suelo de la cabecera lo da cap()
   function terraceAt(x, z) { for (const r of LL) if (outR(r, x, z) === 0) return r.y; return NaN; }
+  /** Escalinata de la Catedral: { d: m por delante del centro del solar, v: m a un lado del eje }. */
+  const graons = (x, z) => { const C = SOLARS.CATEDRAL, a = x - C.x, b = z - C.z; return { d: -a * C.ux - b * C.uz, v: Math.abs(b * C.ux - a * C.uz) }; };
+  const enGraons = (x, z, m = 0) => { const { d, v } = graons(x, z); return d > GRAONS.d0 - 3 - m && d < GRAONS.d1 + 14 + m && v < 17.5 + m; };
+  /** El terreno pasa un palmo por debajo de los peldanos y no tapa los pretiles, que hacen de muro. */
+  function escala(x, z, h) {
+    const { d, v } = graons(x, z), G = GRAONS; if (d < G.d0 - 2 || d > G.d1 + 14 || v > 17) return h;
+    const y = SOLARS.CATEDRAL.y - Math.min(0.3 + G.k * Math.max(0, d - G.d0), G.baixa) + 0.15 * smoothstep(G.d1 - 0.8, G.d1 + 0.2, d), b = Math.min(h, y + 0.9 * smoothstep(G.w - 0.1, G.w + 1.3, v)); return lerp(h, lerp(b, h, smoothstep(G.w + 1.9, 17, v)), smoothstep(G.d0 - 1.8, G.d0 - 0.8, d));
+  }
   const enArena = (x, z, m = 0) => Math.abs(x) < 68 + m && Math.abs(z) < 58 + m;
   function voltant(x, z, h, p) {
     const q0 = p.dist < 60 ? vora(p.s, p.lat) : null, V = q0 ? q0.pl + (q0.H > 1 ? 1.5 + 0.8 * smoothstep(5, 8, q0.H) * (p.lat > 0) : 0) : 0, fora = inRange(p.s, ZONES.puente, -3) ? 1 : smoothstep(V - 0.6, V + 0.6, dist(p) - p.hw); // tras un muro alto, nada antes de su grueso
@@ -272,11 +286,13 @@ function create(E) {
       const y = v.y + BALAST.cim, m = BALAST.mur, mur = v.side > 0 && x > m.x0 && x < m.x1, q = mur ? smoothstep(m.lat - 0.2, m.lat + 0.7, v.d) : smoothstep(BALAST.half, BALAST.half + 1 + 1.6 * Math.abs(h - y), v.d); h = lerp(h, lerp(y, h, q), fora); }
     for (const r of LL) { const d = outR(r, x, z); if (d < r.t) h = lerp(h, lerp(r.y, h, smoothstep(0.3, r.t, d)), fora); }
     { const d = Math.hypot(x - MIRADOR.x, z - MIRADOR.z); if (d < 12) h = lerp(h, lerp(MIRADOR.y, h, smoothstep(MIRADOR.r, 12, d)), fora); } // la punta del Balco, llana bajo el monumento
-    const q = drecera(x, z, 9); if (q && q.d < 7) { const ea = q.q.id === 'arena' ? elip(x, z).d : 99, tall = ea > -1 && ea < 30 || ea < 99 && v.d < 9, t = tall ? smoothstep(0.1, 1.2, q.d - embut(x, z, ea)) : smoothstep(0, ea < 0 ? 3 : 7, q.d); h = lerp(h, lerp(q.y + 0.04 * fbm(x / 3, z / 3, 2, 45), h, t), smoothstep(1.2, 3.4, dist(p) - p.hw)); }
+    const q = drecera(x, z, 9); if (q && q.d < 7) { const ea = q.q.id === 'arena' ? elip(x, z).d : 99, tall = ea > -1 && ea < 30 || ea < 99 && v.d < 9, t = tall ? smoothstep(z > 0 ? 0.9 : 0.1, z > 0 ? 1.7 : 1.2, q.d - embut(x, z, ea)) : smoothstep(0, ea < 0 ? 3 : 7, q.d); h = lerp(h, lerp(q.y + 0.04 * fbm(x / 3, z / 3, 2, 45), h, t), smoothstep(1.2, 3.4, dist(p) - p.hw)); }
     return h;
   }
-  const terrace = (x, z, h, p) => { const y = terraceAt(x, z); return y === y && !(p.dist < 40 && dist(p) - p.hw < vora(p.s, p.lat).pl + 2.6) ? y : voltant(x, z, h, p); }; // la esquina de un solar no pasa por delante del muro
-  const detailAt = (x, z) => { if (enArena(x, z) && elip(x, z).d < 34) return 1; const v = viaDe(x, z); if (v.d < 7 || (drecera(x, z, 9)?.d ?? 9) < 5) return 1; const c = circ(x, z); if (Math.abs(c.d) < 2.5 || c.v > 20 && c.d < 20 && (Math.abs(c.w) < 5 || c.w < CIRC.tall + 2)) return 1; return LL.some((r) => outR(r, x, z) < 4) ? 1 : 0; };
+  const terrace = (x, z, h, p) => { const y = terraceAt(x, z); return escala(x, z, y === y && !(p.dist < 40 && dist(p) - p.hw < vora(p.s, p.lat).pl + 2.6) ? y : voltant(x, z, h, p)); }; // la esquina de un solar no pasa por delante del muro
+  const detailAt = (x, z) => { if (enArena(x, z) && elip(x, z).d < 34 || enGraons(x, z)) return 1; const v = viaDe(x, z); if (v.d < 7 || (drecera(x, z, 9)?.d ?? 9) < 5) return 1; const c = circ(x, z); if (Math.abs(c.d) < 2.5 || c.v > 20 && c.d < 20 && (Math.abs(c.w) < 5 || c.w < CIRC.tall + 2)) return 1; return LL.some((r) => outR(r, x, z) < 4) ? 1 : 0; };
+  /** Donde una pared o unos peldanos pasan a un palmo del suelo (la salida de la arena, la escalinata): la malla lo sigue al decimetro, tambien la del movil. */
+  const fi = (x, z, m) => enGraons(x, z, m * 0.7) || x > 4 - m && x < 62 + m && z > 12 - m && z < 64 + m && Math.abs(drecera(x, z, 9 + m)?.d ?? 99) < 2 + m;
   /** Explanacion: el perfil de la calzada ya esta en natural(); aqui, la zanja de la boveda. */
   function heightAt(x, z) {
     const p = project(x, z, _p), n = natural(x, z, p); if (p.dist > 95) return terrace(x, z, n, p);
@@ -297,7 +313,7 @@ function create(E) {
     if (p.dist < p.hw + 22.1 && inRange(p.s, ZONES.font, -2)) return 'paving';
     if (enArena(x, z) && elip(x, z).d < 26) return elip(x, z).d < 0 || (drecera(x, z)?.d ?? 9) < 0 ? 'dirt' : 'rock';
     if ((drecera(x, z)?.d ?? 9) < 0.5) return 'dirt'; if (terraceAt(x, z) > 0) return 'paving';
-    const h = heightAt(x, z), d = coastZ(x) - z, r = rockyShore(x, z) > 0.5; if (h < -0.25) return 'water'; if (h < 0.55 && !r) return 'wetSand'; if (d < 56 && !r) return 'sand';
+    const h = heightAt(x, z), d = coastZ(x) - z, r = rockyShore(x, z) > 0.5; if (h < -0.25) return 'water'; if (h < 0.55 && !r) return 'wetSand'; if (d + estreta(x) < 56 && !r) return 'sand';
     const n = normalAt(x, z, {}, 1.5); if (n.y < 0.78 || r && d < 34) return 'rock'; return verd(x, z, p) > 0.5 ? 'grass' : 'dirt';
   }
 
@@ -311,19 +327,22 @@ function create(E) {
   const still = () => true, uplift = () => 0;
   /** Muralla romana lejos de la calzada: esquina nordeste por dentro de la curva y tramo exento del Passeig Arqueologic (principio y fin en s, m del borde a la cara, grueso). */
   const MURALLA = { NE: [[425, -374], [417, -387], [412, -420], [408, -470], [403, -500], [372, -521], [340, -546], [313, -568], [285, -588], [266, -599]], E0: 2076, E1: 2446, EX: 10.2, GX: 3 };
+  /** m que se estrecha la arena a poniente del viaducto, delante de los bloques. */
+  const estreta = (x) => 16 * smoothstep(-270, -305, x);
   /** Jardin, pinar o ladera con hierba (1) frente a tierra batida (0). */
   function verd(x, z, p) {
     if (p && p.dist < p.hw + 22.5 && inRange(p.s, ZONES.font, -2)) return 0; // la plaza va enlosada hasta las fachadas
     const n = urba(x, z, p) ? 0 : 0.35 * fbm(x / 24, z / 24, 3, 88), k = camp(x, z); let v = k > 0 ? 0.62 * k : 0;
     if (enArena(x, z, 60)) v = Math.max(v, 0.85 * smoothstep(24, 34, elip(x, z).d)); v = Math.max(v, 0.7 * smoothstep(-250, -200, x) * smoothstep(345, 300, x) * smoothstep(-78, -52, z) * smoothstep(96, 84, z));
     { const c = circ(x, z); if (c.d < 110 && c.v > 20) v = c.d < 17 ? 0 : Math.max(v, 0.95 * smoothstep(17, 19.5, c.d) * smoothstep(110, 88, c.d) * smoothstep(48, 40, Math.max(c.w, -8 - c.w))); else if (c.d < 1) v = 0; v = Math.max(v, 0.95 * smoothstep(17, 10, outR(SOLARS.PRETORI, x, z))); } // cesped al pie de la fachada del circo; dentro, arena
-    v = Math.max(v, 0.6 * smoothstep(110, 165, x) * smoothstep(-572, -608, z)); // sotobosque del pinar
+    v = Math.max(v, 0.6 * smoothstep(110, 165, x) * smoothstep(-572, -608, z), 0.72 * smoothstep(-150, -112, x) * smoothstep(175, 130, x) * smoothstep(-566, -596, z) * smoothstep(-765, -735, z)); // sotobosque del pinar y Camp de Mart, al otro lado del paseo
+    if (x < -208) v = Math.max(v, smoothstep(-208, -226, x) * smoothstep(-196, -172, 0.5 * x + 0.866 * z) * smoothstep(48, 62, coastZ(x) - z + estreta(x)) * (0.72 + 0.8 * fbm(x / 31, z / 31, 3, 88))); // jardines entre el viaducto y los bloques de poniente
     if (p && p.dist < 62) v = Math.max(v, 0.75 * smoothstep(62, 30, p.dist) * Math.max(inner(p.s, ZONES.muralla, 24), inner(p.s, ZONES.cantonada, 24), inner(p.s, ZONES.pretori, 24), inner(p.s, ZONES.baixada, 24)));
     return clamp(v + n, 0, 1);
   }
   /** Mascaras: [arena, hierba, roca, borde de carretera, sierra]. Devuelve la distancia a la orilla. */
   function masks(x, z, g, out) {
-    const p = g.p, d = coastZ(x) - z, n = fbm(x / 22, z / 22, 3, 88), r = rockyShore(x, z); let sand = (1 - smoothstep(46, 62, d + 8 * n)) * (1 - r), near = 0, gr = verd(x, z, g.far ? null : p), rock = r * (1 - smoothstep(24, 70, d));
+    const p = g.p, d = coastZ(x) - z, n = fbm(x / 22, z / 22, 3, 88), r = rockyShore(x, z); let sand = (1 - smoothstep(46, 62, d + 8 * n + estreta(x))) * (1 - r), near = 0, gr = verd(x, z, g.far ? null : p), rock = r * (1 - smoothstep(24, 70, d));
     if (!g.far && enArena(x, z)) { const q = elip(x, z); if (q.d < 0.5) { sand = 0; gr = 0; rock = 0; } else { const e = q.d - ARENA.repla - files(q.c, q.s); if (e < 6) { gr *= smoothstep(4.6, 5.2, e); rock = 0.75 * (1 - smoothstep(0, 1.5, e)); } } }
     if (!g.far) { const q = drecera(x, z, 9), v = viaDe(x, z); if (q) { const k = 1 - smoothstep(-1, 1.5, q.d); gr *= 1 - k; rock *= 1 - k; } if (v.d < 6) { gr *= smoothstep(3.4, 5.5, v.d); } for (const s of LL) gr *= smoothstep(0, 3, outR(s, x, z)); if (!g.lid && p.dist < p.hw + 12) { const a = Math.abs(p.lat) - p.hw - sidewalk(p.s)[p.lat < 0 ? 0 : 1]; near = (1 - smoothstep(0.8, 3.5 + 1.5 * n, a)) * (1 - sand); } if (g.lid) gr = 0; }
     out[0] = clamp(sand, 0, 1); out[1] = gr; out[2] = rock; out[3] = near; out[4] = g.far ? 1 : smoothstep(85, 135, p.dist) * camp(x, z); return enArena(x, z) ? 200 : d;
@@ -334,7 +353,7 @@ function create(E) {
   const forat = (x, z, p) => { if (!inRange(p.s, ZONES.tunel) || p.dist > 16) return false; const d = dBoca(p.s); return p.lat < -CIRC.cant && p.lat > -15.2 && d > CIRC.arcs[0] - 4 && d < CIRC.arcs[1] + 4 || CIRC.forats.some(([o, a, b]) => ((d - o) / (a + 1.3)) ** 2 + (p.lat / (b + 1.3)) ** 2 < 1); };
   /** Donde no se planta nada de radio R: lo construido con aire alrededor, la via, los atajos, el anfiteatro y el acueducto. */
   function keep(x, z, R = 0) {
-    if (LL.some((r) => outR(r, x, z) < R + 3) || viaDe(x, z).d < R + 5 || (drecera(x, z)?.d ?? 99) < R + 2.5) return true;
+    if (LL.some((r) => outR(r, x, z) < R + 3) || Math.hypot(x - ARC.x, z - ARC.z) < ARC.r + R || enGraons(x, z, R - 4) || viaDe(x, z).d < R + 5 || (drecera(x, z)?.d ?? 99) < R + 2.5) return true;
     { const c = circ(x, z); if (c.v > CIRC.v0 - 3 - R && c.w < CIRC.w1 + 3 + R && c.d < 1 + R || c.v > 20 && c.d < 19 + R && Math.abs(c.w) < 40 + R) return true; }
     if (x > 250 && z < -340) for (let i = 1; i < MURALLA.NE.length; i++) if (seg(MURALLA.NE[i - 1], MURALLA.NE[i], x, z).d < 3 + R) return true;
     if (enArena(x, z, 20) && elip(x, z).d < 26 + R) return true; if (Math.abs(x - PONT.x) < 4 + R && z < PONT.z0 + 4 && z > PONT.z1 - 4) return true;
@@ -344,7 +363,7 @@ function create(E) {
   const LLOC = {
     ...SOLARS, SOLARS, ARENA, arena: { x: 0, z: 0, a: ARENA.a, b: ARENA.b }, elip, files, MURALLA, MIRADOR, cavea: (x, z) => cavea(x, z, vessant(x, z)), cim, facana, PONT, TURONS, BALAST, BOCA_TREN, VOLTA, CIRC, circ, dBoca, vora, outR,
     VIA: via, viaL, viaBoca: viaL[iBoca], via: viaDe, viaAt, PASSOS: [], dreceres, drecera, obertures: [], verd, camp,
-    FOSSES, FONS, embut, subsol: (x, z, h) => h, tapat: (x, z, p) => enArena(x, z) && enFossa(x, z) || bocaTren(x, z) || forat(x, z, p), volat: (x, z) => enArena(x, z) && elip(x, z).d < 1, keep, tall: () => 0,
+    ARC, GRAONS, fi, FOSSES, FONS, embut, subsol: (x, z, h) => h, tapat: (x, z, p) => enArena(x, z) && enFossa(x, z) || bocaTren(x, z) || forat(x, z, p), volat: (x, z) => enArena(x, z) && elip(x, z).d < 1, keep, tall: () => 0,
   };
   return { LLOC, coastZ, COSTA, rockyShore, naturalHeight, heightAt, terraceAt, terrace, detailAt, sidewalk, surfaceAt, ferm, farHeight, still, uplift, masks };
 }

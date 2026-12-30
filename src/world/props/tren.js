@@ -143,7 +143,7 @@ export function trenNuria(ctx) {
 }
 
 /** Regional de la costa: tres coches entre la estacion de poniente y el tunel, sin pasos a nivel (la via va por alto). A la salida espera a
- *  que quien juega llegue al viaducto o al paseo para cruzarse con el; si no viene nadie, se va a su hora. */
+ *  que quien juega llegue al viaducto o al paseo para cruzarse con el; si no viene nadie, se va a su hora. En una sala no espera a nadie: va con el reloj comun, y todos lo ven en el mismo sitio. */
 export function trenTarragona(ctx) {
   const L = ctx.track.LLOC, Z = ctx.track.ZONES, LARG = 17.2, HUEC = 0.46, MIG = 1.5 * LARG + HUEC, e = L.ESTACIO, A = Math.max(MIG + 4, e ? L.via(e.x, e.z).l : 0), B = L.viaBoca + MIG + 3, PARA = 9, TUNEL = 8;
   const V = viatge(A, B, () => 23, 0.8), T1 = PARA + V.dura, T2 = T1 + TUNEL, ciclo = T2 + V.dura;
@@ -151,7 +151,9 @@ export function trenTarragona(ctx) {
   // paradas: instante en que ya puede salir, punto de la carretera donde se quiere el cruce, lo que tarda el tren en llegar alli y lo mas que espera
   const lp = L.via(ctx.track.sample(Z.puente[0] + 45, 0, {}).x, ctx.track.sample(Z.puente[0] + 45, 0, {}).z).l, fins = (l0, l) => { for (let t = 0; t < V.dura; t += 0.1) if (Math.abs(pos((l0 === A ? PARA : T2) + t) - l) < 3) return t; return V.dura; };
   const PAR = [{ t: PARA, s: Z.puente[0] + 20, v: fins(A, lp), max: 32 }, { t: T2, s: Z.paseo[0] + 60, v: fins(B, L.viaBoca - 330), max: 32 }]; let esperat = 0, previa = 0, ritme = 32;
+  const VERD = 3.75, SORTIDA = 4.6; // s de horario entre T0 y el verde, los mismos que jugando solo; y s que da la sala entre el aviso y el verde: en ellos arranca de parado
   const reten = (tren, h) => {
+    if (ctx.net?.cursa) { const t = ctx.net.marca(h), x = t === null ? 0 : Math.max(0, 1 + t / SORTIDA); tren.T = tren.T0 + VERD + (t > 0 ? t : (x * x - 1) * SORTIDA / 2) - h; return false; }
     const me = ctx.vehicles?.player ?? ctx.vehicles?.list?.[0]; if (me && !me.frozen) ritme += (Math.min(48, Math.max(22, me.speedAbs)) - ritme) * Math.min(1, h / 7);
     if (previa > 0) { previa -= h; return true; } const t = ((tren.T % ciclo) + ciclo) % ciclo, q = PAR.find((x) => t < x.t && t + h >= x.t); if (!q) return false;
     if (me?.trackPos && (esperat += h) < q.max && wrapS(q.s - me.trackPos.s) / ritme > q.v) return true;

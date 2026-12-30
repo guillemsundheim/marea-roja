@@ -60,13 +60,13 @@ export function sowRocks() {
     const x = ROQUES ? triaRoca(r) : r() < 0.86 ? 530 + r() * 330 : -820 + r() * 170, d = (r() - 0.62) * 34, z = T.coastZ(x) - d; if (!free(x, z)) continue; const y = T.heightAt(x, z); if (y < -8 || y > 7) continue; if (r() > 0.55) continue; put(x, z, 0.5 + 3.4 * r() ** 2.6, p.dist < 45);
   }
   if (T.PUNTA) {
-  // la Punta: bloques dorados al pie de los muros y rompiente, y los espigones de escollera
-  const suelta = (x, z, d) => x < 250 && z < 69 && d < -1; // playa por donde pasa un coche: ahi no se dejan bloques sin choque
-  const built = (x, z) => T.terraceAt(x, z, T.project(x, z, p)) > 0 || (x > 228 && x < 263 && z > 44 && z < 55.5);
-  for (let i = 0, n = 0; i < 9000 && n < 560; i++) { const x = 232 + r() * 134, z = 18 + r() * 66, d = T.puntaRock(x, z); if (d < -9 || d > 13 || built(x, z) || (x < 263 && z < 61) || suelta(x, z, d) || !free(x, z)) continue; const y = T.heightAt(x, z); if (y < -5.5) continue; put(x, z, (0.5 + 2.3 * r() ** 2) * (y < 1.5 ? 1.15 : 0.9), false); n++; }
-  // la punta de poniente, al pie de la escalinata: bloques apretados contra el muro. El choque es una caja lisa (props/sitges.js): entre cascos redondos se encajan los coches
-  for (let x = 238.6; x < 262.5; x += 2.1) for (let z = 56.1; z < 64; z += 2.3) put(x + r() * 0.7, z + r() * 0.5, 1.25 + r() * 0.55, false);
-  for (let i = 0, n = 0; i < 900 && n < 60; i++) { const x = 238 + r() * 26, z = 64 + r() * 14, d = T.puntaRock(x, z); if (d < -7 || built(x, z) || suelta(x, z, d)) continue; put(x, z, 1.1 + 1.9 * r() * (d < 4 ? 1 : 0.6), false); n++; }
+    // la Punta: bloques dorados al pie de los muros y rompiente, y los espigones de escollera
+    const suelta = (x, z, d) => x < 250 && z < 69 && d < -1; // playa por donde pasa un coche: ahi no se dejan bloques sin choque
+    const built = (x, z) => T.terraceAt(x, z, T.project(x, z, p)) > 0 || (x > 228 && x < 263 && z > 44 && z < 55.5);
+    for (let i = 0, n = 0; i < 9000 && n < 560; i++) { const x = 232 + r() * 134, z = 18 + r() * 66, d = T.puntaRock(x, z); if (d < -9 || d > 13 || built(x, z) || (x < 263 && z < 61) || suelta(x, z, d) || !free(x, z)) continue; const y = T.heightAt(x, z); if (y < -5.5) continue; put(x, z, (0.5 + 2.3 * r() ** 2) * (y < 1.5 ? 1.15 : 0.9), false); n++; }
+    // la punta de poniente, al pie de la escalinata: bloques apretados contra el muro. El choque es una caja lisa (props/sitges.js): entre cascos redondos se encajan los coches
+    for (let x = 238.6; x < 262.5; x += 2.1) for (let z = 56.1; z < 64; z += 2.3) put(x + r() * 0.7, z + r() * 0.5, 1.25 + r() * 0.55, false);
+    for (let i = 0, n = 0; i < 900 && n < 60; i++) { const x = 238 + r() * 26, z = 64 + r() * 14, d = T.puntaRock(x, z); if (d < -7 || built(x, z) || suelta(x, z, d)) continue; put(x, z, 1.1 + 1.9 * r() * (d < 4 ? 1 : 0.6), false); n++; }
   }
   for (const [gx, len] of T.GROYNES) for (let d = -4; d < len + 3; d += 0.62) { const c = T.coastZ(gx), w = d < 0 ? 1.6 : 3.4; put(gx + (r() * 2 - 1) * w, c + d, 0.75 + r() * 0.95, d < 12); if (r() < 0.6) put(gx + (r() * 2 - 1) * 1.3, c + d, 0.8 + r() * 0.8, false); }
   return out;

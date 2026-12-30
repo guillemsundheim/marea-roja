@@ -17,7 +17,7 @@ export function offBy(x, z, size, st, tol) {
 const _l = {};
 export const cantoLosa = (x, z, size) => { const L = T.LLOC, h = size / 2, st = size > 8 ? 2 : 1; if (!L) return false; let a = -1; for (let i = 0; i <= size; i += st) for (let j = 0; j <= size; j += st) { const u = x - h + i, v = z - h + j, p = T.project(u, v, _l), k = L.tapat(u, v, p) ? 1 : L.volat(u, v, p) ? 2 : 0; if (a >= 0 && k !== a) return true; a = k; } return false; };
 /** Lado maximo de la celda de centro (x, z) a d metros de la pista: en la Punta y los espigones se parte hasta seguir cada canto. */
-export const TARGET = (d, x, z, size) => { const t = BASE(d); if (T.LLOC && size > 1 && size <= 32 && d < 130 && cantoLosa(x, z, size)) return size / 2; return size <= t && size > 1 && size <= 8 && T.detailAt(x, z) && offBy(x, z, size, 1, size > 2 ? 0.12 : 0.3) ? size / 2 : t; };
+export const TARGET = (d, x, z, size) => { const t = BASE(d); if (T.LLOC && size > 1 && size <= 32 && d < 130 && cantoLosa(x, z, size)) return size / 2; return size <= t && size > 1 && size <= 8 && T.detailAt(x, z) && offBy(x, z, size, 1, size > 2 ? 0.12 : T.LLOC?.fi?.(x, z, size) ? 0.1 : 0.3) ? size / 2 : t; };
 
 /** even: parte las celdas que tocan otra de menos de la mitad de lado (el cosido solo sabe salvar un nivel).
  *  target(d, x, z, lado): lado maximo de la celda de centro (x, z) que queda a d metros de la pista; piece(s): lado del trozo para celdas de lado s. */

@@ -30,12 +30,12 @@ export const LOOK_MAPA = {
     exposicion: 0.52, blancos: [0.980, 1, 1.045], altes: [0.996, 1, 1.004], expo: { clave: 0.70, gamma: 0.5, min: 0.6, max: 2.2 },
     grada: { gamma: 1.55, guany: 1.17, genoll: 0.90, sostre: 1.05, ombra: [-0.010, -0.003, 0.016], cian: 0.55, calid: [1.035, 1.0, 0.945], sat: 1.21, local: 0.26 }, // render/post.js: GRADA
   },
-  // Santa Tecla a mediodia: sol alto sobre el mar, cielo limpio, cumulos tierra adentro y mucho rebote calido de la piedra
+  // Santa Tecla a mediodia: sol alto sobre el mar, cielo limpio, cumulos tierra adentro y mucho rebote calido de la piedra. ombra: tinte de los neutros oscuros en la gradacion (render/post.js); aqui, pizarra y no azul marino
   tarragona: {
     sunAirmass: 1.6, rayleigh: [5.3e-6, 12.4e-6, 30.8e-6], mie: 5.5e-6, haze: 0.00028, hazeH: 120, hazeBase: 0.00005, hazeTint: [0.88, 0.99, 1.12],
     cieloSol: [0.90, 0.99, 1.22], cieloContra: [0.86, 0.99, 1.24], cieloCenit: [0.72, 0.95, 1.10], cieloBanda: [0.98, 0.99, 1.04],
     cumulos: 0.53, cirros: 0.35, nubeSol: [1.05, 0.98, 0.90],
-    ambiente: { gris: 0.34, tono: [1.06, 1, 0.93], k: 1.30 }, suelo: [0.44, 0.365, 0.27], haces: { base: 0, h: 30, k: 1 },
+    ambiente: { gris: 0.75, tono: [1.06, 1, 0.93], k: 1.30 }, ombra: [0.004, 0, -0.004], suelo: [0.44, 0.365, 0.27], haces: { base: 0, h: 30, k: 1 },
     exposicion: 0.50, blancos: [0.99, 1, 1.02],
   },
 }[MAPA];

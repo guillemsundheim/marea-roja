@@ -28,6 +28,6 @@ function pilars() {
 }
 export function voltant() {
   tria('voltant'); pilars(); tria('voltant');
-  const w1 = MITATS[0][1], e0 = MITATS[1][0], lluny = 0.40; baranda(PI + 0.42, w1(22) - lluny, 2.6); baranda(e0(22) + lluny, -0.42, 2.6);
-  fleix(PI + 0.40, w1(26) - 0.30, 4.8); fleix(e0(26) + 0.30, -0.38, 4.8);
+  const e0 = MITATS[1][0]; baranda(e0(22) + 0.40, -0.42, 2.6); // a poniente del atajo no cabe mas que un retal
+  fleix(e0(26) + 0.30, -0.38, 4.8);
 }

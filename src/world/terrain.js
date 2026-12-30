@@ -19,6 +19,7 @@ import { cotxesOmbra } from '../render/neu_llum.js';
 
 /** Obra propia de cada mapa (DEF.obra): build(M) la dibuja, fisica(phys, R, GROUPS) pone sus choques; si las hay, cova() da el tunel sin revestir, malles(mats, mesh) pone mallas sueltas y update(dt) las mueve. */
 const OBRES = { montserrat: () => import('./terrain/obra_montserrat.js'), nuria: () => import('./terrain/obra_nuria.js'), tarragona: () => import('./terrain/obra_tarragona.js') };
+const respira = () => new Promise((r) => setTimeout(r)); // suelta el hilo para que la pantalla de carga se mueva
 // Descargas y descompresion: empiezan al importar el modulo, mientras render hornea el cielo.
 let ready = Promise.all([loadWorld(), loadLayers(), OBRES[T.DEF.obra] && need(OBRES[T.DEF.obra])]); ready.catch(() => {}); // el fallo se notifica en createTerrain
 
@@ -46,13 +47,14 @@ export async function createTerrain(ctx) {
     obra.cova().forEach((g, i) => { mesh(g, m, !MOVIL || !i).name = 'cova'; }); // la boveda da sombra tambien en el movil: sin ella el sol entraba en el tunel
   }
 
-  obra?.malles?.(mats, mesh);
+  obra?.malles?.(mats, mesh); await respira();
   const phys = createPhysics(ctx, obra);
   clock('fisica', () => {
     for (const c of ground.chunks) if (c.size <= 16) phys.part(ground.pos, c.idx, 'ground', c.size <= 4);
     for (const r of road) phys.mesh(r.pos, r.idx, 'road');
     phys.mesh(M.solid.pos, M.solid.idx, 'road'); phys.walls();
   });
+  await respira();
   const rocks = clock('rocas', () => createRocks(ctx, root, mats.rocks, phys, world.rocks));
   const agulles = T.DEF.agulles ? clock('agujas', () => createAgulles(ctx, root, mats.rocks, phys)) : null;
   const turf = clock('hierba', () => createTurf(ctx, root, world.turf));
@@ -73,6 +75,6 @@ export async function createTerrain(ctx) {
     /** Salidas del paseo a la playa [{ s, w }] y pasos de cebra (s). */
     beachGaps: layout.beachGaps, crosswalks: layout.CROSSWALKS, rails: layout.PRETIL ? [...layout.rails, layout.PRETIL] : layout.rails,
   };
-  if (MOVIL) { M.buckets.clear(); M.solid.pos = M.solid.idx = null; for (const r of road) r.pos = r.idx = null; } // listas sueltas de JS: decenas de MB que los cierres de arriba retendrian
+  M.buckets.clear(); M.solid.pos = M.solid.idx = null; for (const r of road) r.pos = r.idx = null; // listas sueltas de JS: decenas de MB que los cierres de arriba retendrian
   return api;
 }

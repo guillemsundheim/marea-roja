@@ -118,7 +118,7 @@ function tunnelGLSL() {
   const calat = C ? `
   { vec2 cv = p.xz - vec2(${f(ca.x)}, ${f(ca.z)}); float ct = dot(cv, vec2(${f((cb.x - ca.x) / cl)}, ${f((cb.z - ca.z) / cl)})), cg = dot(cv, vec2(${f((cb.z - ca.z) / cl)}, ${f((ca.x - cb.x) / cl)}));
     float ck = smoothstep(-1.0, 1.0, ct) * (1.0 - smoothstep(${f(cl - 1)}, ${f(cl + 1)}, ct));
-    inside *= 1.0 - ck * step(-3.0, cg) * smoothstep(${f(C ? C.cant - 0.6 : 0)}, ${f(C ? C.cant - 0.1 : 0)}, best); d = min(d, 6.0 + 1.3 * max(0.0, -cg) + 99.0 * (1.0 - ck)); }` : '';
+    inside *= 1.0 - ck * step(-3.0, cg) * smoothstep(${f(C ? C.cant - 0.6 : 0)}, ${f(C ? C.cant - 0.1 : 0)}, best); d = min(d, 6.0 + 1.3 * max(0.0, -cg) + 1.3 * max(0.0, max(-ct, ct - ${f(cl)}))); }` : '';
   return /* glsl */`
 float mrSkyVis(vec3 p){${axisGLSL(A, px, 9, '1.0')}
   float inside = (1.0 - smoothstep(${v ? `${f(r)}, ${f(r + 1)}` : track.DEF.cova ? '10.5, 11.5' : '8.6, 9.6'}, best)) * (1.0 - smoothstep(${v ? `${f(v.top + 1.4)}, ${f(v.top + 2.4)}` : '8.5, 9.5'}, p.y - y));

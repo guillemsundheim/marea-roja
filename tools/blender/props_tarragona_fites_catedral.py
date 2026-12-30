@@ -6,7 +6,7 @@ from props_sitges_esglesia import ruido, tono, piedra, quads, malla, lineas, arc
 from props_montserrat_monestir import sil, pany, pedres, plors, aigua, quadre, oest, est, sud, nord
 TAU, HP = 2 * np.pi, math.pi / 2
 HX = lambda c: A(*hexc(c))
-BLANC, MEL, DAURAT, TORRE = HX('#f1eee8'), HX('#dcae80'), HX('#dfc6a2'), HX('#ead9b8')      # caliza de arriba, portal, naves de sillar dorado, campanario
+BLANC, MEL, DAURAT, TORRE = HX('#f3eadb'), HX('#dcae80'), HX('#dfc6a2'), HX('#ead9b8')      # caliza de arriba, portal, naves de sillar dorado, campanario
 CIMB, SOCOL, PORTA, VIDRE = HX('#ead8b4'), HX('#dccaa8'), HX('#4d2a22'), HX('#39444d')      # cimborrio, sillar bajo de la torre, puertas, vidrio
 LLOSA, TEULA, OCRE, VERDT, FERRO = HX('#a8937f'), piedra((.94, .84, .74), .16, 2.6), HX('#c39a45'), HX('#66743c'), HX('#23282a')   # losas de cubierta, teja, cupula de Santa Tecla
 FOSC = HX('#15171a')
@@ -14,6 +14,23 @@ FOSC = HX('#15171a')
 _pedres = pedres
 def pedres(m, *a, **k):
     if not m.lod: _pedres(m, *a, **k)
+
+@fina
+def carreu(m, x0, x1, y0, y1, col, hu=(), talla=None, h=.62, w=1.35, z=.014, junta=.0, to=.05, lay='llis'):
+    """Silleria labrada: un quad liso por sillar, cada uno de su tono, sobre el muro que hace de junta. hu = huecos (x0, x1, y0, y1);
+    talla(ya, yb) = tramos (a, b) que esa hilada no puede pisar. Solo de cerca."""
+    if m.lod: return
+    r, P, K = m.rng, [], []; n = max(1, round((y1 - y0) / h)); Y = np.linspace(y0, y1, n + 1); g = junta / 2
+    for j, (a, b) in enumerate(zip(Y[:-1], Y[1:])):
+        T = [(x0, x1)]
+        for u, v in [(p, q) for p, q, c, d in hu if c < b - .02 and d > a + .02] + (list(talla(a, b)) if talla else []): T = [t for p, q in T for t in ((p, min(q, u)), (max(p, v), q)) if t[1] - t[0] > .12]
+        for p, q in T:
+            k = max(1, round((q - p) / w)); X = np.linspace(p, q, k + 1); X[1:-1] += (.25 if j % 2 else -.25) * (q - p) / k + r.uniform(-.1, .1, k - 1) * (q - p) / k
+            for u, v in zip(X[:-1], X[1:]): P.append([(u + g, a + g, z), (v - g, a + g, z), (v - g, b - g, z), (u + g, b - g, z)]); K.append((1 + np.clip(r.normal(0, to), -2 * to, 1.4 * to)) * A(1, r.uniform(.985, 1.005), r.uniform(.95, 1.02)))
+    if P: k = np.repeat(np.array(K), 4, 0); quads(m, P, lay, lambda P: np.clip(col(P) * k, 0, 1))
+def blanca(m, x0, x1, y0, y1, col, H=3., W=1.6):
+    """Pano liso de la caliza de arriba, con sus sillares por encima."""
+    X, Y = (lineas(x0, x1, W, ()), lineas(y0, y1, H, ())) if not m.lod else ((x0, x1), lineas(y0, y1, 12, ())); quads(m, malla([[(x, y, 0) for x in X] for y in Y]), 'llis', col); carreu(m, x0, x1, y0, y1, col)
 
 # ---------------------------------------------------------------- piezas goticas
 def ogiva(xc, w, y0, ys, h, n):
@@ -47,12 +64,14 @@ def prisma(m, x, z, prof, k, lay, col, rot=None, esc=2., tanca=0.):
     (sil(m, malla(P), col, esc) if lay == 'sil' else quads(m, malla(P), lay, col))
     if tanca: r, y = prof[-1]; quads(m, [((x, y + tanca, z), P[-1][i], P[-1][i + 1], P[-1][i + 1]) for i in range(k)], 'stucco' if lay == 'sil' else lay, col)
 def agulla(m, x, y, z, b, h, col, fust=.0, ganxos=5, bola=True):
-    """Pinaculo: fuste cuadrado con gablete y piramide de ganchos (silueta dentada)."""
+    """Pinaculo: fuste cuadrado con gablete y piramide de ganchos en las aristas."""
     if fust and m.lod: prisma(m, x, z, [(b, y), (b, y + fust), (0, y + fust + h)], 4, 'stucco', col); return
     if fust: prisma(m, x, z, [(b, y), (b, y + fust), (b * 1.22, y + fust)], 4, 'stucco', col)
-    y += fust; g = m.q(ganxos, 0); P = [(b * 1.0, y)]
-    for i in range(g): t = (i + .75) / (g + .6); r = b * (1 - t); P += [(r * .96, y + h * (t - .035)), (r + b * .24, y + h * (t + .02))]
-    P += [(b * .06, y + h * .96)] if g else []; P += [(b * .2, y + h * .985), (0, y + h * 1.05)] if bola and g else [(0, y + h)]; prisma(m, x, z, P, 4, 'stucco', col)
+    y += fust; g = m.q(ganxos, 0); P = [(b * 1.0, y)] + ([(b * .07, y + h * .93), (b * .24, y + h * .965), (b * .2, y + h * 1.0), (0, y + h * 1.05)] if bola and g else [(0, y + h)]); prisma(m, x, z, P, 4, 'stucco', col); Q = []; e, k = b * .17, h * .042
+    for i in range(g):
+        t = (i + .6) / (g + .5); r = b * (1 - t)
+        for u, v in ((1, 1), (1, -1), (-1, -1), (-1, 1)): p, q = ((x + u * (r - e), y + h * t - k, z + v * r), (x + u * r, y + h * t - k, z + v * (r - e)))[::u * v]; T = (x + u * (r + e * 1.3), y + h * t + k * .7, z + v * (r + e * 1.3)); B = (x + u * (r - e * .6), y + h * t + k * 1.1, z + v * (r - e * .6)); Q += [(p, T, B, B), (T, q, B, B), (q, T, p, p)]
+    Q and quads(m, Q, 'stucco', np.asarray(col) * .95)
 @fina
 def dents(m, x0, x1, y, pas, col, w=.4, h=.55, v=.32, banda=.35, z=0.):
     """Cornisa con arquillos: listel volado y ristra de mensulas con su sombra."""
@@ -64,8 +83,8 @@ def cos_(m, x0, x1, y0, y1, z0, z1, lay, col, cares='xXyYzZ', **k): m.box(((x0 +
 def sant(m, x, y, z, h, col, fi=False):
     """Figura de pie con manto: medio torno de cuatro lados (el doble y con brazo si es fi); de lejos, una tira clara."""
     if m.lod: m.raw('U', [(x + a * h, y + b * h, z + c * h) for a, b, c in ((-.15, 0, .02), (0, 0, .12), (.15, 0, .02), (.12, .84, .02), (0, 1, .08), (-.12, .84, .02))], [(-1, 0, 1), (0, 0, 1), (1, 0, 1), (1, 0, 1), (0, .3, 1), (-1, 0, 1)], [(0, 0)] * 6, [[0, 1, 4], [0, 4, 5], [1, 2, 3], [1, 3, 4]], 'stucco', col=col, ao=False); return
-    t = np.linspace(-1.9, 1.9, 9 if fi else 5); f = m.rng.uniform(0, 6.28); g = 1 + .16 * np.cos(t * 3.6 + f); R = [(0, .17, .14), (.5, .15, .125), (.79, .16, .10), (.85, .055, .05), (.925, .08, .08), (1., .02, .02)]
-    m.grid([[(x + math.sin(s) * a * h * (g[j] if b < .7 else 1), y + b * h, z + math.cos(s) * c * h * (g[j] if b < .7 else 1)) for j, s in enumerate(t)] for b, a, c in R], 'stucco', col=np.clip(col * m.rng.uniform(.85, 1.06, (len(R), len(t)))[..., None], 0, 1))
+    t = np.linspace(-1.9, 1.9, 9 if fi else 5); f = m.rng.uniform(0, 6.28); g = 1 + .16 * np.cos(t * 3.6 + f); R = [(0, .15, .12), (.34, .128, .115), (.6, .146, .145), (.765, .142, .09), (.82, .10, .07), (.845, .05, .05), (.885, .068, .075), (.945, .066, .07), (1., .02, .03)]
+    m.grid([[(x + math.sin(s) * a * h * (g[j] if b < .7 else 1), y + b * h, z + math.cos(s) * c * h * (g[j] if b < .7 else 1)) for j, s in enumerate(t)] for b, a, c in R], 'stucco', col=np.clip(col * (m.rng.uniform(.88, 1.04, (len(R), len(t))) * np.where(np.array(R)[:, :1] < .8, np.where(np.arange(len(t)) % 2, .55, 1.12)[None], .92))[..., None], 0, 1))
     if fi: m.tube([(x + .15 * h, y + .75 * h, z), (x + .17 * h, y + .58 * h, z + .09 * h), (x + .02 * h, y + .64 * h, z + .15 * h)], np.array([.055, .05, .035]) * h, 5, 'stucco', caps=False, col=col * .94); m.tube([(x - .15 * h, y + .75 * h, z), (x - .18 * h, y + .56 * h, z + .02 * h), (x - .15 * h, y + .42 * h, z + .1 * h)], np.array([.055, .05, .035]) * h, 5, 'stucco', caps=False, col=col * .9); m.ball((x, y + .925 * h, z + .02 * h), .075 * h, 8, 6, 'stucco', col=col)
 
 # ---------------------------------------------------------------- fachada
@@ -87,25 +106,29 @@ def roseta(m):
 CIM = lambda x: 28.2 - max(0., abs(x) - 5.4) * 1.15
 def alt(m):
     """Pano blanco de arriba, con el hueco del roseton, los munones del hastial y los contrafuertes."""
-    L = m.lod; col = tono(BLANC, .05, 28.4, .16, 2.2, .04, 12); n = m.q(32, 18); X = 7.15
+    L = m.lod; col = tono(BLANC, .04, 28.4, .16, 2.2, .04, 12); n = m.q(32, 18); X = 7.15
     def vora(a):
         c, s = math.cos(a), math.sin(a); r = 40.
         for k in np.linspace(5.6, 13, 75):
-            if abs(k * c) > X or YR + k * s > CIM(k * c) or YR + k * s < 11.6: r = k; break
+            if abs(k * c) > X or YR + k * s > CIM(k * c) or YR + k * s < 13.9: r = k; break     # por debajo asomaria dentro de las arquivoltas
         return r
-    A0 = np.linspace(0, TAU, n + 1); I = np.array([(5.45 * math.cos(a), YR + 5.45 * math.sin(a)) for a in A0]); O = np.array([(min(X, max(-X, vora(a) * math.cos(a))), YR + vora(a) * math.sin(a)) for a in A0]); sil(m, [((*I[i], 0), (*O[i], 0), (*O[i + 1], 0), (*I[i + 1], 0)) for i in range(n)], col, 2.2)
+    A0 = np.linspace(0, TAU, n + 1); I = np.array([(5.45 * math.cos(a), YR + 5.45 * math.sin(a)) for a in A0]); O = np.array([(min(X, max(-X, vora(a) * math.cos(a))), YR + vora(a) * math.sin(a)) for a in A0]); sil(m, [((*I[i], 0), (*O[i], 0), (*O[i + 1], 0), (*I[i + 1], 0)) for i in range(n)], col, 2.2, 'llis')
     for s in (-1, 1): quads(m, [((s * a, CIM(a), 0), (s * b, CIM(b), 0), (s * b, CIM(b), -1.3), (s * a, CIM(a), -1.3))[::s] for a, b in ((0, 5.4), (5.4, X))], 'stucco', BLANC * .9)
+    # trasdos: desde el camino de arriba se ve por detras lo que sobresale de las cubiertas
+    T = [(-11.2, -10.05, 12, 26.4, 26.4), (-10.05, -X, 12, 28, 28), (-X, -5.4, 24, CIM(X), 28.2), (-5.4, 5.4, 24, 28.2, 28.2), (5.4, X, 24, 28.2, CIM(X)), (X, 10.05, 12, 28, 28), (10.05, 11.2, 12, 26.4, 26.4)]; sil(m, [((b, y, -1.3), (a, y, -1.3), (a, p, -1.3), (b, q, -1.3)) for a, b, y, p, q in T], col, 2.2, 'llis')
+    sil(m, [((s * X, 24, 0), (s * X, 24, -1.3), (s * X, 28, -1.3), (s * X, 28, 0))[::s] for s in (-1, 1)] + [((s * 10.05, 26, .9), (s * 10.05, 26, -1.3), (s * 10.05, 28, -1.3), (s * 10.05, 28, .9))[::-s] for s in (-1, 1)], col, 2.2, 'llis')
     fina(M.box)(m, (0, 28.0, .12), (11.4, .32, .3), 'stucco', ch=0, faces='xXyYZ', col=BLANC * .92)
-    if not L: pedres(m, -X, -5.6, 13, 27, 60, col, h=.44); pedres(m, 5.6, X, 13, 27, 60, col, h=.44); pedres(m, -5, 5, 26, 29, 40, col, h=.44)
+    def rodo(a, b): d = min(abs(a - YR), abs(b - YR)) if (a - YR) * (b - YR) > 0 else 0.; c = math.sqrt(max(0, 5.42 ** 2 - d * d)); return [(-c, c)] if c else []
+    carreu(m, -X, X, 14.4, 26.16, col, talla=rodo); carreu(m, -5.4, 5.4, 26.16, 27.8, col, h=.55, talla=rodo)
     for s in (-1, 1):
         fina(quads)(m, [quadre(s * 6.4 - .45, s * 6.4 + .45, 15.4, 16.7, .02)], 'matte', FOSC)
         # munon: borde de fuera en rampa con ganchos y ventana de dos luces
         q = [(1.2, 28.2), (5.5, 28.2), (3.35, 32.6), (1.2, 32.7)]; F = [(s * x, y) for x, y in q][::s]; zf, zb = .02, -1.15
         w0, w1, a, b = 2.05, 3.05, 29.0, 31.0   # hueco
-        if L: sil(m, [tuple((*p, zf) for p in F), tuple((*p, zb) for p in F[::-1])], col, 2.2); fina(quads)(m, [quadre(*sorted((s * w0, s * w1)), a, b, z) for z in (zf + .04,)], 'matte', HX('#7f95ab')); fina(quads)(m, [quadre(*sorted((s * w0, s * w1)), a, b, zb - .04)[::-1]], 'matte', HX('#7f95ab'))
+        if L: sil(m, [tuple((*p, zf) for p in F), tuple((*p, zb) for p in F[::-1])], col, 2.2, 'llis'); fina(quads)(m, [quadre(*sorted((s * w0, s * w1)), a, b, z) for z in (zf + .04,)], 'matte', HX('#7f95ab')); fina(quads)(m, [quadre(*sorted((s * w0, s * w1)), a, b, zb - .04)[::-1]], 'matte', HX('#7f95ab'))
         else:
             tros = [[(1.2, 28.2), (w0, 28.2), (w0, 32.67), (1.2, 32.7)], [(w0, 28.2), (w1, 28.2), (w1, a), (w0, a)], [(w0, b), (w1, b), (w1, 32.61), (w0, 32.67)], [(w1, 28.2), (5.5, 28.2), (3.35, 32.6), (w1, 32.61)]]
-            for t in tros: f = [(s * x, y) for x, y in t][::s]; sil(m, [tuple((*p, zf) for p in f), tuple((*p, zb) for p in f[::-1])], col, 2.2)
+            for t in tros: f = [(s * x, y) for x, y in t][::s]; sil(m, [tuple((*p, zf) for p in f), tuple((*p, zb) for p in f[::-1])], col, 2.2, 'llis')
             H = [(w0, a), (w1, a), (w1, b), (w0, b)]; quads(m, [((s * H[i][0], H[i][1], zf), (s * H[(i + 1) % 4][0], H[(i + 1) % 4][1], zf), (s * H[(i + 1) % 4][0], H[(i + 1) % 4][1], zb), (s * H[i][0], H[i][1], zb))[::s] for i in range(4)], 'stucco', BLANC * .85)
             for z in (-.5,): cinta(m, [(s * 2.55, a), (s * 2.55, 30.2)], .12, z, BLANC); cinta(m, [(s * 2.55, a), (s * 2.55, 30.2)][::-1], .12, z - .02, BLANC); cos_(m, *sorted((s * w0, s * w1)), 30.35, b, z - .08, z + .02, 'stucco', BLANC * .95, 'yzZ')
         quads(m, [((s * 1.2, 28.2, zf), (s * 1.2, 32.7, zf), (s * 1.2, 32.7, zb), (s * 1.2, 28.2, zb))[::-s], ((s * 1.2, 32.7, zf), (s * 3.35, 32.6, zf), (s * 3.35, 32.6, zb), (s * 1.2, 32.7, zb))[::s], ((s * 3.35, 32.6, zf), (s * 5.5, 28.2, zf), (s * 5.5, 28.2, zb), (s * 3.35, 32.6, zb))[::s]], 'stucco', BLANC * .93)
@@ -113,9 +136,9 @@ def alt(m):
         # contrafuerte: cuerpo de frente y ala retranqueada, con su corona de gabletes
         for a, b, z, t in ((7.1, 10.05, 2.2, 28.0), (10.05, 11.2, .9, 26.4)):
             c = lambda P: col(P); x0, x1 = sorted((s * a, s * b)); Y = [0, t]
-            with m.at(0, 0, z): pany(m, x0, x1, 8 if a < 8 else 0, t, col, H=3, W=1.6, esc=2.2, lod=12, pla=.35)
-            with (est(m, x1) if s > 0 else oest(m, x0)): pany(m, *sorted((-s * z, -s * (-1.3))), 0, t, col, H=3, W=1.8, esc=2.2, lod=12, pla=.35)
-            with (oest(m, x0) if s > 0 else est(m, x1)): pany(m, *sorted((s * z, 0)), 12 if a < 8 else t - 1, t, col, H=3, W=2.2, esc=2.2, lod=12, pla=.35)
+            with m.at(0, 0, z): blanca(m, x0, x1, 8 if a < 8 else 0, t, col)
+            with (est(m, x1) if s > 0 else oest(m, x0)): blanca(m, *sorted((-s * z, -s * (-1.3))), 0, t, col, W=1.8)
+            with (oest(m, x0) if s > 0 else est(m, x1)): blanca(m, *sorted((s * z, 0)), 12 if a < 8 else t - 1, t, col, W=2.2)
             cos_(m, x0 - .3, x1 + .3, t - .1, t + .35, -1.2, z + .35, 'stucco', BLANC * .93)
             if L: fina(quads)(m, [quadre(x0 - .1, x1 + .1, t - 1.5, t - .1, z + .1)], 'matte', BLANC * .62)
             else:
@@ -129,7 +152,7 @@ def bancada(m, L_, n, z0=0., tapes=''):
     """Tramo de jamba de L_ m por x: zocalo con arqueria ciega, apostoles sobre la repisa y doseletes. z0 = plano del fondo."""
     P1, Y2 = MEL * .55 + BLANC * .45, 7.3; c = piedra(MEL, .14, .8); zs = z0 + .55
     sil(m, [quadre(0, L_, 0, .35, zs + .14), quadre(0, L_, .35, 3.0, zs)], piedra(P1, .12, .9), 2); quads(m, [((0, .35, zs + .14), (L_, .35, zs + .14), (L_, .35, zs), (0, .35, zs)), ((0, 3.0, zs + .16), (L_, 3.0, zs + .16), (L_, 3.22, zs + .1), (0, 3.22, zs + .1)), ((0, 3.22, zs + .1), (L_, 3.22, zs + .1), (L_, 3.22, z0), (0, 3.22, z0)), ((0, 3.0, zs), (L_, 3.0, zs), (L_, 3.0, zs + .16), (0, 3.0, zs + .16))[::-1]], 'stucco', BLANC * .93)
-    quads(m, [quadre(0, L_, 3.2, 6.4, z0)], 'stucco', MEL * .5)
+    quads(m, [quadre(0, L_, 3.2, 6.4, z0)], 'stucco', MEL * .5); quads(m, [((x, a, z0 - .3), (x, a, z), (x, b, z), (x, b, z0 - .3))[::-1 if x else 1] for x in (0, L_) for a, b, z in ((0, .35, zs + .14), (.35, 3.0, zs), (3.0, 3.22, zs + .12), (6.3, Y2 + .1, z0 + .55))], 'stucco', P1 * .9)     # costados: sin ellos se ve el cielo por la junta de dos tramos
     k = max(1, round(L_ / m.q(.62, 1.4)))
     for i in range(k):
         x = (i + .5) * L_ / k; w = L_ / k * .33
@@ -175,7 +198,7 @@ def portal(m):
     with m.at(WD, 0, ZD, ry=-g): bancada(m, l, 5)
     with m.at(-WP, 0, ZP, ry=g): bancada(m, l, 5)
     for s in (-1, 1):
-        x0 = s * 7.35 if s > 0 else -11.35
+        x0 = s * 7.35 if s > 0 else -11.35; quads(m, [((s * 7.1, 0, ZP), (s * 7.4, 0, ZP), (s * 7.4, 8.2, ZP), (s * 7.1, 8.2, ZP))[::s], ((s * 7.35, 0, ZP - .2), (s * 7.35, 0, ZP + .45), (s * 7.35, 8.2, ZP + .45), (s * 7.35, 8.2, ZP - .2))[::s]], 'stucco', MEL * .5 + BLANC * .35)
         with m.at(x0, 0, ZP + .45): bancada(m, 4.0, 3)
         with (m.at(11.35, 0, ZP + .45, ry=HP) if s > 0 else m.at(-11.35, 0, 0, ry=-HP)): bancada(m, ZP + .45, 2, -.3)
         x = s * 9.45; y = 7.6; z = ZP - .1; w = 1.2   # pilar con traceria ciega y piramide de ganchos
@@ -197,6 +220,7 @@ def laterals(m):
                 k = m.q(16, 9); p, q = cercle(xc, 10.4, a, k), cercle(xc, 10.4, b, k); fina(quads)(m, [((*p[j], za), (*p[j + 1], za), (*q[j + 1], zb), (*q[j], zb)) for j in range(k)], 'stucco', DAURAT * (.95, .75, .62)[i])
             disc(m, xc, 10.4, 1.2, .03, 'gloss' if not L else 'matte', VIDRE, m.q(12, 8)); L or [cinta(m, [(xc + .3 * math.cos(a), 10.4 + .3 * math.sin(a)), (xc + 1.18 * math.cos(a), 10.4 + 1.18 * math.sin(a))], .1, .06, DAURAT) for a in np.arange(6) * TAU / 6]
         cos_(m, x0 - .1, x1 + .1, 15.3, 15.7, -1.2, z + .25, 'stucco', DAURAT * .9)
+        sil(m, [((x1, 11.5, -1.2), (x0, 11.5, -1.2), (x0, 15.4, -1.2), (x1, 15.4, -1.2)), ((s * 19.6, 0, z), (s * 19.6, 0, -1.2), (s * 19.6, 15.4, -1.2), (s * 19.6, 15.4, z))[::s], ((s * 19.6, 0, -1.2), (s * 16.4, 0, -1.2), (s * 16.4, 11.5, -1.2), (s * 19.6, 11.5, -1.2))[::s]], col, 2.2)     # trasdos y canto de lo que asoma del tejado
 
 # ---------------------------------------------------------------- naves, transepto, cimborrio y abside
 XN, ZT0, ZT1, XT, YN = 8.4, -53.5, -70.5, 28.2, 24.8      # muro de la nave, transepto (de delante atras) y su semilargo, alto de los muros
@@ -212,10 +236,10 @@ def naus(m):
                 finestral(m, x, 2.0, 14.6, 20.0, 3.0, DAURAT, 1.1, .5)
             dents(m, a, b, YN, 1.7, DAURAT * .97, .62, .7)
             for z in (-13.5, -25.5, -37.5, -49.5): x = -s * z; cos_(m, x - .85, x + .85, 12, YN - .4, 0, 1.15, 'stucco', piedra(DAURAT * .97, .12, 1.)(np.array([[x, 18., 0]]))[0], 'xXZY')
-        aigua(m, *(((s * (XN + .5), YN + .35, 0 if s > 0 else ZT0), (s * (XN + .5), YN + .35, ZT0 if s > 0 else 0), (0, 26.6, ZT0 if s > 0 else 0), (0, 26.6, 0 if s > 0 else ZT0))), 8, 2, piedra(LLOSA, .14, 1.6), 'stucco')
+        aigua(m, *(((s * (XN + .5), YN + .35, -1.2 if s > 0 else ZT0), (s * (XN + .5), YN + .35, ZT0 if s > 0 else -1.2), (0, 26.6, ZT0 if s > 0 else -1.2), (0, 26.6, -1.2 if s > 0 else ZT0))), 8, 2, piedra(LLOSA, .14, 1.6), 'stucco')
         # nave lateral con su tejado de una agua
         with f(m, s * 16.6): a, b = sorted((s * .5, -s * ZT0)); pany(m, a, b, 0, 12.4, tono(DAURAT, .09, 12.4, .2, 1.5, .16), H=4.2, W=7, lod=10); cos_(m, a, b, 11.9, 12.3, 0, .4, 'stucco', DAURAT * .92, 'yYZ')
-        aigua(m, *(((s * 17, 12.5, 0 if s > 0 else ZT0), (s * 17, 12.5, ZT0 if s > 0 else 0), (s * XN, 14.4, ZT0 if s > 0 else 0), (s * XN, 14.4, 0 if s > 0 else ZT0))), 8, 2, TEULA)
+        aigua(m, *(((s * 17, 12.5, -1.1 if s > 0 else ZT0), (s * 17, 12.5, ZT0 if s > 0 else -1.1), (s * XN, 14.4, ZT0 if s > 0 else -1.1), (s * XN, 14.4, -1.1 if s > 0 else ZT0))), 8, 2, TEULA)
     quads(m, [((-XN, 0, -1.25), (XN, 0, -1.25), (XN, 26, -1.25), (-XN, 26, -1.25))[::-1]], 'matte', FOSC)   # tapa del trasdos
 def transepte(m):
     L = m.lod; col = tono(DAURAT * 1.02, .08, YN, .22, 2., .14)
@@ -375,10 +399,10 @@ def catedral(m):
 # ---------------------------------------------------------------- escalinata
 def escales(m):
     """Placeta (Pla de la Seu) delante de la fachada y escalinata hacia la calle Mayor. Origen: el de la catedral; la placeta llega a z = 26."""
-    L = m.lod; W = 9.5; col = piedra(HX('#a9977c'), .2, .9); X = lineas(-20, 20, m.q(4, 14), ()); Z = lineas(-2, 26, m.q(4, 14), ()); quads(m, malla([[(x, .06, z) for x in X] for z in Z[::-1]]), 'sil' if False else 'tilefloor', piedra(HX('#b9aea0'), .18, 1.6))
+    L = m.lod; W = 9.5; col = piedra(HX('#a89c8b'), .2, .9); X = lineas(-20, 20, m.q(4, 14), ()); Z = lineas(-2, 26, m.q(4, 14), ()); sil(m, malla([[(x, .06, z) for x in X] for z in Z[::-1]]), piedra(HX('#b5a893'), .18, 1.6), 3.)
     n = m.q(20, 7); D, H = 26., 3.9; dz, dy = D / n, H / n
     for i in range(n):
-        y, z = .06 - i * dy, 26 + i * dz; quads(m, [quadre(-W, W, y - dy, y, z), ((-W, y - dy, z + dz), (W, y - dy, z + dz), (W, y - dy, z), (-W, y - dy, z))], 'stucco', col); m.lod or fina(quads)(m, [quadre(-W, W, y - .05, y, z + .01)], 'stucco', HX('#cdbd9f'))
+        y, z = .06 - i * dy, 26 + i * dz; quads(m, [quadre(-W, W, y - dy, y, z)], 'stucco', lambda P: col(P) * .78); sil(m, [((-W, y - dy, z + dz), (W, y - dy, z + dz), (W, y - dy, z), (-W, y - dy, z))], col, 3.25); m.lod or fina(quads)(m, [quadre(-W, W, y - .045, y, z + .01)], 'stucco', HX('#c6baa6'))
     for s in (-1, 1): P = [(26, .9), (26 + D, .9 - H), (26 + D, -H - 2), (26, -2.5)]; quads(m, [tuple((s * (W + e), y, z) for z, y in P)[::q] for e, q in ((0, s), (.8, -s))], 'masonry', HX('#d8c19a')); quads(m, [((s * W, .9, 26), (s * (W + .8), .9, 26), (s * (W + .8), .9 - H, 26 + D), (s * W, .9 - H, 26 + D))[::-s]], 'stucco', HX('#cbb48e')); quads(m, [((s * W, -H - 2, 26 + D), (s * (W + .8), -H - 2, 26 + D), (s * (W + .8), .9 - H, 26 + D), (s * W, .9 - H, 26 + D))[::s]], 'stucco', HX('#cbb48e'))
     if not L: m.tube([(0, 1.0, 26), (0, 1.0 - H, 26 + D)], .035, 4, 'matte', caps=False, col=FERRO); [m.rod((0, .1 - H * t, 26 + D * t), (0, 1.0 - H * t, 26 + D * t), .025, 3, 'matte', caps=False, col=FERRO) for t in np.linspace(0, 1, 7)]
     acaba(m)

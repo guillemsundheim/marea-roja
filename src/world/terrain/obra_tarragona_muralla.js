@@ -1,8 +1,8 @@
 // Muralla romana de Tarragona, de una pieza: al pie de las casas del Passeig de Sant Antoni (con su portal barroco), por la esquina nordeste y exenta sobre el
 // Passeig Arqueologic hasta el portal del Roser, con las torres del Cabiscol, del Arquebisbe y de Minerva.
-import { arcada, cami, capsa, CAR, CIC, mata, megalits, muralla, pla, punt, torre } from './obra_roma.js';
+import { arcada, cami, capsa, CAR, CIC, megalits, muralla, pla, punt, torre } from './obra_roma.js';
 import { portal } from './obra_tarragona_portal.js';
-import { CADENES, L, MARBRE, MOVIL, O, T, U1, V, Z, cadena, clamp, cotaS, fbm, h1, hw, lerp, obre, pl, punts, salt, smoothstep, solat, vareta, vorera, FERRO } from './obra_tarragona_comu.js';
+import { CADENES, L, MARBRE, MOVIL, O, T, U1, V, Z, cadena, clamp, cotaS, fbm, h1, hw, lerp, obre, penjoll, pl, punts, salt, smoothstep, solat, vareta, vorera, FERRO } from './obra_tarragona_comu.js';
 
 /** Passeig de Sant Antoni: principio, fin, eje del portal y ejes de las torres (s). */
 const A = 750, B = 1186, SG = 1053, TORRES = [846, 888, 930, 972, 1012, 1096, 1138];
@@ -19,7 +19,7 @@ function antoni(M) {
   const alt = (s) => { const g = 1 - smoothstep(9.5, 11, Math.abs(s - SG)), H = salt(s, -1); return cotaS(s) + Math.min(1.6 + 0.35 * (s - A), 1.0 + 0.30 * (B + 4 - s), lerp(Math.max(3.4 + 0.5 * fbm(s / 7, 6, 2, 34), H + 0.75 + 0.7 * fbm(s / 13, 2, 3, 31)), 9.6, g)); };
   const y = cotaS(SG); muralla(M, C, { alt: (q) => alt(S(q)), peu: (q) => cotaS(S(q)), gruix: 2.4, ciclop: 2.5, id: 3, dos: false, menjat: 0.8, pedac: 0.35, buits: [{ u0: u(SG) - 1.75, u1: u(SG) + 1.75, y0: y - 1, y1: y + 5.45, arc: true }], to: GROC, sense: [[u(SG) - 9.6, u(SG) + 9.6]] });
   for (const s of TORRES) { const p = punts(s, -1, eA(s) + 1.12), q = T.sample(s, 0, {}), h = salt(s, -1) + 2.0 + 0.7 * h1(s); torre(M, { x: p.x, z: p.z, ux: q.tx, uz: q.tz, L: 3.9, W: 1.44, y1: p.y + h, peu: () => p.y, id: s % 17, ciclop: 2.9, menjat: 0.5, relleu: MOVIL ? 0.2 : 0.8, pedac: h1(s * 3) * 0.6, to: GROC, bomb: 0.10 }); }
-  portal(M, C, u(SG), y, 1.2); if (!MOVIL) for (let i = 0; i < 16; i++) { const s = A + 60 + i * 23 + 9 * h1(i), n = C.at(u(s)); if (Math.abs(s - SG) > 13) mata(M, punt(C, u(s), 1.2, cotaS(s) + 2.9 + (salt(s, -1) - 2.6) * h1(i * 3)), V(n.fx, 0, n.fz), 0.35 + 0.5 * h1(i * 5), { id: i, cau: 0.9 }); }
+  portal(M, C, u(SG), y, 1.2); if (!MOVIL) for (let i = 0; i < 16; i++) { const s = A + 60 + i * 23 + 9 * h1(i), n = C.at(u(s)); if (Math.abs(s - SG) > 13) penjoll(M, punt(C, u(s), 1.2, cotaS(s) + 2.9 + (salt(s, -1) - 2.6) * h1(i * 3)), V(n.fx, 0, n.fz), 0.35 + 0.5 * h1(i * 5), i + 30); }
   cadena(-1, A, B, (s) => eA(s) - 0.45 - 0.13 * (1 - smoothstep(6, 11, Math.abs(s - SG))), 3.4, 1.6);
 }
 
@@ -42,5 +42,5 @@ function exenta(M) {
   const t = (s, e, o) => { const p = punts(s, -1, e), q = T.sample(s, 0, {}), y = Math.min(...[-1, 1].map((g) => terreny(p.x + q.tx * g * 5, p.z + q.tz * g * 5))); return torre(M, { x: p.x, z: p.z, ux: q.tx, uz: q.tz, peu: () => y, ...o, y1: y + o.y1, banda: o.banda?.map((v) => y + v) }); };
   t(2165, 11.7, { L: 6.4, W: 4.4, y1: 18.6, id: 8, ciclop: 5.6, menjat: 0, merlets: 1, matacans: MOVIL ? 3 : 5, banda: [5.4, 8.6], relleu: MOVIL ? 0.2 : 0.6, to: GROC });
   t(2318, 11.6, { L: 5.4, W: 4.2, y1: 12.2, id: 9, ciclop: 6.2, menjat: 1.2, pedac: 0.3, to: GROC });
-  if (!MOVIL) for (let i = 0; i < 18; i++) { const s = E0 + 12 + i * 20 + 9 * h1(i * 7), n = C.at(u(s)); mata(M, punt(C, u(s), GX / 2, peu(u(s)) + 3.4 + 4 * h1(i * 3)), V(n.fx, 0, n.fz), 0.4 + 0.8 * h1(i * 5), { id: i + 40, cau: 1.1, to: i % 3 ? [0.40, 0.62, 0.30] : [0.56, 0.70, 0.32] }); }
+  if (!MOVIL) for (let i = 0; i < 18; i++) { const s = E0 + 12 + i * 20 + 9 * h1(i * 7), n = C.at(u(s)); penjoll(M, punt(C, u(s), GX / 2, peu(u(s)) + 3.4 + 4 * h1(i * 3)), V(n.fx, 0, n.fz), 0.4 + 0.7 * h1(i * 5), i + 60, i % 3 ? undefined : [0.27, 0.33, 0.17]); }
 }

@@ -1,8 +1,8 @@
 // Muro del hotel y del Balco del Mediterrani sobre la bajada: zocalo, pilastras, uno o dos ordenes de arcos ciegos, escalera tras la reja y, en lo alto, la
 // barandilla de forja del Balco (1889). Acaba en la roca, antes del viaducto.
-import { arcada, cami, capsa, cara, CAR, CIC, mata, pla, punt } from './obra_roma.js';
+import { arcada, cami, capsa, cara, CAR, CIC, pla, punt } from './obra_roma.js';
 import { sAt } from './obra_comu.js';
-import { CALC, L, MARBRE, MOVIL, PEDRA, T, U1, V, acera, cadena, clamp, cotaS, fbm, h1, hw, lerp, per, pl, punts, salt, smoothstep, solat, vareta, vorada, vorera } from './obra_tarragona_comu.js';
+import { CALC, L, MARBRE, MOVIL, PEDRA, T, U1, V, acera, cadena, clamp, cotaS, fbm, h1, hw, lerp, penjoll, per, pl, punts, salt, smoothstep, solat, vareta, vorada, vorera } from './obra_tarragona_comu.js';
 
 const A = 2874, B = 3107, BAL = 2948, N = 29, OR = [0.95, 1.04, 1.20], ESC = [23, 21].map((i) => 3107 - (i * (3107 - 2874)) / 29); // principio y fin del muro, principio de la barandilla del Balco, pilastras y escalera (s)
 const um0 = (a, b) => (a + b) / 2 > ESC[0] && (a + b) / 2 < ESC[1], e = (s) => pl(s, 1) + 0.9 * Math.max(0, 1 - (s - A) / 8) ** 1.7 * 0, cim = (s) => cotaS(s) + Math.max(1.1, salt(s, 1) + 0.05), VERD = { layer: L.concrete, tint: [0.055, 0.088, 0.080] };
@@ -25,7 +25,7 @@ export function build(M) {
       capsa(M, C, a, b, yc, yc + 0.22, -0.1, 0.13, PEDRA); y = yc + 0.22;
     }
     pan(a, b, y, [t0 - 0.5, t1 - 0.5]); if (top - y > 2.6) { for (const x of [0.3, 0.7]) { const z = lerp(a, b, x), h = lerp(y, top, 0.55); capsa(M, C, z - 0.09, z + 0.09, h - 0.12, h + 0.12, -0.05, 0.02, { layer: L.concrete, tint: [0.10, 0.09, 0.08] }); } }
-    if (!MOVIL && h1(i * 7) < 0.5) { const x = lerp(a, b, 0.15 + 0.7 * h1(i * 3)), g = C.at(x); mata(M, punt(C, x, 0.02, lerp(y, top, 0.2 + 0.6 * h1(i * 11))), V(g.fx, 0, g.fz), 0.4 + 0.5 * h1(i * 13), { id: i, cau: 1.2 }); }
+    if (!MOVIL && h1(i * 7) < 0.5) { const x = lerp(a, b, 0.15 + 0.7 * h1(i * 3)), g = C.at(x); penjoll(M, punt(C, x, 0.02, lerp(y, top, 0.35 + 0.5 * h1(i * 11))), V(g.fx, 0, g.fz), 0.4 + 0.4 * h1(i * 13), i); }
   }
   for (let i = 0; i <= N; i++) { const s = lerp(B, A, i / N), u = clamp(U(s), u0 + 0.35, C.L - 0.35); if (s > ESC[0] + 1 && s < ESC[1] - 1) continue; const y = cotaS(s), t = cim(s) - 0.55; if (t - y < 1.2) continue; capsa(M, C, u - 0.42, u + 0.42, y - 0.5, t, -0.1, 0.17, CAR, { to: [0.92, 1.01, 1.18] }); capsa(M, C, u - 0.50, u + 0.50, y - 0.5, y + 0.95, -0.1, 0.25, PEDRA); }
   // zocalo y cornisa seguidos

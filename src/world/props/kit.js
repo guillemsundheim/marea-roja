@@ -44,14 +44,14 @@ export function createKit(ctx, { field, solids, destruct }, opt = {}) {
   const at = (kind, s, lat, o = {}) => { const p = T.sample(wrap(s), lat, {}); return put(kind, p.x, p.z, o); };
   const nearCross = (s, d) => cross.some((c) => Math.abs(wrap(s - c + H) - H) < d);
 
-  function ramp(kind, x, z, ry, y) {
-    const [Lr, W, H, lip] = { ramp_wood: [6, 4.2, 1.15, 0], ramp_metal: [7, 4.6, 1.5, 0], ramp_big: [15, 8, 3.6, 0.15], ne_salt: [8, 5, 1.55, 0.1] }[kind], alt = (t) => H * (t ** 1.35 * (1 + lip) - lip * t ** 3), sn = Math.sin(ry), cs = Math.cos(ry);
+  function ramp(kind, x, z, ry, y, esc) { // esc: altura respecto a la del modelo, y con ella el choque de una pieza, de salto siempre igual (para donde hay que caer dentro de la calzada)
+    const [Lr, W, H0, lip] = { ramp_wood: [6, 4.2, 1.15, 0], ramp_metal: [7, 4.6, 1.5, 0], ramp_big: [15, 8, 3.6, 0.15], ne_salt: [8, 5, 1.55, 0.1] }[kind], H = H0 * (esc ?? 1), alt = (t) => H * (t ** 1.35 * (1 + lip) - lip * t ** 3), sn = Math.sin(ry), cs = Math.cos(ry);
     if (y == null) { y = surf(x, z) - 0.04; if (T.LLOC) for (let d = 0; d <= 0.5; d += 0.05) for (const l of [-W / 2, 0, W / 2]) y = Math.max(y, surf(x + sn * d * Lr + cs * l, z + cs * d * Lr - sn * l) - alt(d) + 0.005); } // en cuesta, que la entrada no se hunda en el asfalto
-    field.add(kind, x, y, z, T.LLOC?.nevada && kind !== 'ne_salt' ? { ry, a: SEC } : { ry }); solids.ramp(x, y, z, ry, Lr, W, alt); ramps.push({ kind, x, y, z, heading: ry, length: Lr, width: W, height: H });
+    field.add(kind, x, y, z, T.LLOC?.nevada && kind !== 'ne_salt' ? { ry, a: SEC } : esc ? { ry, s: [1, esc, 1] } : { ry }); if (esc) solids.falca(x, y, z, ry, Lr, W, H); else solids.ramp(x, y, z, ry, Lr, W, alt); ramps.push({ kind, x, y, z, heading: ry, length: Lr, width: W, height: H });
     const dx = Math.sin(ry), dz = Math.cos(ry); for (let d = -22; d < Lr + 34; d += 3.5) take(x + dx * d, z + dz * d, W / 2 + 1.2); // carrerilla y aterrizaje despejados
   }
   const guirnalda = (a, b, sag, n = 9) => { deco.cable(a, b, sag, 0.012, L.rubber, [0.25, 0.25, 0.25], n, (x, y, z, i) => { if (i === 0 || i === n) return; deco.frame(x, y - 0.09, z, 0); const c = [[1, 0.62, 0.25], [1, 0.3, 0.16], [0.4, 0.8, 0.5], [1, 0.75, 0.4]][i % 4], q = 0.055, w = [[q, 0], [0, q], [-q, 0], [0, -q]]; for (let k = 0; k < 4; k++) { const u = w[(k + 1) % 4], v = w[k]; deco.quad([u[0], 0, u[1]], [v[0], 0, v[1]], [0, 0.07, 0], [0, 0.07, 0], L.gloss, 1, c, { em: 5 }); deco.quad([v[0], 0, v[1]], [u[0], 0, u[1]], [0, -0.09, 0], [0, -0.09, 0], L.gloss, 1, c, { em: 5 }); } deco.frame(0, 0, 0, 0); }); };
-  const rampAt = (kind, s, lat, turn = 0) => { const p = T.sample(wrap(s), lat, {}); ramp(kind, p.x, p.z, p.heading + turn); };
+  const rampAt = (kind, s, lat, turn = 0, esc) => { const p = T.sample(wrap(s), lat, {}); ramp(kind, p.x, p.z, p.heading + turn, undefined, esc); };
 
   const edif = new Buildings(field, solids, (x, z) => ground(x, z));
   /** Portico de meta con el choque de sus dos patas. */

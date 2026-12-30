@@ -170,7 +170,7 @@ export async function loadAssets(ctx) {
           RE_Direct_Physical(directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight);
           float back = saturate(dot(-geometryNormal, directLight.direction) * 0.6 + 0.4), fwd = pow(saturate(dot(-geometryViewDir, directLight.direction)), 5.0);
           float far = smoothstep(${NEU ? '8.0, 45.0' : '60.0, 320.0'}, length(geometryPosition)); // de lejos ya no hay sombra propia: menos transluz y luz para que no pase a verde lima
-          reflectedLight.directDiffuse *= 1.0 - 0.28 * far;
+          reflectedLight.directDiffuse *= 1.0 - 0.28 * far;${DEF.fulla ? `\n          reflectedLight.directSpecular *= ${DEF.fulla.toFixed(2)};` : ''}
           reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3(1.05, 1.15, 0.45) * RECIPROCAL_PI * (back * 0.5 + fwd * 0.85) * (1.0 - ${NEU ? '0.88' : '0.72'} * far)${NEU ? '\n#ifdef NV_GLSL\n * (1.0 - nvT)\n#endif\n' : ''};
 ${NEU ? '#ifdef NV_GLSL\n reflectedLight.directSpecular *= mix(0.1, 1.0, nvT); // el brillo del sol, en la nieve y no en las agujas\n#endif\n' : ''}        }
         #undef RE_Direct

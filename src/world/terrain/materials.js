@@ -153,6 +153,10 @@ function build(shared, name, { pars = '', vpars = '', vert = '', surface, side, 
 // ------------------------------------------------------------------ terreno
 /** Jardines regados (DEF.gespa = [x0, x1]: cesped hasta x0, monte seco desde x1). */
 const GESPA = DEF.gespa ? ` { float q = 1.0 - smoothstep(${DEF.gespa[0].toFixed(1)}, ${DEF.gespa[1].toFixed(1)}, p.x), v = dot(g.c, vec3(0.3, 0.6, 0.1)); g.c = mix(g.c, v * mix(vec3(0.66, 1.00, 0.34), vec3(1.02, 1.10, 0.50), smoothstep(0.35, 0.75, n3 * 0.6 + n4 * 0.4)), q * 0.68); }` : '';
+/** Suelo de ciudad (DEF.llosat = [[x, z, rx, rz], ...], elipses): donde no hay cesped, la tierra pasa a losas gastadas; las juntas se apagan de lejos. */
+const LLOSAT = DEF.llosat ? ` { float q = 0.0, w = (n3 - 0.5) * 0.10; ${DEF.llosat.map((e) => `q = max(q, 1.0 - smoothstep(0.86, 1.0, length((p - vec2(${e[0].toFixed(1)}, ${e[1].toFixed(1)})) / vec2(${e[2].toFixed(1)}, ${e[3].toFixed(1)})) + w)); `).join('')}q *= (1.0 - smoothstep(0.10, 0.35, grass)) * (1.0 - side_);
+      if (q > 0.01) { vec2 u = vec2(p.x * 0.866 - p.y * 0.5, p.x * 0.5 + p.y * 0.866) * vec2(0.95, 1.45); u.x += 0.5 * mod(floor(u.y), 2.0) + 0.3 * vn(floor(u.yy) * 3.1); vec2 f = abs(fract(u) - 0.5); float t = vn(floor(u) * 7.3 + 0.5), v = dot(l.c, vec3(0.3, 0.6, 0.1)), jn = smoothstep(0.44, 0.49, max(f.x, f.y * 0.98)) * (1.0 - smoothstep(25.0, 110.0, D));
+        l.c = mix(l.c, v * vec3(0.94, 0.86, 0.74) * mix(0.72 + 0.42 * t, 0.92, smoothstep(40.0, 160.0, D)) * (1.0 - 0.45 * jn), q * 0.92); l.g *= 1.0 - 0.6 * q; } }` : '';
 const GROUND = /* glsl */`
   vec3 wp = vWP, N = normalize(vWN), g3x = dFdx(wp), g3y = dFdy(wp); vec2 p = wp.xz, gx = g3x.xz, gy = g3y.xz; float D = distance(wp, cameraPosition);
   float n1 = vn(p * 1.7), n2 = vn(p * 0.31 + 7.0), n3 = vn(p * 0.061 + 31.0), n4 = vn(p * 0.013 + 11.0), k = vn(p * 0.17 + 3.0) * 6.0 + n3 * 3.0;
@@ -206,7 +210,7 @@ const GROUND = /* glsl */`
     if (D > 18.0) { Lay l2 = layXZ(3.0, p * 0.31, gx * 0.31, gy * 0.31, n3 * 5.0); float q = smoothstep(18.0, 70.0, D) * 0.7; if (has) { l.c = mix(l.c, l2.c, q); l.g = mix(l.g, l2.g, q); l.h = mix(l.h, l2.h, q); } }
     if (wg > 0.02) { Lay g = layXZ(2.0, p, gx, gy, k + 5.0);
       if (D > 14.0) { float q = smoothstep(14.0, 55.0, D); Lay g2 = layXZ(2.0, p * 0.23, gx * 0.23, gy * 0.23, n3 * 7.0); g.c = mix(g.c, mix(g2.c, vec3(0.29, 0.22, 0.12), 0.35), q * 0.8); g.g = mix(g.g, g2.g, q * 0.7); g.ao = mix(g.ao, 0.85, q); }
-      g.c *= mix(vec3(0.80, 0.74, 0.66), vec3(1.06, 0.88, 0.80), n3 * 0.6 + n4 * 0.4);${GESPA} if (has) put(l, g, wg); else l = g; }
+      g.c *= mix(vec3(0.80, 0.74, 0.66), vec3(1.06, 0.88, 0.80), n3 * 0.6 + n4 * 0.4);${GESPA} if (has) put(l, g, wg); else l = g; }${LLOSAT}
 #if defined(CONGLO) && !defined(ROCKS)
     bosque_(l, p, side_, D, n1, n2, n3, n4);
 #endif
@@ -393,7 +397,7 @@ const BUILT = /* glsl */`
         float ml = dot(textureGrad(tLayA, vec3(w * 0.021, 3.0), wx * 0.021, wy * 0.021).rgb, vec3(0.333)) / 0.21; sa.c *= mix(1.0, clamp(ml, 0.6, 1.5), 0.14) * (0.86 + 0.28 * m3) * mix(vec3(0.95, 0.99, 1.05), vec3(1.05, 1.0, 0.94), m4); } float q = smoothstep(0.0, 0.5, dr * 1.3 - h * 0.45 * (1.0 - dr)); c = mix(c, sa.c, q); g = mix(g, sa.g * dr, q); r = mix(r, 0.95, q); ao = mix(ao, sa.ao, q); } }
 ${neu.OBRA}  // pie batido por el mar
   float wet = smoothstep(1.4, 0.3, wp.y + (n1 - 0.5) * 0.7); c = mix(c, c * vec3(0.36, 0.40, 0.30), wet); r = mix(r, 0.3, wet * 0.8);
-  g -= N * dot(g, N); N_ = normalize(N + g); C_ = c; R_ = r; AO_ = ao;
+  g -= N * dot(g, N); N_ = normalize(N + g); C_ = c; R_ = r; AO_ = ao;${DEF.ciutat ? '\n  if (fx == 5.0) { C_ = vec3(0.004); R_ = 1.0; AO_ = 0.0; E_ = vec3(0.022, 0.012, 0.003); } // hueco a oscuras: ni el cielo se refleja en el, y un hilo calido contra el azul de la bruma' : ''}
 `;
 
 

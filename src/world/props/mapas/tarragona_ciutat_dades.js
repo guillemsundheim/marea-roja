@@ -18,5 +18,14 @@ const dins = (q, x, z) => { let s = false; for (let i = 0, j = q.length - 1; i <
 export const barri = (x, z) => (dins(ILLES.alta, x, z) ? 'alta' : dins(ILLES.eixample, x, z) ? 'eixample' : null);
 /** 1 en las calles y patios entre casas; 0 cerca de la calzada, que lleva su propio borde. p: proyeccion sobre la calzada. */
 export const urba = (x, z, p) => (barri(x, z) && !(p && p.dist < p.hw + 16) ? 1 : 0);
+/** Medianeras pintadas. x, z: centro de la pared en el mundo (se pinta la mas cercana, a menos de 4 m); r: recorte [x, y, ancho, alto] de tarragona_murals.webp, que dibuja dev/tarragona_murals.html; w: metros de ancho (sin w, la pared entera); dalt: metros desde la cornisa. */
+export const MURAL_PX = [2048, 1536];
+export const MURALS = [
+  { nom: 'balcons', x: 350.2, z: -15.4, r: [0, 0, 920, 1180] },
+  { nom: 'dentista', x: 87.1, z: -210.7, r: [0, 1190, 720, 346], w: 9.3, dalt: 0.35 },
+  { nom: 'vermut', x: -132.9, z: -566.2, r: [930, 0, 1110, 1180], w: 10.8, dalt: 1.1 },
+  { nom: 'eternitat', x: -135.7, z: -583.9, r: [730, 1190, 690, 346], w: 11.4, dalt: 1.6 },
+  { nom: 'termes', x: 297.1, z: -289, r: [1430, 1190, 610, 346], w: 8.6, dalt: 0.5 },
+];
 /** Metros de enlosado de la plaza desde el borde del asfalto, hasta la linea de fachadas. */
 export const PLACA_SOL = 22.1;

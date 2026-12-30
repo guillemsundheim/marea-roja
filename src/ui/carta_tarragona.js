@@ -79,7 +79,8 @@ export function carta(T) {
       if (m <= 4) return; const icona = (x, z, k, fn) => { q.save(); q.translate(x, z); q.scale(k, k); q.lineJoin = 'round'; q.strokeStyle = C.tinta; q.lineWidth = 15; fn(); q.restore(); };
       icona(0, 0, 1.55, () => { q.stroke(grades); q.fillStyle = PEDRA; q.fill(grades); q.lineWidth = 3.4; q.strokeStyle = CAUTXU; q.stroke(cercle); q.lineWidth = 4.5; q.strokeStyle = C.tinta; q.stroke(dins); q.fillStyle = SORRA; q.fill(dins); });
       icona(L.CATEDRAL.x, L.CATEDRAL.z + 40, 1.35, () => { q.stroke(seuI); q.stroke(torreI); q.fillStyle = PEDRA; q.fill(torreI); q.fill(seuI); q.fillStyle = C.tinta; q.fill(ullI); });
-      icona(px, pz - 54, 1.15, () => { q.stroke(arcsI); q.fillStyle = '#e9b26c'; q.fill(arcsI); q.fillStyle = C.tinta; q.fill(forats); });
+      icona(px - 112, pz - 40, 1.15, () => { // a la izquierda de sus arcos: encima se lo come el borde del marcador
+        q.stroke(arcsI); q.fillStyle = '#e9b26c'; q.fill(arcsI); q.fillStyle = C.tinta; q.fill(forats); });
     },
   };
 }

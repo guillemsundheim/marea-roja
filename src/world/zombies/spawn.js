@@ -13,6 +13,8 @@ import { Pista } from './pistes.js';
 
 const MAPAS = { sitges, montserrat, nuria, tarragona };
 const MAX = MOVIL ? 165 : 340; // la extincion total debe ser posible en una carrera
+/** El mapa tiene muros que la cota no delata (murs.js). */
+export const MURS = !!MAPAS[T.MAPA].MURS;
 export function layout(ctx, names) {
   const R = rng(20770), out = [], { sample, wrapS, project, START_S } = T, obst = ctx.props?.obstacles ?? [], q = {}, ray = new ctx.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: -1, z: 0 });
   if (ABISMO && ctx.physics) { const W = ctx.physics, dt = W.timestep; W.timestep = 1e-6; W.step(); W.timestep = dt; } // hasta el primer paso los rayos no ven nada
@@ -72,7 +74,14 @@ export function layout(ctx, names) {
 }
 /** Con un telefono en la sala, el castell grande es un pilar de cuatro: el primero de cada piso, en el centro, y media pinya mas arrimada. */
 function pilar(p) { if (!p.pil) return false; const { x, z } = p.group, k = p.niv ? 0 : 0.86 / (Math.hypot(p.x - x, p.z - z) || 1); p.x = x + (p.x - x) * k; p.z = z + (p.z - z) * k; if (p.pil === 2) p.posa = 'aleta'; return true; }
-function aclara(out, tope, sobra) { const spare = out.filter(sobra), over = out.length - tope; if (over <= 0) return out; const drop = new Set(); for (let i = 0; i < over; i++) drop.add(spare[(i * spare.length / over) | 0]); return out.filter((p) => !drop.has(p)); }
+/** Donde se aclara por igual, sobra siempre el que mas gente tiene cerca: asi no se vacia un tramo que ya iba justo. Solo sumas, restas y productos: en una sala ha de salir lo mismo en todos los navegadores. */
+function esclarissa(out, tope, sobra) {
+  const R2 = 45 * 45, pes = out.map((p) => (p.pista || p.torre ? 0 : 1)), viu = out.map(() => true), k = (a, b) => { const d = 1 - ((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z)) / R2; return d > 0 ? d : 0; };
+  const dens = out.map((a, i) => { let m = 0; if (sobra(a)) for (let j = 0; j < out.length; j++) if (j !== i) m += k(a, out[j]) * pes[j]; return m; });
+  for (let n = out.length - tope; n > 0; n--) { let b = -1; for (let i = 0; i < out.length; i++) if (viu[i] && sobra(out[i]) && (b < 0 || dens[i] > dens[b])) b = i; if (b < 0) break; viu[b] = false; for (let i = 0; i < out.length; i++) if (viu[i]) dens[i] -= k(out[i], out[b]) * pes[b]; }
+  return out.filter((_, i) => viu[i]);
+}
+function aclara(out, tope, sobra) { if (MAPAS[T.MAPA].PAREJO) return esclarissa(out, tope, sobra); const spare = out.filter(sobra), over = out.length - tope; if (over <= 0) return out; const drop = new Set(); for (let i = 0; i < over; i++) drop.add(spare[(i * spare.length / over) | 0]); return out.filter((p) => !drop.has(p)); }
 
 /**
  * Reparto de una sala: el mismo en todos los aparatos. No se sortea al cargar, porque en un telefono salen otros y porque bastaria un decimal distinto entre

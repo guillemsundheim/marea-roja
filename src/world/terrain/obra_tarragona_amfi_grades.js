@@ -18,7 +18,7 @@ const escales = (u0, u1) => { const o = []; for (let i = 0; i < 26; i++) { const
 
 export function grades() {
   MITATS.forEach(([t0, t1], im) => {
-    const kMax = 26, T = (u, d) => lerp(t0(d), t1(d), u), a = V(), F = (t, d, y) => PE(t, d, y).clone();
+    const Lm = llarg(t0(A.repla + 9), t1(A.repla + 9), A.repla + 9), kMax = 26, T = (u, d) => lerp(t0(d), t1(d), u), a = V(), F = (t, d, y) => PE(t, d, y).clone();
     // andito sobre el podio
     { const n = Math.round(llarg(t0(0), t1(0), 0) / (MOVIL ? 4 : 2)); for (let i = 0; i < n; i++) { const ta = T(i / n, 0), tb = T((i + 1) / n, 0), tc = T(i / n, 1.2), td = T((i + 1) / n, 1.2), g = 0.84 + 0.2 * h1(i * 3.7 + im); tria(Math.sin(ta) < 0 ? 'nord' : 'sud'); const p = [F(ta, -0.02, REPLA), F(tb, -0.02, REPLA), F(td, 1.3, REPLA), F(tc, 1.3, REPLA)]; q4(...p, { layer: L.concrete }, p.flatMap((v) => [v.x * 0.6, v.z * 0.6]), UP, [per([1.12, 1.0, 0.84], g), per([1.12, 1.0, 0.84], g), per([1, 0.9, 0.76], g * 0.62), per([1, 0.9, 0.76], g * 0.62)]); } }
     for (let k = 0; k < kMax; k++) {
@@ -32,11 +32,11 @@ export function grades() {
         }
         const roca = e > 0.46, falta = !roca && r < 0.05 + 0.30 * e, ds = !mont && k === PAS[1] + 1 ? -0.2 : 0, S = [[ua, ta], [ub, tb]].map(([u, t]) => {
           const g = roca ? clamp(gast(t, k) + 0.10 * (h1(Math.round(u * n) * 2.9 + k * 1.7) - 0.5), 0, 1) : falta ? 0.85 : 0.05 + 0.5 * e * r2, gs = roca ? clamp(gast(T(u, d + 1), k + 1), 0, 1) : 0.2, z = roca ? 0.16 * (h1(Math.round(u * n) * 5.3 + k * 2.1) - 0.5) * (0.4 + g) + 0.30 * g * fbm(Math.cos(t) * 11 + k * 0.45, Math.sin(t) * 11, 2, 78) : falta ? -0.16 : 0.05 * (r - 0.6), h = y1 - y0;
-          return { peu: F(t, d + ds - 0.02, y0 + (roca ? 0.5 * h * g : -0.08)), nas: F(T(u, d + 0.5 * g), d + ds + 0.5 * g + (roca ? 0 : 0.07 * (r2 - 0.5)), y1 + z), dar: F(T(u, d + 1), d + 1.06, y1 + (roca ? 0.25 * gs + z * 0.5 : falta ? 0 : z)) }; });
+          return { u: u * Lm * 0.9, vp: (d + ds) * 0.9, vn: (d + ds + 0.5 * g) * 0.9, vd: (d + 1.06) * 0.9, peu: F(t, d + ds - 0.02, y0 + (roca ? 0.5 * h * g : -0.08)), nas: F(T(u, d + 0.5 * g), d + ds + 0.5 * g + (roca ? 0 : 0.07 * (r2 - 0.5)), y1 + z), dar: F(T(u, d + 1), d + 1.06, y1 + (roca ? 0.25 * gs + z * 0.5 : falta ? 0 : z)) }; });
         const [p, q] = S, dir = NE(tm).negate(), dr = V(dir.x, 0.35, dir.z), w = p.nas.distanceTo(q.nas), hr = y1 - y0 + 0.08;
-        if (roca) {
-          const m = { layer: L.rock }, verd = smoothstep(0.10, 0.45, fbm(Math.cos(tm) * 7 + k * 0.3, Math.sin(tm) * 7, 3, 77)) * smoothstep(0.55, 0.85, e), ro = [c[0] * 1.32, c[1] * 1.28, c[2] * 1.20], uv = (v) => [v.x * 0.9 + v.z * 0.35, v.z * 0.9 + v.y * 1.1 - v.x * 0.2], tt = [lerp(ro[0], ro[0] * 0.66, verd), lerp(ro[1], ro[1] * 0.74, verd), lerp(ro[2], ro[2] * 0.48, verd)];
-          q4(p.peu, q.peu, q.nas, p.nas, m, [p.peu, q.peu, q.nas, p.nas].flatMap(uv), dr, [per(ro, 0.60), per(ro, 0.60), per(ro, 1.02), per(ro, 1.02)]); q4(p.nas, q.nas, q.dar, p.dar, m, [p.nas, q.nas, q.dar, p.dar].flatMap(uv), UP, [per(tt, 1.06), per(tt, 1.06), per(tt, 0.74), per(tt, 0.74)]);
+        if (roca) { // la capa de roca trae una veta que en estos taludes parece madera: hormigon romano, picado y sin direccion, tenido como la roca
+          const m = { layer: L.concrete }, verd = smoothstep(0.10, 0.45, fbm(Math.cos(tm) * 7 + k * 0.3, Math.sin(tm) * 7, 3, 77)) * smoothstep(0.55, 0.85, e), ro = [c[0] * 1.32 * 1.02, c[1] * 1.28 * 0.84, c[2] * 1.20 * 0.66], uv = (z, o, v) => [z.u, z[o] + v.y * 1.1], tt = [lerp(ro[0], ro[0] * 0.66, verd), lerp(ro[1], ro[1] * 0.74, verd), lerp(ro[2], ro[2] * 0.48, verd)];
+          q4(p.peu, q.peu, q.nas, p.nas, m, [...uv(p, 'vp', p.peu), ...uv(q, 'vp', q.peu), ...uv(q, 'vn', q.nas), ...uv(p, 'vn', p.nas)], dr, [per(ro, 0.60), per(ro, 0.60), per(ro, 1.02), per(ro, 1.02)]); q4(p.nas, q.nas, q.dar, p.dar, m, [...uv(p, 'vn', p.nas), ...uv(q, 'vn', q.nas), ...uv(q, 'vd', q.dar), ...uv(p, 'vd', p.dar)], UP, [per(tt, 1.06), per(tt, 1.06), per(tt, 0.74), per(tt, 0.74)]);
         } else {
           const g = uvS(r2, w), m = falta ? { layer: L.masonry } : { layer: CAR.layer }, cl = falta ? per([c[0] * 0.9, c[1] * 0.86, c[2] * 0.8], 0.62) : per(c, 0.90 + 0.22 * r2), bi = MOVIL || falta ? 0 : 0.045, N0 = p.nas.clone(), N1 = q.nas.clone(), C0 = N0.clone(), C1 = N1.clone(), sep = falta ? 0 : 0.012;
           if (bi) { N0.y -= bi; N1.y -= bi; C0.addScaledVector(dir, -bi); C1.addScaledVector(dir, -bi); }
@@ -50,7 +50,7 @@ export function grades() {
     }
     // escaleras: medio escalon delante de cada fila viva
     for (const t of escales(t0(8), t1(8))) for (let k = 0; k < 20; k++) {
-      if (k > nFiles(t) - 1.4 || gast(t, k) > 0.44 || !esMont(t) && (k === PAS[1] || k === PAS[1] + 1)) continue; const d = A.repla + k, y0 = k ? alt(k - 1, esMont(t)) : REPLA, p = PE(t, d - 0.24, 0), n = NE(t); tria(Math.sin(t) < 0 ? 'nord' : 'sud'); const g = 0.95 + 0.25 * h1(k + t * 9); bloc(p.x, y0 - 0.02, p.z, -n.z, n.x, 1.0, 0.27, 0.52, h1(k * 3.1 + t * 7), [g * 0.95, g * 0.9, g * 0.82]);
+      if (k > nFiles(t) - 1.4 || gast(t, k) > 0.44 || !esMont(t) && (k === PAS[1] || k === PAS[1] + 1)) continue; const d = A.repla + k; if (t < t0(d) + 0.03 || t > t1(d) - 0.03) continue; const y0 = k ? alt(k - 1, esMont(t)) : REPLA, p = PE(t, d - 0.24, 0), n = NE(t); tria(Math.sin(t) < 0 ? 'nord' : 'sud'); const g = 0.95 + 0.25 * h1(k + t * 9); bloc(p.x, y0 - 0.02, p.z, -n.z, n.x, 1.0, 0.27, 0.52, h1(k * 3.1 + t * 7), [g * 0.95, g * 0.9, g * 0.82]);
     }
     // puertas del pasillo intermedio
     for (let t = t0(8) + 0.12; t < t1(8) - 0.1; t += 0.30) { if (esMont(t) || nFiles(t) < 9.5) continue; const n = NE(t), p = PE(t, A.repla + PAS[1] + 1 - 0.235, 0), y = huella(PAS[0]) + 0.13, m = V(p.x, 0, p.z), x = (o, h) => V(m.x - n.z * o, y + h, m.z + n.x * o); tria(Math.sin(t) < 0 ? 'nord' : 'sud'); q4(x(-0.42, 0), x(0.42, 0), x(0.42, 0.72), x(-0.42, 0.72), negre, [0, 0, 1, 0, 1, 1, 0, 1], n.clone().negate()); const lx = x(0, 0.70); bloc(lx.x, lx.y, lx.z, -n.z, n.x, 1.35, 0.20, 0.14, h1(t * 31), [1.05, 0.98, 0.86]); }
@@ -64,8 +64,8 @@ export function grades() {
 }
 /** Lomo de cascote entre la ultima fila y el borde de fuera: tapa el final del cono y deja el remate desigual. */
 function remat(im, t0, t1) {
-  const n = Math.round(llarg(t0(20), t1(20), 20) / (MOVIL ? 4 : 2)), pt = (i) => { const d = 20, t = lerp(t0(d), t1(d), i / n), R = Rt(t), f = facT(t), y = cimT(t), r = h1(i * 2.7 + im * 9), z = 0.22 * (r - 0.4); return { t, f, a: PE(t, R - 2.1, y - 1.0).clone(), b: PE(t, R - 0.7 + 0.5 * r, y - 0.30 + z).clone(), c: PE(t, R + 0.9, y - (f > 0.3 ? 0.2 : 0.14) + 0.5 * z).clone(), d: PE(t, R + 3.2, y - 0.6).clone() }; };
-  for (let i = 0; i < n; i++) { const p = pt(i), q = pt(i + 1), g = 0.9 + 0.3 * fbm(i / 3, im, 2, 79), c = [1.18 * g, 1.06 * g, 0.88 * g], m = { layer: L.rock }, uv = (v) => [v.x * 0.9 + v.z * 0.3, v.z * 0.9 + v.y]; tria(Math.sin(p.t) < 0 ? 'nord' : 'sud');
-    const seg = [['a', 'b', 0.7, 1]]; seg.push(['b', 'c', 1, 0.95]); for (const [x, y, k0, k1] of seg) q4(p[x], q[x], q[y], p[y], m, [p[x], q[x], q[y], p[y]].flatMap(uv), UP, [per(c, k0), per(c, k0), per(c, k1), per(c, k1)]);
+  const Lm = llarg(t0(20), t1(20), 20) * 0.9, n = Math.round(Lm / (MOVIL ? 3.6 : 1.8)), pt = (i) => { const d = 20, t = lerp(t0(d), t1(d), i / n), R = Rt(t), f = facT(t), y = cimT(t), r = h1(i * 2.7 + im * 9), z = 0.22 * (r - 0.4); return { t, f, u: (i / n) * Lm, va: (R - 2.1) * 0.9, vb: (R - 0.7 + 0.5 * r) * 0.9, vc: (R + 0.9) * 0.9, a: PE(t, R - 2.1, y - 1.0).clone(), b: PE(t, R - 0.7 + 0.5 * r, y - 0.30 + z).clone(), c: PE(t, R + 0.9, y - (f > 0.3 ? 0.2 : 0.14) + 0.5 * z).clone(), d: PE(t, R + 3.2, y - 0.6).clone() }; };
+  for (let i = 0; i < n; i++) { const p = pt(i), q = pt(i + 1), g = 0.9 + 0.3 * fbm(i / 3, im, 2, 79), c = [1.18 * g, 1.06 * g, 0.88 * g], m = { layer: L.masonry }, uv = (z, k) => [z.u * 0.6, (z['v' + k] + z[k].y) * 0.6]; tria(Math.sin(p.t) < 0 ? 'nord' : 'sud');
+    const seg = [['a', 'b', 0.7, 1]]; seg.push(['b', 'c', 1, 0.95]); for (const [x, y, k0, k1] of seg) q4(p[x], q[x], q[y], p[y], m, [...uv(p, x), ...uv(q, x), ...uv(q, y), ...uv(p, y)], UP, [per(c, k0), per(c, k0), per(c, k1), per(c, k1)]);
     if (p.f < 0.3) for (const v of [p, q]) v.d.y = Math.min(v.c.y, terra(v.d.x, v.d.z) - 0.06); if (p.f < 0.3) q4(p.c, q.c, q.d, p.d, { layer: L.dirt, sand: 0.1 }, [p.c, q.c, q.d, p.d].flatMap((v) => [v.x, v.z]), UP, [per(c, 0.95), per(c, 0.95), per(c, 0.8), per(c, 0.8)]); }
 }

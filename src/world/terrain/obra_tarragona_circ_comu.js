@@ -3,7 +3,7 @@ import { MOVIL } from '../../core/device.js';
 import { L } from './textures.js';
 import { CAR, JUNTS, h1, mata, pla, punt } from './obra_roma.js';
 import { T } from './obra_tarragona_comu.js';
-import { V, clamp, fbm, lerp, smoothstep } from './obra_tarragona_comu.js';
+import { V, fbm, lerp, smoothstep } from './obra_tarragona_comu.js';
 
 const _u = V(), _v = V(), _p = {};
 /** Cuadrilatero que mira hacia `cap`, sea cual sea el orden en que se le den las esquinas. */

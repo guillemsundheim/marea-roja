@@ -1,11 +1,10 @@
 // Canteria romana compartida por la obra de Tarragona: muralla de sillares con el remate comido y los bloques salidos o perdidos, zocalo
-// ciclopeo, arcos de dovelas, acueducto de dos ordenes, boveda de canon y gradas. Se dibuja con el Mesher del terreno.
+// ciclopeo, arcos de dovelas, torres y matas colgadas. Se dibuja con el Mesher del terreno.
 import * as T from '../../core/track.js';
 import { MOVIL } from '../../core/device.js';
 import { clamp, fbm, lerp, smoothstep } from '../../core/noise.js';
 import { L } from './textures.js';
 import { V, sAt } from './obra_comu.js';
-import { at } from './mesher.js';
 
 /** Capas: sillares en steel (roma_carreu, tesela de 3,6 m en el sitio de una de 2,4), relleno y mamposteria en masonry, hormigon romano en concrete. k: factor de UV. */
 export const CAR = { layer: L.steel, k: 2.4 / 3.6 }, CIC = { layer: L.masonry, k: 0.5 }, FOR = { layer: L.concrete, k: 0.75, tint: [1.12, 0.95, 0.74] };
@@ -42,8 +41,8 @@ export function cara(M, C, u0, u1, y0, y1, off, m, { du = 0, peu = null, cim = n
   sg < 0 ? B.idx.push(vs[0], vs[2], vs[1], vs[0], vs[3], vs[2]) : B.idx.push(vs[0], vs[1], vs[2], vs[0], vs[2], vs[3]);
 }
 const _e = V(), _g = V(), _n = V();
-/** Cuadrilatero suelto (remates, tapas, jambas), con la textura por coordenadas del mundo. */
-export function pla(M, p, m, f = 1, to = U1) { _e.subVectors(p[1], p[0]); _g.subVectors(p[3], p[0]); if (_g.lengthSq() < 1e-8) _g.subVectors(p[2], p[0]); _n.crossVectors(_e, _g).normalize(); const h = Math.abs(_n.y) > 0.5, k = m.k ?? 1, uv = p.flatMap((q) => (h ? [q.x * k, q.z * k] : [(q.z * _n.x - q.x * _n.z) * k, q.y * k])), t = per(pedra(p[0].x, p[0].y, p[0].z, 5, 5, f), per(to, m.tint ?? U1)); M.quad(sAt(p[0].x, p[0].z), p[0], p[1], p[2], p[3], { layer: m.layer, tint: t }, uv); }
+/** Cuadrilatero suelto (remates, tapas, jambas), con la textura por coordenadas del mundo. De los efectos solo pasan luz (4) y hueco a oscuras (5). */
+export function pla(M, p, m, f = 1, to = U1) { _e.subVectors(p[1], p[0]); _g.subVectors(p[3], p[0]); if (_g.lengthSq() < 1e-8) _g.subVectors(p[2], p[0]); _n.crossVectors(_e, _g).normalize(); const h = Math.abs(_n.y) > 0.5, k = m.k ?? 1, uv = p.flatMap((q) => (h ? [q.x * k, q.z * k] : [(q.z * _n.x - q.x * _n.z) * k, q.y * k])), t = per(pedra(p[0].x, p[0].y, p[0].z, 5, 5, f), per(to, m.tint ?? U1)); M.quad(sAt(p[0].x, p[0].z), p[0], p[1], p[2], p[3], { layer: m.layer, fx: m.fx >= 4 ? m.fx : 0, glow: m.glow, tint: t }, uv); }
 /** Bloque que sale (d > 0) o falta (d < 0) de la cara: frente y los cuatro cantos. */
 function bloc(M, C, u0, u1, y0, y1, off, d, m, o) {
   cara(M, C, u0, u1, y0, y1, off + d, m, { ...o, f: (o.f ?? 1) * (d > 0 ? 1.06 : 0.50) }); const P = (u, y, k) => punt(C, u, off + (k ? d : -0.01), y), f = d > 0 ? 0.92 : 0.60, q = [[[u0, y1, 0], [u0, y1, 1], [u1, y1, 1], [u1, y1, 0]], [[u1, y0, 0], [u1, y0, 1], [u0, y0, 1], [u0, y0, 0]], [[u0, y0, 0], [u0, y0, 1], [u0, y1, 1], [u0, y1, 0]], [[u1, y1, 0], [u1, y1, 1], [u1, y0, 1], [u1, y0, 0]]];
@@ -97,6 +96,7 @@ export function megalits(M, C, { peu, alt, off = 0, id = 1, to = U1, bomb = 0.42
   const J = (u, f, base) => base + (f ? f * hf + (f < files ? 0.34 : 0.22) * hf * fbm(u / 1.6 + f * 9.1, f * 3.7, 2, 500 + id) : -0.35); // junta entre hiladas: ondula y la siguen los de abajo y los de arriba
   let ocupat = []; for (let f = 0; f < files; f++) { const alts = []; let u = -h1(f * 3.3 + id) * 1.5, i = 0; while (u < C.L) {
     const r = (k) => h1(i * 7.1 + f * 31 + k * 5.3 + id * 3.7), w = (0.95 + 2.0 * r(0) ** 1.6) * (f ? 0.92 : 1.12); let a = Math.max(0, u), b = Math.min(C.L, u + w); i++; const O = ocupat.find((q) => b > q[0] && a < q[1]); if (O) { if (a >= O[0] - 0.3) { u = O[1]; continue; } b = O[0]; u = O[1]; } else u += w; if (C.L - b < 0.4) { b = C.L; u = C.L; }
+    for (const q of buits) if (q.y1 > 1e8) { if (a < q.u0 && b > q.u0) b = q.u0; else if (a < q.u1 && b > q.u1) a = q.u1; } // en el borde de un tramo sin megalitos se recorta el penasco: quitarlo entero dejaba el relleno a la vista
     const c = (a + b) / 2, base = peu(c), f1 = f < files - 1 && b - a > 1.3 && r(31) < 0.16 ? f + 2 : f + 1; if (b - a < 0.28 || buits.some((q) => b > q.u0 && a < q.u1 && base + (f + 0.5) * hf < q.y1)) continue; if (f1 > f + 1) alts.push([a, b]);
     const ce = C.cants?.find((k) => k > a && k < b), trossos = ce ? [[a, ce], [ce, b]].filter(([p, q]) => q - p > 0.3) : [[a, b]]; for (const [p, q] of trossos) {
       const far = lluny(c), n = far ? 2 : nu > 4 && q - p < 1.35 ? 4 : nu, m = far ? 2 : nv, X = GX[n], Y = GY[m], hx = (k) => h1(k * 13.7 + p * 3.1 + q * 7.3 + f), D = bomb * (0.50 + 0.38 * hx(1)), tx = 0.26 * bomb * (hx(2) - 0.5) * 2, ty = 0.24 * bomb * (hx(3) - 0.6) * 2, eg = [0.13 * (h1(p * 5.7 + f) - 0.5), 0.13 * (h1(q * 5.7 + f) - 0.5)], P = [], K = [];
@@ -150,50 +150,4 @@ export function mata(M, p, n, r, { fulles = MOVIL ? 10 : 34, cau = 0.7, id = 1, 
   for (let i = 0; i < fulles; i++) { const h = (k) => h1(i * 3.17 + k * 9.1 + id * 13.7), e = h(1) * 6.283, d = Math.sqrt(h(2)) * r, l = (0.16 + 0.20 * h(3)) * (MOVIL ? 1.7 : 1), out = 0.05 + 0.34 * r * (1 - (d / r) ** 2) * h(4); q.copy(p).addScaledVector(t, Math.cos(e) * d).addScaledVector(n, out); q.y += Math.sin(e) * d * 0.8 - cau * d * h(5);
     const g = h(6) * 6.283; a.copy(t).multiplyScalar(Math.cos(g)); a.y += Math.sin(g); a.addScaledVector(n, 0.5 * (h(7) - 0.3)).normalize(); c.copy(t).multiplyScalar(-Math.sin(g)); c.y += Math.cos(g); c.addScaledVector(n, 0.6 * (h(8) - 0.2)).normalize(); N.copy(n).multiplyScalar(0.8).add(V(0.3 * (h(9) - 0.5), 0.6, 0.3 * (h(10) - 0.5))).normalize(); const k = 0.55 + 0.75 * h(11), m = { layer: L.grass, tint: [to[0] * k, to[1] * k, to[2] * k] };
     const v = [[-0.5, 0], [0.5, 0], [0.32, 1], [-0.32, 1]].map(([x, y]) => b.v(V().copy(q).addScaledVector(a, x * l).addScaledVector(c, y * l), N, h(12) * 2 + x * l, h(13) * 2 + y * l, m)); _e.subVectors(V().copy(a), V()); if (_e.cross(c).dot(n) > 0) b.idx.push(v[0], v[1], v[2], v[0], v[2], v[3]); else b.idx.push(v[0], v[2], v[1], v[0], v[3], v[2]); }
-}
-
-/** Acueducto de dos ordenes. A, B: [x, z] de los extremos; llum: ancho libre entre pilares; pil: ancho del pilar; y0(u): terreno; y1: arranque de los arcos de abajo sobre base; baix(i): true si el vano i tiene arco inferior. */
-export function aqueducte(M, A, B, { llum = 14.6, pil = 2.9, fons = 3.9, y0, y1 = 5, entre = 1.5, puja = 3.2, canal = 3.2, baix = () => true, base = 0, seg = MOVIL ? 8 : 14 }) {
-  const C = cami([A, B]), p = llum + pil, n = Math.round((C.L - pil) / p), o0 = (C.L - n * p - pil) / 2, R = llum / 2, yA = base + y1, yI = yA + R + entre, yB = yI + puja, yC = yB + R + 0.9, yT = yC + canal, W = fons / 2, W2 = W * 0.82, tri0 = compta(M);
-  const cap = (u, y, w, h, l0, l1) => { const q = (a, l) => { const c = C.at(a); return [c.x + c.nx * l, c.z + c.nz * l]; }, c = []; for (const yy of [y, y + h]) for (const [a, l] of [[l0, -w], [l1, -w], [l1, w], [l0, w]]) { const [x, z] = q(u + a, l); c.push(V(x, yy, z)); } const s = sAt(c[0].x, c[0].z), f = [[1, 0, 4, 5], [2, 1, 5, 6], [3, 2, 6, 7], [0, 3, 7, 4], [4, 7, 6, 5]]; for (const g of f) { let P = g.map((k) => c[k]); const nn = V().crossVectors(V().subVectors(P[1], P[0]), V().subVectors(P[3], P[0])), ce = V((c[0].x + c[6].x) / 2, y + h / 2, (c[0].z + c[6].z) / 2); if (nn.dot(V().subVectors(P[0], ce)) < 0) P = [P[0], P[3], P[2], P[1]]; pla(M, P, CAR); } };
-  const pilar = (u, y, h, w, f = 1) => { const k = Math.max(1, Math.ceil(h / 7)); for (let i = 0; i < k; i++) { const a = y + (h * i) / k, b = y + (h * (i + 1)) / k, g = (k - 1 - i) * 0.11 * f; cap(u, a, w + g, b - a, -g, pil + g); } }; // retranqueo cada 7 m, como el original
-  const arc = (u0, ys, w, ytop) => { // timpano entre el arco y la imposta de encima, las dos caras y el intrados
-    const a = [], c = u0 + R; for (let i = 0; i <= seg; i++) { const t = Math.PI * (1 - i / seg); a.push([c + R * Math.cos(t), ys + R * Math.sin(t), t]); }
-    for (const sg of [1, -1]) for (let i = 0; i < seg; i++) { const [ua, ya, ta] = a[i], [ub, yb, tb] = a[i + 1], dv = 0.95, va = [c + (R + dv) * Math.cos(ta), ys + (R + dv) * Math.sin(ta)], vb = [c + (R + dv) * Math.cos(tb), ys + (R + dv) * Math.sin(tb)];
-      dovella(M, C, [[ua, ya], [ub, yb], vb, va], sg * w * 1.0, i, seg); const cl = (q) => [clamp(q[0], u0 - pil / 2, u0 + llum + pil / 2), q[1]]; cara(M, C, cl(va)[0], cl(vb)[0], [va[1], vb[1]], ytop, sg * w, CAR, { peu: 0, cim: ytop + 4 }); }
-    cara(M, C, u0 - pil / 2, u0, ys, ytop, w, CAR, { peu: 0, cim: ytop + 4 }); cara(M, C, u0 + llum, u0 + llum + pil / 2, ys, ytop, w, CAR, { peu: 0, cim: ytop + 4 }); cara(M, C, u0 - pil / 2, u0, ys, ytop, -w, CAR, { peu: 0, cim: ytop + 4 }); cara(M, C, u0 + llum, u0 + llum + pil / 2, ys, ytop, -w, CAR, { peu: 0, cim: ytop + 4 });
-    for (let i = 0; i < seg; i++) { const q = (k, l) => { const p = C.at(a[k][0]); return V(p.x + p.nx * l, a[k][1], p.z + p.nz * l); }, A0 = q(i, -w - 0.05), A1 = q(i, w + 0.05), B1 = q(i + 1, w + 0.05), B0 = q(i + 1, -w - 0.05), v0 = (R * Math.PI * i) / seg, v1 = (R * Math.PI * (i + 1)) / seg; M.quad(sAt(A0.x, A0.z), A1, A0, B0, B1, { layer: CAR.layer, tint: [0.80, 0.78, 0.74] }, [0, v0, 2 * w, v0, 2 * w, v1, 0, v1].map((v) => v * CAR.k)); }
-  };
-  for (let i = 0; i <= n; i++) { const u = o0 + i * p, g = y0(u + pil / 2) - 0.6, bx = baix(i) || baix(i - 1); if (bx) { pilar(u, g, yA - g, W); cap(u, yA - 0.45, W + 0.22, 0.45, -0.22, pil + 0.22); } const yb = bx ? yI : Math.min(yI, g); pilar(u, bx ? yI : g, yB - yb, W2, 0.6); cap(u, yB - 0.4, W2 + 0.18, 0.4, -0.18, pil + 0.18); }
-  for (let i = 0; i < n; i++) { const u = o0 + i * p + pil; if (baix(i)) { arc(u, yA, W, yI); } arc(u, yB, W2, yC); }
-  { // imposta entre ordenes y canal de arriba, con el remate comido
-    let a = -1; for (let i = 0; i <= n; i++) { if (i < n && baix(i)) { if (a < 0) a = i; } else if (a >= 0) { const u0 = o0 + a * p, l = (i - a) * p + pil; for (let k = 0; k < i - a; k++) cap(u0 + k * p, yI - 0.15, W + 0.25, 0.4, k ? 0 : -0.25, k === i - a - 1 ? p + pil + 0.25 : p); a = -1; } }
-    const D = C, sub = { L: C.L - 2 * o0, cants: [], at: (u) => D.at(u + o0) }; for (let k = 0; k < n; k++) cap(o0 + k * p, yC - 0.1, W2 + 0.22, 0.4, k ? 0 : -0.2, k === n - 1 ? p + pil + 0.2 : p); muralla(M, sub, { alt: (u) => yT + 0.8 * fbm(u / 9, 3, 3, 71) - 0.3, peu: () => yC + 0.4, gruix: W2 * 2 * 0.92, id: 5, menjat: 0.8 });
-  }
-  return { n, pas: p, alt: yT - base, tris: compta(M) - tri0 };
-}
-/** Dovela: cuadrilatero de cara con su propia piedra (un sillar por dovela). */
-function dovella(M, C, q, off, i, n) { const sg = Math.sign(off), P = q.map(([u, y]) => { const p = C.at(u); return V(p.x + p.nx * (off + sg * 0.05), y, p.z + p.nz * (off + sg * 0.05)); }), k = 0.92 + 0.22 * h1(i * 3.7 + off), t = [k * 1.02, k, k * 0.97], w = 1.0, uv = [0.2, 0.05, 0.2 + w, 0.05, 0.2 + w, 0.55, 0.2, 0.55].map((v, j) => (v + (j % 2 ? 0.6 * (i % 6) : 1.2 * (i % 3))) * CAR.k), s = sAt(P[0].x, P[0].z); sg < 0 ? M.quad(s, P[1], P[0], P[3], P[2], { layer: CAR.layer, tint: t }, uv) : M.quad(s, P[0], P[1], P[2], P[3], { layer: CAR.layer, tint: t }, uv); }
-
-/** Boveda de canon sobre la calzada [s0, s1]: paredes de sillares hasta el arranque, boveda de hormigon y ventanas a un lado cada 'pas' m. pell: m hasta la segunda piel, para que no entre el sol por la clave (0: sin ella). */
-export function volta(M, s0, s1, { half = 1.3, spring = 2.4, costat = 1, pas = 12, obert = 4.2, gruix = 1.6, pell = 1.2, seg = MOVIL ? 10 : 16 } = {}) {
-  const hw = (s) => T.sample(s, 0, {}).hw, w = (s) => hw(s) + half, tri0 = compta(M), ob = []; for (let s = s0 + pas * 0.75; s < s1 - pas * 0.5; s += pas) ob.push(s); const dins = (s) => ob.find((o) => Math.abs(s - o) < obert / 2);
-  const y0 = (s) => T.sample(s, 0, {}).y, tint = (s, l, h, k) => { const n = fbm(s / 7, h / 3 + l, 3, 5); return [k * (1 + 0.25 * n), k * (1 + 0.25 * n), k * 0.95 * (1 + 0.22 * n)]; }, fosc = (t) => per(t, FOR.tint);
-  const n = Math.round((s1 - s0) / 1.4), S = Array.from({ length: n + 1 }, (_, i) => lerp(s0, s1, i / n)).concat(ob.flatMap((o) => [o - obert / 2, o + obert / 2])).sort((a, b) => a - b);
-  for (let i = 0; i < S.length - 1; i++) { const a = S[i], b = S[i + 1]; if (b - a < 0.02) continue; const B = M.bucket(a), o = dins((a + b) / 2);
-    const R = (s) => { const r = w(s), P = []; for (let k = 0; k <= seg; k++) { const t = (Math.PI * k) / seg; P.push([r * Math.cos(t), spring + r * Math.sin(t)]); } return P; }, A = R(a), D = R(b); let v = 0;
-    for (let k = 0; k < seg; k++) { const nn = (s, k) => { const t = (Math.PI * k) / seg, q = T.sample(s, 0, {}); return { x: -q.rx * Math.cos(t), y: -Math.sin(t), z: -q.rz * Math.cos(t) }; }, dv = (w(a) * Math.PI) / seg, id = [[a, A[k], k, v], [a, A[k + 1], k + 1, v + dv], [b, D[k], k, v], [b, D[k + 1], k + 1, v + dv]].map(([s, [l, h], kk, vv]) => B.v(at(s, l, h), nn(s, kk), s * FOR.k, vv * FOR.k, { layer: FOR.layer, tint: fosc(tint(s, l, h, 0.80)) })); v += dv; B.idx.push(id[0], id[1], id[2], id[1], id[3], id[2]); }
-    if (pell) for (let k = 0; k < seg; k += 2) { const q = (s, t) => { const r = w(s) + pell; return at(s, r * Math.cos(t), spring + r * Math.sin(t)); }, t = (Math.PI * k) / seg, u = (Math.PI * Math.min(seg, k + 2)) / seg; M.quad(a, q(a, t), q(b, t), q(b, u), q(a, u), { layer: FOR.layer, tint: FOR.tint }); }
-    for (const sg of [-1, 1]) { const llis = !(o && sg === costat), h0 = llis ? -0.2 : 0.95, q = (s, l, h) => at(s, sg * l, h), quad = (y0, y1) => { const P = [q(a, w(a), y0), q(b, w(b), y0), q(b, w(b), y1), q(a, w(a), y1)], uv = [a, P[0].y, b, P[1].y, b, P[2].y, a, P[3].y].map((v) => v * CAR.k), t = tint(a, sg, y0, 0.86); sg > 0 ? M.quad(a, P[1], P[0], P[3], P[2], { layer: CAR.layer, tint: t }, [uv[2], uv[3], uv[0], uv[1], uv[6], uv[7], uv[4], uv[5]]) : M.quad(a, P[0], P[1], P[2], P[3], { layer: CAR.layer, tint: t }, uv); };
-      if (llis) quad(-0.2, spring); else quad(-0.2, 0.95); } }
-  for (const o of ob) { const a = o - obert / 2, b = o + obert / 2, sg = costat, y = 0.95, g = gruix; for (const [s, d] of [[a, 1], [b, -1]]) { const P = [at(s, sg * w(s), y), at(s, sg * (w(s) + g), y), at(s, sg * (w(s) + g), spring), at(s, sg * w(s), spring)]; (d * sg > 0 ? pla(M, [P[1], P[0], P[3], P[2]], CAR) : pla(M, P, CAR)); } const Q = [at(a, sg * w(a), y), at(b, sg * w(b), y), at(b, sg * (w(b) + g), y), at(a, sg * (w(a) + g), y)]; pla(M, sg > 0 ? Q : [Q[1], Q[0], Q[3], Q[2]], CAR); }
-  return { tris: compta(M) - tri0, obertures: ob.length };
-}
-
-/** Gradas elipticas: contrahuella h y huella e, desde el borde de la arena (ra, rb) hacia arriba; angulos [t0, t1]; buit(t, k): m que baja esa grada donde esta hundida. */
-export function cavea(M, cx, cz, y0, ra, rb, { n = 22, h = 0.5, e = 1.0, t0 = 0, t1 = 6.2832, seg = MOVIL ? 48 : 96, podi = 2.2, rot = 0, buit = () => 0 } = {}) {
-  const tri0 = compta(M), cr = Math.cos(rot), sr = Math.sin(rot), P = (t, o, y) => { const x = (ra + o) * Math.cos(t), z = (rb + o) * Math.sin(t); return V(cx + x * cr - z * sr, y, cz + x * sr + z * cr); }, per = (Math.PI * (ra + rb)) / seg;
-  for (let i = 0; i < seg; i++) { const a = lerp(t0, t1, i / seg), b = lerp(t0, t1, (i + 1) / seg), l = i * per, s = sAt(P(a, 0, 0).x, P(a, 0, 0).z); { const q = [P(a, 0, y0 - 0.2), P(b, 0, y0 - 0.2), P(b, 0, y0 + podi), P(a, 0, y0 + podi)]; M.quad(s, ...q, { layer: CAR.layer, tint: pedra(q[0].x, y0, q[0].z, 1, 2) }, [l, y0, l + per, y0, l + per, y0 + podi, l, y0 + podi].map((v) => v * CAR.k)); }
-    for (let k = 0; k < n; k++) { const f = buit((a + b) / 2, k), y = y0 + podi + k * h - f, o = k * e + (k ? 0 : 0), q = [P(a, o, y - h - 0.3), P(b, o, y - h - 0.3), P(b, o, y), P(a, o, y)], g = [P(a, o, y), P(b, o, y), P(b, o + e, y), P(a, o + e, y)], m = f > 0.05 ? FOR : CAR, t = pedra(q[0].x, y * 3, q[0].z, 3, 3), u = l + h1(k) * 3.6, vv = mod(k, 6) * 0.6; if (k) M.quad(s, ...q, { layer: m.layer, tint: t.map((v) => v * 0.9) }, [u, vv, u + per, vv, u + per, vv + h, u, vv + h].map((v) => v * m.k)); M.quad(s, ...g, { layer: m.layer, tint: t.map((v) => v * 1.04) }, [u, vv, u + per, vv, u + per, vv + 0.6, u, vv + 0.6].map((v) => v * m.k)); } }
-  return { tris: compta(M) - tri0 };
 }

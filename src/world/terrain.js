@@ -30,7 +30,7 @@ export async function createTerrain(ctx) {
   let ground = world.ground; const road = clock('calzada', buildRoad), M = new Mesher();
   clock('obra', () => { buildEdges(M); if (obra) obra.build(M); else { buildBridge(M); buildTunnel(M); } buildRails(M); });
   const tex = createTextures(ctx, layers); layers = null; clock('relieve', () => { tex.uniforms.tRel = { value: reliefTexture(world.relief, ctx.sunDir) }; tex.relief = { n: world.relief.n, rows: world.relief.rows }; });
-  const mats = createMaterials(tex, { lamps: layout.tunnelLamps, tunnelBox: layout.tunnelBox, crosswalks: layout.CROSSWALKS, decals: DECALS, startS: T.START_S, length: T.LENGTH, decalTexture: decalTexture(), sol: ctx.sunDir });
+  const mats = createMaterials(tex, { lamps: layout.tunnelLamps, tunnelBox: layout.tunnelBox, crosswalks: layout.CROSSWALKS, decals: T.DEF.decals ?? DECALS, startS: T.START_S, length: T.LENGTH, decalTexture: decalTexture(), sol: ctx.sunDir });
   const mesh = (g, m, cast, receive = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = receive; o.matrixAutoUpdate = false; root.add(o); return o; };
 
   const A = (a, k, norm) => new THREE.BufferAttribute(a, k, norm), G = { position: A(ground.pos, 3), normal: A(ground.nor, 4, true), aMask: A(ground.mask, 4, true), aCoast: A(ground.coast, 1) };

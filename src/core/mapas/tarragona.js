@@ -60,7 +60,7 @@ const BALAST = { cim: -0.3, half: 3.3, mur: { x0: -128, x1: 262, lat: 4.0 } };
 /** Atajos: eje [x, z, y] de calzada a calzada (sin y: la del enlace suave) y semiancho. */
 const DRECERES = [
   // recto al salir de la boveda del circo: por el hueco de la grada de arriba, la arena, el boquete de la grada del mar y bajo la via
-  { id: 'arena', half: 7, salto: 0, terra: 'dirt', P: [[-58, -198], [-57.5, -168], [-52, -128, 27.7], [-42, -88, 23.8], [-29, -50, 22.6], [-23, -38, 22.2], [-10.5, -12, 9.7], [-4, 0, 9.6], [7, 18, 9.4], [19, 35, 6.0], [30, 52, 4.6], [42, 68, 4.5], [58, 82], [86, 91.5]] },
+  { id: 'arena', half: 7, salto: 0, recull: [104, 190], terra: 'dirt', P: [[-58, -198], [-57.5, -168], [-52, -128, 27.7], [-42, -88, 23.8], [-29, -50, 22.6], [-23, -38, 22.2], [-10.5, -12, 9.7], [-4, 0, 9.6], [7, 18, 9.4], [19, 35, 6.0], [30, 52, 4.6], [42, 68, 4.5], [58, 82], [86, 91.5]] },
   // cortafuegos: del llano al barranco, por debajo del acueducto
   { id: 'tallafoc', half: 5, salto: 0.6, terra: 'dirt', P: [[546, -525], [561, -558, 47.6], [573, -598, 43.6], [581, -640, 39], [582, -672, 34.8], [574, -700, 31.8], [556, -714, 30.8], [534, -724], [505, -740]] },
 ];
@@ -99,8 +99,13 @@ export default {
   /** Boveda del circo: mas alta que un tunel de carretera, con ventanas y luz de dia en las bocas. talus: caida de la cubierta fuera de los muros. */
   volta: { half: 1.3, spring: 2.2, top: 9.3, roof: 11, llum: 7.6, talus: 12, color: [1, 0.86, 0.66], sol: true },
   capes: { steel: 'roma_carreu', dirt: 'roma_saulo' },
+  /** Flechas de la calzada (terrain/decals.js): [s, lat, columna, escala]. */
+  decals: [[62, -4, 0, 0.62], [62, 4, 0, 0.62], [48, 0, 3, 2.3], [316, -4, 1, 0.62], [316, 4, 1, 0.62], [560, 3.6, 2, 0.6], [560, -3.6, 2, 0.6], [640, 3.6, 2, 0.6], [640, -3.6, 2, 0.6], [1120, 3.4, 1, 0.55], [1120, -3.4, 1, 0.55], [1835, 3, 0, 0.5], [2215, -3, 0, 0.5], [2215, 3, 0, 0.5], [2484, 3.3, 1, 0.55], [2484, -3.3, 1, 0.55], [3068, 3.2, 1, 0.55], [3068, -3.2, 1, 0.55]],
   /** Cuanto brillo directo del sol devuelve la hoja (props/assets.js): con el sol de mediodia tan blanco, entero deja las copas como nevadas. */
   fulla: 0.18,
+  /** Triangulos que no se ven y aqui pesan, con el mar casi siempre lejos y cohortes enteras por el aire. trossos: trozos sueltos de cerca, por tipo y parte del cuerpo, que van solo con sus triangulos;
+   *  ombra: desde la segunda cascada, los zombis de cerca dan la sombra de la malla media (zombies/crowd.js); orilla: m desde los que la orilla lleva la malla de lejos (ocean/surface.js). */
+  talls: { trossos: 24, ombra: true, orilla: 300 },
   obra: 'tarragona', teules: 0.12, so: 'tarragona', senyera: true, aire: 'mar urbs',
   aceras: [['paseo', 3, 7], ['sota', 2.6, 2.6], ['augusta', 2.6, 3], ['pretori', 3, 2.8], ['antoni', 3, 6], ['cantonada', 2.8, 4], ['muralla', 3.4, 3.6], ['font', 5, 5], ['tunel', 1.3, 1.3], ['baixada', 3.2, 2.6], ['puente', 1.6, 1.6]],
   voreres: {
@@ -153,7 +158,7 @@ function create(E) {
   const viaAt = (l) => { l = clamp(l, 0, viaL.at(-1) - 0.01); let a = 0, b = via.length - 1; while (b - a > 1) { const c = (a + b) >> 1; if (viaL[c] <= l) a = c; else b = c; } const n = viaL[a + 1] - viaL[a], t = (l - viaL[a]) / n, p = via[a], q = via[a + 1]; return { x: lerp(p[0], q[0], t), y: lerp(p[2], q[2], t), z: lerp(p[1], q[1], t), tx: (q[0] - p[0]) / n, tz: (q[1] - p[1]) / n, k: (q[2] - p[2]) / n }; };
 
   // --- atajos (mismo formato que en nuria.js)
-  const dreceres = DRECERES.map(({ id, half, salto, terra, P }) => {
+  const dreceres = DRECERES.map(({ id, half, salto, terra, recull, P }) => {
     const pts = suau(P.map(([x, z]) => [x, z]), 2), n = pts.length, out = pts.map(([x, z]) => { const p = project(x, z, {}); return { p, a: dist(p) - p.hw }; }); let i0 = 0, i1 = n - 1; while (i0 < n - 1 && out[i0].a < 2.5) i0++; while (i1 > 0 && out[i1].a < 2.5) i1--;
     const L = [0]; for (let i = 1; i < n; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const K = [[L[i0], out[i0].p.y]]; for (const [x, z, y] of P) if (y) { let m = 1e9, k = 0; pts.forEach((q, i) => { const d = Math.hypot(q[0] - x, q[1] - z); if (d < m) { m = d; k = i; } }); K.push([L[k], y]); } K.push([L[i1], out[i1].p.y]);
@@ -161,7 +166,7 @@ function create(E) {
     for (let k = 0; k < 5; k++) { const y = pts.map((q) => q[2]); for (let i = i0 + 1; i < i1; i++) pts[i][2] = (y[i - 1] + 2 * y[i] + y[i + 1]) / 4; }
     pts.forEach((q, i) => { if (i > i0 && i < i1) q[2] += salto * Math.exp(-((((L[i] - L[i0]) / (L[i1] - L[i0]) - 0.46) / 0.045) ** 2)); });
     const boca = (i) => ({ s: out[i].p.s, side: out[i].p.lat < 0 ? -1 : 1 });
-    return { id, half, terra, pts, i0, i1, a: boca(i0), b: boca(i1), box: caixa(pts) };
+    return { id, half, terra, recull, pts, i0, i1, a: boca(i0), b: boca(i1), box: caixa(pts) };
   });
   /** Atajo mas cercano: { d: m al borde (< 0 dentro), y, q, u: indice con decimales }, o nulo a mas de 16 m. Se abre en las bocas. */
   const drecera = (x, z, marge = 16) => { let best = null; for (const q of dreceres) { if (!inR(q.box, x, z, marge + q.half)) continue; for (let i = 0; i < q.pts.length - 1; i++) { const s = seg(q.pts[i], q.pts[i + 1], x, z); if (s.d > marge + q.half + 3) continue; const u = i + s.t, f = Math.max(0, 1 - Math.min(Math.abs(u - q.i0), Math.abs(u - q.i1)) / 6), d = s.d - q.half - 3 * f; if (d < (best?.d ?? marge)) best = { d, y: lerp(q.pts[i][2], q.pts[i + 1][2], s.t), q, u, k: s.k }; } } return best; };
@@ -337,7 +342,8 @@ function create(E) {
     { const c = circ(x, z); if (c.d < 110 && c.v > 20) v = c.d < 17 ? 0 : Math.max(v, 0.95 * smoothstep(17, 19.5, c.d) * smoothstep(110, 88, c.d) * smoothstep(48, 40, Math.max(c.w, -8 - c.w))); else if (c.d < 1) v = 0; v = Math.max(v, 0.95 * smoothstep(17, 10, outR(SOLARS.PRETORI, x, z))); } // cesped al pie de la fachada del circo; dentro, arena
     v = Math.max(v, 0.6 * smoothstep(110, 165, x) * smoothstep(-572, -608, z), 0.72 * smoothstep(-150, -112, x) * smoothstep(175, 130, x) * smoothstep(-566, -596, z) * smoothstep(-765, -735, z)); // sotobosque del pinar y Camp de Mart, al otro lado del paseo
     if (x < -208) v = Math.max(v, smoothstep(-208, -226, x) * smoothstep(-196, -172, 0.5 * x + 0.866 * z) * smoothstep(48, 62, coastZ(x) - z + estreta(x)) * (0.72 + 0.8 * fbm(x / 31, z / 31, 3, 88))); // jardines entre el viaducto y los bloques de poniente
-    if (p && p.dist < 62) v = Math.max(v, 0.75 * smoothstep(62, 30, p.dist) * Math.max(inner(p.s, ZONES.muralla, 24), inner(p.s, ZONES.cantonada, 24), inner(p.s, ZONES.pretori, 24), inner(p.s, ZONES.baixada, 24)));
+    if (p && p.dist < 62) v = Math.max(v, 0.75 * smoothstep(62, 30, p.dist) * Math.max(inner(p.s, ZONES.muralla, 24), inner(p.s, ZONES.cantonada, 6), inner(p.s, ZONES.pretori, 24), inner(p.s, ZONES.baixada, 24)));
+    if (p && p.lat > 0 && p.dist < 250) v = Math.max(v, 0.62 * inner(p.s, ZONES.antoni, 20) * smoothstep(p.hw + 4, p.hw + 9, p.dist) * smoothstep(250, 210, p.dist)); // ladera seca entre Sant Antoni y las casas de abajo
     return clamp(v + n, 0, 1);
   }
   /** Mascaras: [arena, hierba, roca, borde de carretera, sierra]. Devuelve la distancia a la orilla. */
@@ -363,7 +369,7 @@ function create(E) {
   const LLOC = {
     ...SOLARS, SOLARS, ARENA, arena: { x: 0, z: 0, a: ARENA.a, b: ARENA.b }, elip, files, MURALLA, MIRADOR, cavea: (x, z) => cavea(x, z, vessant(x, z)), cim, facana, PONT, TURONS, BALAST, BOCA_TREN, VOLTA, CIRC, circ, dBoca, vora, outR,
     VIA: via, viaL, viaBoca: viaL[iBoca], via: viaDe, viaAt, PASSOS: [], dreceres, drecera, obertures: [], verd, camp,
-    ARC, GRAONS, fi, FOSSES, FONS, embut, subsol: (x, z, h) => h, tapat: (x, z, p) => enArena(x, z) && enFossa(x, z) || bocaTren(x, z) || forat(x, z, p), volat: (x, z) => enArena(x, z) && elip(x, z).d < 1, keep, tall: () => 0,
+    ARC, GRAONS, puntaBoca: [5.5, 20], fi, FOSSES, FONS, embut, subsol: (x, z, h) => h, tapat: (x, z, p) => enArena(x, z) && enFossa(x, z) || bocaTren(x, z) || forat(x, z, p), volat: (x, z) => enArena(x, z) && elip(x, z).d < 1, keep, tall: () => 0,
   };
   return { LLOC, coastZ, COSTA, rockyShore, naturalHeight, heightAt, terraceAt, terrace, detailAt, sidewalk, surfaceAt, ferm, farHeight, still, uplift, masks };
 }

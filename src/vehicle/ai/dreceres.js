@@ -39,7 +39,7 @@ export function dreceraRuns() {
       const ax = x[i] - x[i - 2], az = z[i] - z[i - 2], bx = x[i + 2] - x[i], bz = z[i + 2] - z[i], la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
       k[i] = Math.abs(2 * (ax * bz - az * bx)) / (la * lb * Math.hypot(x[i + 2] - x[i - 2], z[i + 2] - z[i - 2])); crest[i] = Math.max(0, -(y[i - 2] - 2 * y[i] + y[i + 2]) / (4 * dl * dl));
     }
-    rutas.push({ id: q.id, s0, s1, half: q.half, n, dl, x, z, y, k, crest, grip });
+    rutas.push({ id: q.id, s0, s1, half: q.half, recull: q.recull, n, dl, x, z, y, k, crest, grip });
   }
   return rutas;
 }

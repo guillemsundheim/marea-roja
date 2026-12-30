@@ -343,7 +343,7 @@ export async function createZombies(ctx) {
           if (z.pista) { z.dtAcc += dt; const lejos = z.d2 > 40000; if (lejos && (salt + z.tick) % 6) continue; const h = z.dtAcc; z.dtAcc = 0; if (z.aliena) z.pista.segueix(z, h); else { if ((salt + z.tick) % 3 === 0) z.pista.mira(z, cars); z.pista.mueve(z, h); } viste(z, h); if (z.blend > 0) z.blend = max(0, z.blend - h * 4); continue; }
           if (z.aliena || z.dorm) { if (z.aliena) segueix(z, real); anima(z, dt); continue; }
           if (z.torre && z.posa >= 0) { anima(z, dt); continue; } if (z.vol) { vola(z, dt); anima(z, dt); continue; }
-          const dalt = z.posa >= 0 && z.alt, d = z.d2, every = d < 3600 ? 3 : d < 22500 ? 8 : 24; z.dtAcc += dt; if ((salt + z.tick) % every === 0) { think(z, z.dtAcc); if (dalt); else if (d >= 22500) move(z, min(0.5, z.dtAcc), i); else if (d >= 6400) spread(z, i, z.dtAcc); z.dtAcc = 0; }
+          const dalt = z.posa >= 0 && z.alt, d = z.d2, every = d < 3600 ? 3 : d < 22500 ? 8 : 24; z.dtAcc += dt; if ((salt + z.tick) % every === 0) { think(z, z.dtAcc); if (!dalt) { if (d >= 22500) move(z, min(0.5, z.dtAcc), i); else if (d >= 6400) spread(z, i, z.dtAcc); } z.dtAcc = 0; }
           if (d < 22500 && !dalt) move(z, dt, d < 6400 ? i : -1);
           anima(z, dt);
         }

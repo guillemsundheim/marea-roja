@@ -55,15 +55,16 @@ export function buildEdges(M) {
     const w = side < 0 ? wl : wr, paseo = zone === 'paseo', curb = paseo ? stoneS : stone;
     const pave = { paseo: { layer: L.paving, sand: side > 0 ? 0.30 : 0.16 }, pueblo: { layer: L.cobble }, puente: { layer: L.concrete, tint: [0.9, 0.88, 0.84] }, tunel: { layer: L.concrete, tint: [0.62, 0.59, 0.55] }, plaza: { layer: L.masonry, tint: [0.92, 1.03, 1.42] }, ...VORERES }[zone];
     const wall = { layer: paseo ? L.masonry : L.concrete, sand: 0, tint: [0.95, 0.93, 0.9] };
+    const ampla = T.DEF.ciutat && w > 2.6; // el peralte acaba a 2 m del borde (track.js): sin un vertice ahi, una acera ancha no casa con la de al lado
     for (let [a, b] of ranges(zone)) {
       if (zone === 'tunel') { a -= 9; b += 9; }
       const prof = (s) => {
         const hw = T.sample(s, 0, {}).hw, h = curbHeight(s, zone), c = 0.09 * clamp(h / 0.12, 0.3, 1);
         // bisel real de 8-9 cm: sube suave y no engancha ruedas
         const t = zone === 'tunel' ? smoothstep(-9, -4, tunnelDepth(s)) : 1, W = lerp(0.6, zone === 'tunel' ? w + 0.25 : w, t);
-        return mir(side, [[hw - 0.01, -0.06], [hw, h * 0.12], [hw + c, h * 0.86], [hw + c + 0.035, h], [hw + 0.30, h], [hw + W - 0.12, h], [hw + W, h], [hw + W + 0.02, h - (paseo ? 2.0 : 1.2)]]);
+        return mir(side, [[hw - 0.01, -0.06], [hw, h * 0.12], [hw + c, h * 0.86], [hw + c + 0.035, h], [hw + 0.30, h], ...(ampla ? [[hw + 2, h]] : []), [hw + W - 0.12, h], [hw + W, h], [hw + W + 0.02, h - (paseo ? 2.0 : 1.2)]]);
       };
-      M.ribbon(a, b, prof, mrr(side, [curb, curb, curb, curb, pave, stone, wall]), { step: 1, solid: true, solidSegs: mrr(side, [1, 1, 1, 1, 1, 1, 1]) });
+      M.ribbon(a, b, prof, mrr(side, [curb, curb, curb, curb, pave, ...(ampla ? [pave] : []), stone, wall]), { step: 1, solid: true, solidSegs: mrr(side, [1, 1, 1, 1, 1, 1, 1, ...(ampla ? [1] : [])]) });
       for (const [e, d] of [[a, -1], [b, 1]]) if (e > 1 && e < T.LENGTH - 1) M.cap(e, prof(e), stone, d);
     }
   }

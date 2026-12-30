@@ -59,8 +59,8 @@ export function carta(T) {
     clar: true, // sobre la tierra clara los zombis llevan orla de tinta
     /** Lo que queda por debajo de la carretera. `m`: metros que ocupa un trazo de 1 unidad del marcador. */
     fondo(q, m) {
-      const f = (c, p, regla) => { q.fillStyle = c; q.fill(p, regla ?? 'nonzero'); }, s = (c, w, p, dash) => { q.strokeStyle = c; q.lineWidth = w; q.setLineDash(dash ?? []); q.stroke(p); q.setLineDash([]); }, lluny = m > 4; q.lineJoin = 'round'; q.lineCap = 'round';
-      q.fillStyle = TERRA; q.fillRect(X0 - 900, Z0 - 900, 3700, 3700); f(GESPA, jardi); f(lluny ? COPA : COPA, lluny ? clars : copes); f(PINO, lluny ? bosc : pins);
+      const f = (c, p) => { q.fillStyle = c; q.fill(p); }, s = (c, w, p, dash) => { q.strokeStyle = c; q.lineWidth = w; q.setLineDash(dash ?? []); q.stroke(p); q.setLineDash([]); }, lluny = m > 4; q.lineJoin = 'round'; q.lineCap = 'round';
+      q.fillStyle = TERRA; q.fillRect(X0 - 900, Z0 - 900, 3700, 3700); f(GESPA, jardi); f(COPA, lluny ? clars : copes); f(PINO, lluny ? bosc : pins);
       f(SORRA, platja); f(MAR, mar); s(ESCUMA, 2.4 * m, mar); s(C.tinta, 1.4 * m, roca); f(ROCA, roca);
       s(PEDRA, 20, rambla); s(COPA, 5, rambla, [0.1, 9]);
       for (const p of [eixample, casetes]) { if (!lluny) s('rgba(20,39,46,.35)', 1.6, p); f(EIXAMPLE, p); } s(C.tinta, lluny ? 1.6 : 2.4, teules); f(TEULA, teules);

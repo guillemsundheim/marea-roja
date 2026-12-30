@@ -1,7 +1,7 @@
 // Muros, pretiles y barandillas de Tarragona que siguen la calzada tramo a tramo. El hueco entre calzada y muro, y el salto de detras, los da
 // track.LLOC.vora(s, lado); aqui solo se levanta lo que se ve y su choque, los dos con la misma linea.
 import { TIP, WALL, wallFlare, wallRuns, wallTop } from './road.js';
-import { CALC, INF, CARREU, CARREU_G, FERRO, HERBA, LLISA, MAMP, MAMP_B, MARBRE, NET, O, PEDRA, TERRA, U1, V, Z, acera, at, brut, cadena, clamp, cotaS, faixa, fbm, h1, hw, L, lantana, lerp, mats, MOVIL, obre, perfil, pl, punts, salt, smoothstep, solat, T, tanca, terra, torn, vareta, vorada } from './obra_tarragona_comu.js';
+import { CALC, INF, CARREU, CARREU_G, FERRO, HERBA, LLISA, MAMP, MAMP_B, MARBRE, NET, O, PEDRA, Z, acera, at, cadena, clamp, faixa, fbm, h1, hw, L, lantana, lerp, mats, MOVIL, obre, perfil, pl, punts, salt, smoothstep, solat, T, tanca, terra, torn, vareta, vorada } from './obra_tarragona_comu.js';
 import { xoc } from './obra_nuria_comu.js';
 import * as muralla from './obra_tarragona_muralla.js';
 import * as balco from './obra_tarragona_balco.js';
@@ -15,7 +15,7 @@ const PLATJA = 143, eAleta = (s) => pl(s, 1) + 9.5 * Math.max(0, 1 - (s - PLATJA
 const sorra = (s, e) => { const t = terra(s, 1, e); return Math.max(t, lerp(-0.03, t - 0.16, smoothstep(0, 1, (e - vorera1(s)) / 6.5)) + 0.05 * fbm(s / 2.3, e / 2.1, 2, 211) * smoothstep(0, 1.2, e - vorera1(s))); };
 function rampaPlatja(M) {
   const A = Z.sota[0], B = 172, n = MOVIL ? 5 : 9, S = { layer: L.beach }, LL = { layer: L.concrete }, V2 = PEDRA;
-  faixa(M, 1, A, B, (s) => { const v = vorera1(s), y = vorada(s) - 0.004; return [[Math.min(acera(s, 1), 7) - 0.03, y], [v - 0.32, 0.004], [v - 0.32, 0.03], [v, 0.03], [v + 0.01, -0.5]]; }, [LL, V2, V2, V2], { step: 1, solid: [1, 1, 1, 1], caps: null, to: NET });
+  faixa(M, 1, A, B, (s) => { const v = vorera1(s), y = vorada(s) - 0.004; return [[Math.min(acera(s, 1), 7) - 0.03, y], [v - 0.32, 0.004], [v - 0.32, 0.03], [v, 0.03], [v + 0.01, -0.5]]; }, [LL, V2, V2, V2], { step: 1, solid: [1, 1, 1, 1], caps: [1, 0], to: NET });
   faixa(M, 1, PLATJA - 13, 160, (s) => { const v = s < A ? 6.99 : vorera1(s) - 0.02, w = Math.max(v + 0.02, s < PLATJA ? vorera1(s) + 6.5 : Math.min(vorera1(s) + 6.5, eAleta(s) + 0.1)); return Array.from({ length: n + 1 }, (_, i) => { const x = lerp(v, w, i / n); return [x, sorra(s, x)]; }); }, Array(n).fill(S), { step: MOVIL ? 2 : 1, solid: Array(n).fill(1), caps: null, to: NET });
 }
 
@@ -56,7 +56,7 @@ function augusta(M) {
     if (fals) faixa(M, side, s0, s1, pr, mats(m, c)); else { faixa(M, side, s0, sp - porta, pr, mats(m, c)); faixa(M, side, sp + porta, s1, pr, mats(m, c)); }
     for (const s of fals ? [s1] : [sp - porta - 0.2, sp + porta + 0.2, s1]) { const h = top(s) + (s === s1 ? 0.18 : 0.62); M.box(s, hw(s) + e(s) + 0.17, h / 2 - 0.1, [0.46, 0.46, h + 0.2], m); M.box(s, hw(s) + e(s) + 0.17, h + 0.05, [0.58, 0.58, 0.10], c); if (s !== s1 && !MOVIL) torn(M, s, punts(s, 1, e(s) + 0.17, h + 0.1), [[0.10, 0], [0.17, 0.12], [0.12, 0.27], [0.001, 0.32]], c, 6); }
     if (!fals) { // escalera de la calle al jardin, detras de la verja
-      const N = Math.max(1, Math.round(Math.max(0.17, salt(sp, 1)) / 0.17)), hp = Math.max(0.17, salt(sp, 1)) / N, d = 0.32, y0 = vorada(sp) * 0; for (let k = 0; k < N; k++) M.box(sp, hw(sp) + e(sp) + 0.45 + d * (k + 0.5), y0 + (hp * (k + 1)) / 2 - 0.05, [2 * porta, d, hp * (k + 1) + 0.1], CALC);
+      const N = Math.max(1, Math.round(Math.max(0.17, salt(sp, 1)) / 0.17)), hp = Math.max(0.17, salt(sp, 1)) / N, d = 0.32; for (let k = 0; k < N; k++) M.box(sp, hw(sp) + e(sp) + 0.45 + d * (k + 0.5), (hp * (k + 1)) / 2 - 0.05, [2 * porta, d, hp * (k + 1) + 0.1], CALC);
       for (const s of [sp - porta - 0.12, sp + porta + 0.12]) M.box(s, hw(s) + e(s) + 0.4 + (d * N) / 2, H / 2 - 0.2, [0.24, d * N + 0.3, H + 0.4], m);
       const hr = Math.min(2.1, H + 0.5), q = (s, y) => punts(s, 1, e(s) + 0.12, y); if (!MOVIL) for (let k = -3; k <= 3; k++) vareta(M, sp, q(sp + k * 0.28, 0.12), q(sp + k * 0.28, hr + 0.10 * Math.cos(k * 0.5)), 0.035, 0.035, FERRO); for (const y of [0.25, hr - 0.2]) vareta(M, sp, q(sp - porta, y), q(sp + porta, y), 0.05, 0.05, FERRO); }
     if (salt(sp, 1) > 0.5) solat(M, 1, s0, s1, (s) => e(s) + 3.2, HERBA, { des: (s) => e(s) + 0.34, solid: false, h: (s) => salt(s, 1) - 0.02 });
@@ -75,6 +75,7 @@ function jardinera(M, side, a, b, { h = 0.66, m = MAMP_B, w = 0.9, planta = [0.4
 /** Horquilla del Pretori: jardin a los dos lados; el de dentro impide cortar la curva. */
 function pretori(M) {
   jardinera(M, -1, Z.pretori[0] + 68, 766, { f: (s) => pl(s, -1) - 0.34 + 0.5 * smoothstep(752, 765, s), alt: 1.4, tope: 1.9, flor: true, planta: [0.46, 0.64, 0.26] });
+  solat(M, 1, 595, 600.5, (s) => pl(s, 1) + 1.25, SOL.calc, { h: (s) => vorada(s) - 0.012 }); // entre la ultima tapia de la Via Augusta y el seto
   jardinera(M, 1, 598, 746, { flor: true, m: MAMP, alt: 1.4, f: (s) => pl(s, 1) - 0.1 + obre(598, INF, s, 1.4, 6) - 0.2 * smoothstep(738, 745, s) });
 }
 
@@ -117,10 +118,12 @@ function falsaBraga(M) {
 /** Bajada del Balco: pretil bajo a la izquierda, con el mar detras, de la boca del atajo al viaducto. */
 function baixada(M) {
   const a = 2927, b = 3119, e = (s) => pl(s, -1) - 0.40 + obre(a, b, s, 1.6, 8) * (s < 3000 ? 1 : 0), m = { ...CARREU_G, tint: [1.02, 1.0, 0.98] }; // empieza donde acaba la boca de la arena (mitad del carril + 4,4 m)
-  brancal(M, m); pilo(M, -1, a - 0.1, e(a) + 0.17, 0, m); solat(M, -1, a, b, (s) => e(s) + 0.05, SOL.calc); pretilReixa(M, -1, a, b, e, { zoc: 0.62, tot: 1.02, tope: 1.5, m });
+  brancal(M, m); pilo(M, -1, a - 0.1, e(a) + 0.17, 0, m, 1.42, Math.max(0, -0.3 - terra(a, -1, e(a) + 0.5)));
+  faixa(M, -1, 2899, a + 0.4, (s) => { const x = acera(s, -1) + 0.05; return [[x - 0.12, vorada(s) + 0.012], [x, vorada(s) + 0.006], [x, Math.min(-0.3, terra(s, -1, x + 0.3) - 0.5)]]; }, [PEDRA, m], { step: MOVIL ? 4 : 2 }); // canto de la acera junto al carril de la arena, que baja
+  solat(M, -1, a, b, (s) => e(s) + 0.05, SOL.calc); pretilReixa(M, -1, a, b, e, { zoc: 0.62, tot: 1.02, tope: 1.5, m });
 }
-/** Pilar de sillares con tapa: remata el canto de un muro. y: lo que baja el suelo respecto de la calzada. */
-function pilo(M, side, s, e, y, m, h = 1.42) { const l = side * (hw(s) + e); M.box(s, l, y + h / 2 - 0.3, [0.68, 0.68, h + 0.6], m); M.box(s, l, y + 0.16, [0.80, 0.80, 0.32], PEDRA); M.box(s, l, y + h + 0.06, [0.86, 0.86, 0.12], PEDRA); M.box(s, l, y + h + 0.17, [0.60, 0.60, 0.10], PEDRA); }
+/** Pilar de sillares con tapa: remata el canto de un muro. y: lo que baja el suelo respecto de la calzada; sota: lo que sigue por debajo, si a su pie el terreno cae. */
+function pilo(M, side, s, e, y, m, h = 1.42, sota = 0) { const l = side * (hw(s) + e); M.box(s, l, y + h / 2 - 0.3 - sota / 2, [0.68, 0.68, h + 0.6 + sota], m); M.box(s, l, y + 0.16, [0.80, 0.80, 0.32], PEDRA); M.box(s, l, y + h + 0.06, [0.86, 0.86, 0.12], PEDRA); M.box(s, l, y + h + 0.17, [0.60, 0.60, 0.10], PEDRA); }
 /** Muro de jardin que sale del ala de la boveda y acompana por fuera el carril de la arena: cierra la izquierda hasta donde se puede y sostiene el talud. La linea sale del propio trazado de la drecera. */
 function brancal(M, m) {
   const D = T.LLOC.dreceres.find((d) => d.id === 'arena'); if (!D) return; const P = D.pts, F = [], A = 2867.9, B = 2909;

@@ -2,12 +2,11 @@
 // ensanche con la Rambla Nova, los bloques modernos y el puerto. Todo macizo: el conductor no debe ver nunca un solar vacio entre dos calles.
 import { rng } from '../../../core/noise.js';
 import { MOVIL } from '../../../core/device.js';
-import { LAYER as L, TILE } from '../assets.js';
 import { RANGE } from '../instancer.js';
-import { Obra, tirada, lin, PEDRA, CREMA } from './tarragona_ciutat_obra.js';
+import { Obra, tirada, lin } from './tarragona_ciutat_obra.js';
 import { EST, materialCiutat } from './tarragona_ciutat_mat.js';
 import { port } from './tarragona_ciutat_port.js';
-import { PLACA, ALTA, EIXAMPLE, MODERNS, MURALS, RAMBLA, mon, pla, U, V } from './tarragona_ciutat_dades.js';
+import { PLACA, PLACA_SOL, ALTA, EIXAMPLE, MODERNS, MURALS, RAMBLA, mon, U, V } from './tarragona_ciutat_dades.js';
 
 // los modulos se cortan pronto: detras tienen la misma fachada dibujada por el sombreador, que es la que da la sombra
 { const M = MOVIL ? 150 : 340; for (const k of 'tporta tarc treixa tbotiga tportal tbalc tfin tgem tgal tfran'.split(' ')) RANGE['p_' + k] = [56, M, 0]; for (const k of 'tporti tforj tcorr tcap ttrib tcorn tbal tvela tpersi tsen'.split(' ')) RANGE['b_' + k] = [48, M * 0.94, k === 'tforj' || k === 'tcorr' || k === 'tvela' || k === 'ttrib' ? (MOVIL ? 0 : 60) : 0]; }
@@ -108,9 +107,9 @@ export function ciutat(k, ctx) {
     X.forEach((q, i) => { q[1] += puja[i] + 0.045; }); for (let j = 0; j + 1 < m; j++) O.solera(Array.from({ length: n + 1 }, (_, i) => X[i * m + j]), Array.from({ length: n + 1 }, (_, i) => X[i * m + j + 1]), Math.max(0, E[j] - e0), E[j + 1] - e0, LLOSA, l);
   };
   for (const c of [-1, 1]) {
-    const i = c < 0 ? 0 : 1, w = T.sidewalk(Z.font[0] + 40)[i], v = T.sidewalk(Z.font[0] - 6)[i], fil = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), cant = (w) => [w - 0.05, w + 0.1, ...fil(w + 1.6, 22.1, 9)], [a, b] = Z.font; // cant: baja el bordillo de la acera de golpe, que nada quede hundido a su lado
-    llosa(c, a, b - 2, cant(w), w); llosa(c, b - 2, b + 6.4, fil(w + 0.5, 22.1, 8), w); llosa(c, a - 12, a, [0.36, 1.9, ...cant(v)], w);
-    if (c > 0) llosa(c, a - 12, a + 27, fil(22.1, 38, 6), w); // hasta el pie de las manzanas que miran a la entrada
+    const i = c < 0 ? 0 : 1, w = T.sidewalk(Z.font[0] + 40)[i], v = T.sidewalk(Z.font[0] - 6)[i], fil = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => a + (b - a) * i / n), cant = (w) => [w - 0.05, w + 0.1, ...fil(w + 1.6, PLACA_SOL, 9)], [a, b] = Z.font; // cant: baja el bordillo de la acera de golpe, que nada quede hundido a su lado
+    llosa(c, a, b - 2, cant(w), w); llosa(c, b - 2, b + 6.4, fil(w + 0.5, PLACA_SOL, 8), w); llosa(c, a - 12, a, [0.36, 1.9, ...cant(v)], w);
+    if (c > 0) llosa(c, a - 12, a + 27, fil(PLACA_SOL, 38, 6), w); // hasta el pie de las manzanas que miran a la entrada
   }
   // casas encima de la boveda del Circ: una hilera en cada portada y dos a lo largo hasta el primer derrumbe; por levante la cubierta acaba a LL.CIRC.cant m del eje
   {

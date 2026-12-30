@@ -1,4 +1,4 @@
-// Costa de un mapa dada por datos (LLAC de mar: track.COSTA): una cota z cada `pas` metros de x, unidas con Catmull-Rom. La misma curva en JS y en GLSL.
+// Costa de un mapa dada por datos (track.COSTA): una cota z cada `pas` metros de x, unidas con Catmull-Rom. La misma curva en JS y en GLSL.
 /** taula: { x0, pas, z: [...] } (256 puntos como mucho). Devuelve coastZ(x); fuera de la tabla, la cota del extremo. */
 export function costa({ x0, pas, z }) {
   const Z = Float32Array.from(z), n = Z.length, at = (i) => Z[i < 0 ? 0 : i >= n ? n - 1 : i];

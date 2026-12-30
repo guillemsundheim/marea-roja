@@ -422,6 +422,7 @@ export class Vehicle {
     const tp = this.trackPos, lost = FALLS && this.safeS != null && (Math.abs(this.hop) > HOP || (tp.y - this.pos.y > 3 && gapS(tp.s, this.safeS) > 10 && !this.alPeu));
     let s = at ?? (lost ? this.safeS : Number.isFinite(tp.s) ? tp.s : track.START_S); const others = this.ctx.vehicles?.list ?? [];
     for (const p of this.ctx.props?.passos ?? []) if (Math.abs(gapS(s, p.s)) < p.half + 12) s = track.wrapS(p.s - p.half - 13); // la grua no deja a nadie en la via
+    for (const r of this.ctx.props?.ramps ?? []) if (r.falca) { const q = track.project(r.x, r.z, {}), d = gapS(s, q.s); if (Math.abs(q.lat) < q.hw && d > -9 && d < r.length + 9) s = track.wrapS(q.s - 16); } // ni encima de una rampa de media calzada, de la que no se arranca
     let best = 0, bd = -1, bs = s;
     for (const ds of [0, 7, -7]) for (const l of [0, 3, -3]) {
       const p = track.sample(s + ds, l); let d = 99;

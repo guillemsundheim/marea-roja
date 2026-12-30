@@ -10,7 +10,7 @@ for (const [q, v] of Object.entries({ alzina_a: ['cyl', 0.34, 3], alzina_b: ['cy
 
 export function verd(k, X) {
   if (MOVIL) RANGE.boix = [90, 210, 45]; // aqui el boj crece a pie de calzada y con el alcance de Montserrat a 6 m ya era una caja. Aqui dentro: el modulo se carga en todos los mapas
-  const { T, L, Z, gap, boca, posa, tram, lloc } = X, { r, rnd, pick, wrap, free, take, ground, put, field } = k, _p = {}, col = new THREE.Color(), N = T.LENGTH;
+  const { T, L, Z, tram, lloc } = X, { r, rnd, pick, wrap, free, take, ground, put, field } = k, _p = {}, col = new THREE.Color(), N = T.LENGTH;
   /** Verdes: oliva que vira a pardo o a brote. */
   const to = (x, z, v = 1) => { const n = fbm(x / 70, z / 70, 2, 611), q = rnd(0.84, 1.18) * v; return col.setRGB(q * (1.04 + 0.28 * n + rnd(-0.06, 0.12)), q, q * (0.84 - 0.2 * n)).clone(); };
   const cae = (x, z, e = 1.6) => { const y = ground(x, z); return Math.max(Math.abs(ground(x + e, z) - y), Math.abs(ground(x - e, z) - y), Math.abs(ground(x, z + e) - y), Math.abs(ground(x, z - e) - y)) / e; };
@@ -74,10 +74,9 @@ export function verd(k, X) {
   for (let i = 0; i < 150; i++) { const x = 250 + r() * 640, z = -980 + r() * 920, p = T.project(x, z, _p), c = L.camp(x, z); if (p.dist < p.hw + 52 || c < 0.35) continue; const prop = smoothstep(340, 80, p.dist); rodal(x, z, rnd(14, 26), Math.round(8 + 14 * prop), { m: 38, pi: 0.7 }); }
   wildMata(1500, Z.pineda[0] - 30, wrap(Z.pineda[1]) + 6, (b) => (b > 0.12 ? 'romani' : b < -0.2 ? 'bruc' : 'boix'));
 
-  // ================================================================== PUNTA DEL MIRACLE: pinos, tres palmeras solas y chumberas en los taludes
+  // ================================================================== PUNTA DEL MIRACLE: pinos y monte bajo en los taludes
   for (let i = 0; i < 64; i++) { const x = 330 + r() * 380, z = 100 + r() * 340; if (T.coastZ(x) - z < 44) continue; rodal(x, z, rnd(11, 20), 11, { m: 14, pi: 0.6, costa: 26 }); }
   for (let i = 0; i < 1500; i++) { const x = 270 + r() * 340, z = 96 + r() * 300; if (T.coastZ(x) - z < 40 || fbm(x / 17, z / 17, 3, 407) < 0.02) continue; mata(pick(['romani', 'boix', 'romani', 'bruc']), x, z, rnd(0.8, 1.7), 8); }
-  for (const [x, z] of [[428, 527], [434, 531], [430, 536]]) if (ground(x, z) > 2) put('palm_b', x, z, { y: ground(x, z) - 0.1, ry: r() * 6, s: rnd(0.95, 1.15), soft: true });
   for (let i = 0; i < 520; i++) { const x = -130 + r() * 520, z = 40 + r() * 52, v = L.via(x, z); if (v.d > 13 || v.d < 4.8) continue; mata(pick(['agave', 'romani', 'boix', 'romani']), x, z, rnd(0.6, 1.1), 5); } // terraplen de la via
 
   /** Metros de asfalto a tierra de plantar: pasada la acera y, si hay muro o pretil, pasado el. */
@@ -87,12 +86,12 @@ export function verd(k, X) {
   wildMata(260, Z.cantonada[0], Z.cantonada[1], () => (r() < 0.6 ? 'romani' : 'oleander')); wildMata(240, Z.sota[1] - 6, Z.sota[1] + 60, () => pick(['agave', 'romani', 'romani', 'boix', r() < 0.4 ? 'opuntia' : 'agave']));
 
   // ================================================================== HIERBA SECA AL PIE DE BORDILLOS Y MUROS
-  for (let i = 0; i < 2600; i++) { const s = r() * N, c = r() < 0.5 ? -1 : 1, w = T.sidewalk(wrap(s))[c < 0 ? 0 : 1], e = w + 0.4 + r() ** 1.6 * 9; if (T.inRange(s, Z.tunel, 4) || T.inRange(s, Z.puente, 2) || T.inRange(s, Z.font, 13) || T.inRange(s, Z.paseo) && c > 0) continue; const p = lloc(s, c, e); if (murs(s, c, e, 0.4) || (L.drecera(p.x, p.z)?.d ?? 9) < 0.5 || L.via(p.x, p.z).d < 4 || !free(p.x, p.z, 0.2) || cae(p.x, p.z, 0.6) > 1.4) continue; field.add(r() < 0.85 ? 'grass_dry' : 'grass_dune', p.x, ground(p.x, p.z) - 0.04, p.z, { ry: r() * 6.28, s: rnd(0.6, 1.3) }); }
+  for (let i = 0; i < 2600; i++) { const s = r() * N, c = r() < 0.5 ? -1 : 1, w = T.sidewalk(wrap(s))[c < 0 ? 0 : 1], e = w + 0.4 + r() ** 1.6 * 9; if (T.inRange(s, Z.tunel, 4) || T.inRange(s, Z.puente, 2) || T.inRange(s, Z.font, 13) || T.inRange(s, Z.paseo) && c > 0) continue; const va = L.vora(wrap(s), c); if (Math.abs(va.H) > 0.02 && e < va.pl + 0.35) continue; /* de la acera al muro va solado */ const p = lloc(s, c, e); if (murs(s, c, e, 0.4) || (L.drecera(p.x, p.z)?.d ?? 9) < 0.5 || L.via(p.x, p.z).d < 4 || !free(p.x, p.z, 0.2) || cae(p.x, p.z, 0.6) > 1.4) continue; field.add(r() < 0.85 ? 'grass_dry' : 'grass_dune', p.x, ground(p.x, p.z) - 0.04, p.z, { ry: r() * 6.28, s: rnd(0.6, 1.3) }); }
   // Camp de Mart: corros de pinos y encinas en el cesped, con claros, y adelfas a su pie
   for (const [x, z, R, n] of [[-78, -648, 17, 9], [-40, -690, 20, 11], [-2, -652, 15, 8], [38, -684, 19, 11], [72, -650, 16, 9], [112, -676, 20, 12], [-104, -690, 13, 6]]) { rodal(x, z, R, n, { m: 9, pi: 0.75 }); for (let i = 0; i < 7; i++) mata(r() < 0.5 ? 'oleander' : 'romani', x + rnd(-1, 1) * R * 1.3, z + rnd(-0.9, 0.9) * R, rnd(0.8, 1.3), 5); }
   // ladera entre el viaducto y los bloques: pinos arriba y adelfas en grupos, que la hierba sola parecia un talud de juguete
   rodal(-262, 14, 15, 10, { m: 16, pi: 0.9 }); for (let i = 0; i < 90; i++) { const x = -282 + r() * 58, z = 2 + r() * 44; if (fbm(x / 10, z / 10, 2, 409) < 0.05 || L.via(x, z).d < 9) continue; mata(r() < 0.45 ? 'oleander' : r() < 0.6 ? 'romani' : 'agave', x, z, rnd(0.8, 1.4), 9); }
   // ================================================================== DETRAS DEL VIADUCTO: arena suelta con pitas, palmitos y hierba de duna
   for (let i = 0; i < 420; i++) { const x = -330 + r() * 200, z = 96 + r() * 44, b = fbm(x / 9, z / 9, 2, 408); if (T.coastZ(x) - z < 14 || L.via(x, z).d < 6 || !net(x, z, 4) || !free(x, z, 0.4)) continue; if (b > 0.16) mata('agave', x, z, rnd(0.7, 1.3), 4); else if (b > -0.1) field.add('grass_dune', x, ground(x, z) - 0.04, z, { ry: r() * 6.28, s: rnd(0.8, 1.6) }); }
-  verd.compte = { pins }; void gap; void boca; void posa;
+  verd.compte = { pins };
 }

@@ -49,12 +49,12 @@ export function eines(k, ctx) {
 export function rampes(k) {
   k.rampAt('ramp_metal', 3444, 24, 0, 1); k.rampAt('ramp_big', 101, 24, 0, 1); // por la arena, paralelas al paseo y donde no cae de lado: la entrada queda a ras
   k.rampAt('ramp_metal', 935, 3.4, 0.08, 1);                        // paseo de Sant Antoni: en el carril y girada hacia la muralla, que devuelve a quien se va; hacia el mar saltaba la balaustrada
-  k.rampAt('ramp_wood', 2140, -0.3, 0.01, 0.6);                     // recta de la muralla: baja y en el centro, que hay parapeto a un lado y jardin cerrado al otro y el vuelo ha de caber entre los dos
+  k.rampAt('ramp_wood', 2140, -0.3, 0.01, 0.4);                     // recta de la muralla: muy baja y en el centro, que hay parapeto a un lado y jardin cerrado al otro y el vuelo ha de caber entre los dos
   k.rampAt('ramp_wood', 2606, 13.2, 0.075, 1);                     // por encima de las terrazas de la placa de la Font
 }
 
 export function carrers(k, ctx) {
-  const X = eines(k, ctx), { T, L, Z, hw, gap, tria, lliure, posa, tram } = X, { r, rnd, pick, wrap, put, at, free, take, face, along, ground, surf, field, lio, S0, guirnalda } = k;
+  const X = eines(k, ctx), { T, L, Z, gap, tria, lliure, posa, tram } = X, { r, rnd, pick, wrap, put, free, face, along, surf, field, lio, S0 } = k;
   const FANAL = tria('ta_fanal', 'lamp'), BANC = tria('ta_banc', 'bench'), COTXE = tria('ta_cotxe', 'car_wreck'), FURGO = tria('ta_furgo', 'ta_cotxe'), MOTO = tria('ta_moto', 'bin'); let xapa = 0;
   const cotxes = (s, costat, e, n) => { for (let i = 0; i < n; i++, xapa++) posa(xapa % 4 === 2 ? FURGO : COTXE, s + i * 5.4, costat, e, 'cami', { m: 1.5, cau: 1.2, dr: (r() < 0.5 ? 0 : Math.PI) + rnd(-0.05, 0.05), tint: XAPES[xapa % XAPES.length] }); }; // colores en orden: dos vecinos nunca iguales
   const motos = (s, costat, e, n) => { for (let i = 0; i < n; i++) posa(MOTO, s + i * 1.3, costat, e, 'via', { m: 0.42, cau: 0.6, dr: 0.5 + rnd(-0.12, 0.12), tint: XAPES[(xapa + i * 3) % XAPES.length] }); };
@@ -67,12 +67,12 @@ export function carrers(k, ctx) {
     if (i % 2) { posa(BANC, s + 3, 1, 5.6, 'fora', { m: 0.9 }); if (r() < 0.5) posa('bin', s + 5, 1, 5.7, 0, { m: 0.4 }); } else if (r() < 0.5) posa('planter', s + 5, 1, 5.7, 'cami', { m: 0.7 });
     const p = X.lloc(s + 6, -1, 6.6 + rnd(0, 1.4)); if (gap(s, S0) < 2 || gap(s, S0) > 62) { if (lliure(p.x, p.z, 1)) put(r() < 0.45 ? 'palm_e' : 'palm_a', p.x, p.z, { ry: r() * 6, s: rnd(0.85, 1.15), rad: 1 }); }
   }, 6, 4);
-  cotxes(3268, -1, 1.5, 3); cotxes(3322, -1, 1.5, 2); cotxes(3384, -1, 1.5, 3); cotxes(108, -1, 1.5, 2); motos(3300, -1, 1.6, 4); motos(3452, -1, 1.6, 5);
+  cotxes(3268, -1, 1.5, 3); cotxes(3322, -1, 1.5, 2); cotxes(3384, -1, 1.5, 3); cotxes(109.6, -1, 1.5, 2); motos(3300, -1, 1.6, 4); motos(3452, -1, 1.6, 5);
   for (const [s, e] of [[3300, 5.6], [118, 5.4]]) posa('kiosk', s, 1, e, 'via', { m: 1.9, tint: pick(ESTORES) });
   for (const s of [3262, 3330, 92, 136]) posa('ta_bandera', s, -1, 3.4, 'via', { m: 0.5 });
 
   // publico de la recreacion en las gradas del anfiteatro que quedan en pie, las del monte: sentados, unos cuantos de pie. Pisan la huella de su fila: surf() da el cono de tierra de debajo
-  { const A = L.ARENA; let n = 0; for (let j = 0; j < 9; j++) for (let t = 0.16; t < 0.86; t += 0.0125) { const g = Math.PI * (1 + t), fila = 1 + j, d = A.repla + (fila + 0.5) * A.fila, x = A.x + (A.a + d) * Math.cos(g), z = A.z + (A.b + d) * Math.sin(g), u = r(), v = r(), w = r(), q = Math.floor(r() * 6); if (u > 0.30 * (1 - Math.abs(t - 0.5)) + 0.02 || (L.drecera(x, z)?.d ?? 99) < 1.2) continue; const c = 'aacdff'[q], sit = c === 'd' || c === 'f', y = surf(x, z); if (Math.abs(y - (A.y + A.podi + fila * A.alt)) > 0.75) continue; if (MOVIL && n++ % 5 > 2) continue; field.add('crowd_' + c, x, A.y + A.podi + (fila + 1) * A.alt + (sit ? 0.05 : 0), z, { ry: Math.atan2(A.x - x, A.z - z) + (v - 0.5) * 0.7, s: 0.93 + w * 0.12, a: sit ? 3 : 2, tint: pick(['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']) }); } }
+  { const A = L.ARENA; let n = 0; for (let j = 0; j < 9; j++) for (let t = 0.16; t < 0.86; t += 0.0125) { const g = Math.PI * (1 + t), fila = 1 + j, d = A.repla + (fila + 0.5) * A.fila, x = A.x + (A.a + d) * Math.cos(g), z = A.z + (A.b + d) * Math.sin(g), u = r(), v = r(), w = r(), q = Math.floor(r() * 6); if (u > 0.30 * (1 - Math.abs(t - 0.5)) + 0.02 || (L.drecera(x, z)?.d ?? 99) < 1.2) continue; const c = 'aacdff'[q], sit = c === 'd' || c === 'f', y = surf(x, z); if (Math.abs(y - (A.y + A.podi + fila * A.alt)) > 0.75) continue; if (MOVIL && n++ % 5 > 2) continue; field.add('crowd_' + c, x - (sit ? 0.2 * Math.cos(g) : 0), A.y + A.podi + (fila + 1) * A.alt - (c === 'd' ? 0.15 : c === 'f' ? 0.20 : 0), z - (sit ? 0.2 * Math.sin(g) : 0), { ry: Math.atan2(A.x - x, A.z - z) + (v - 0.5) * 0.7, s: 0.93 + w * 0.12, a: sit ? 3 : 2, tint: pick(['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']) }); } }
   // corona de estandartes en el borde de la grada: la arena queda hundida y desde la Via Augusta, la bajada y el paseo son ellos los que la anuncian
   { const A = L.ARENA, N = 18; for (let i = 0; i < N; i++) { const t = ((i + 0.5) / N) * 2 * Math.PI, c = Math.cos(t), q = Math.sin(t), l = Math.hypot(c / A.a, q / A.b), nx = c / A.a / l, nz = q / A.b / l, n = L.files(c, q), dalt = L.facana(c, q) > 0.5, d = A.repla + n * A.fila + (dalt ? -0.9 : 1.2), x = A.x + A.a * c + nx * d, z = A.z + A.b * q + nz * d; if ((L.drecera(x, z)?.d ?? 99) < 4 || L.via(x, z).d < 6) continue; put('ta_estendard', x, z, { y: dalt ? L.cim(n) - 0.05 : surf(x, z) - 0.1, ry: Math.atan2(nx, nz), rad: 0.6 }); } }
 
@@ -123,9 +123,9 @@ export function carrers(k, ctx) {
   }, 24, 14);
 
   // ================================================================== TRASTOS, RESTOS Y CURVAS
-  for (const [s, c, q] of [[3278, 1, 1], [3348, -1, 0], [3420, 1, 3], [126, 1, 1], [150, -1, 1], [282, 1, 1], [330, -1, 3], [398, 1, 1], [470, 1, 0], [560, 1, 3], [668, 1, 1], [790, 1, 0], [886, -1, 1], [1010, 1, 0], [1100, 1, 1], [1176, -1, 0], [1222, -1, 2], [1254, -1, 1], [1430, 1, 1], [1480, -1, 1], [1516, 1, 3], [1560, -1, 0], [1612, 1, 1], [1660, 1, 1], [1702, -1, 3],
+  for (const [s, c, q] of [[3278, 1, 1], [3348, -1, 0], [3420, 1, 3], [126, 1, 1], [150, -1, 1], [282, 1, 1], [330, -1, 3], [410, 1, 1], [470, 1, 0], [560, 1, 3], [668, 1, 1], [790, 1, 0], [886, -1, 1], [1010, 1, 0], [1100, 1, 1], [1176, -1, 0], [1222, -1, 2], [1254, -1, 1], [1430, 1, 1], [1480, -1, 1], [1516, 1, 3], [1560, -1, 0], [1612, 1, 1], [1660, 1, 1], [1702, -1, 3],
     [1752, 1, 0], [1822, -1, 1], [1868, 1, 3], [1912, -1, 0], [1962, 1, 1], [2016, -1, 0], [2092, 1, 1], [2120, -1, 1], [2236, 1, 3], [2300, -1, 1], [2372, 1, 1], [2420, -1, 1], [2494, 1, 1], [2538, -1, 1], [2900, 1, 1], [2968, -1, 0], [3024, 1, 1], [3078, -1, 1]]) if (!X.boca(s, c, 5) && !T.inRange(s, Z.puente, 2) && !T.inRange(s, Z.tunel, 6)) lio(s, c, q);
-  for (const [q, s, c, e, a] of [['car_wreck', 356, 1, 1.6, 0.4], ['van_wreck', 1470, 1, 2.2, 0.3], ['car_wreck', 1590, -1, 2.3, 0.8], ['car_wreck', 1786, 1, 2.2, 0.4], ['van_wreck', 1940, -1, 2.2, 0.2], ['car_wreck', 2440, 1, 2.4, 0.6], ['car_wreck', 3046, 1, 1.6, 0.2]]) posa(q, s, c, e, 'cami', { m: 2, dr: a, tint: pick(['#8a2a20', '#355a78', '#a8894a', '#777']) });
+  for (const [q, s, c, e, a] of [['car_wreck', 356, 1, 1.6, 0.4], ['van_wreck', 1470, 1, 2.2, 0.3], ['car_wreck', 1590, -1, 2.3, 0.8], ['car_wreck', 1786, 1, 2.2, 0.4], ['van_wreck', 1940, -1, 2.2, 0.2], ['car_wreck', 2440, 1, 2.4, 0.6], ['car_wreck', 3046, 1, 1.6, 0.2]]) posa(q, s, c, e, 'cami', { m: 2, cau: 1.2, dr: a, tint: pick(['#8a2a20', '#355a78', '#a8894a', '#777']) });
   const paques = (a, b) => { for (let s = a, i = 0; s < b; s += 2.9, i++) { const p = T.sample(s, 0, {}); if (Math.abs(p.k) < 0.0085 || i % 11 > 7) continue; const c = p.k > 0 ? -1 : 1, v = L.vora(s, c), e = v.H !== 0 && v.pl < 4.6 ? v.pl - 0.8 : 2.2, q = X.lloc(s, c, e); if (X.boca(s, c, 2) || !free(q.x, q.z, 0.9)) continue; put('hay', q.x, q.z, { ry: face(s, -c) + rnd(-0.08, 0.08), rad: 1 }); if (i % 3 === 1) put('hay', q.x, q.z, { ry: face(s, -c) + 0.2, dy: 0.62 }); if (i % 4 === 0) { const t = X.lloc(s, c, e + 1.3); if (v.H === 0 && free(t.x, t.z, 0.4)) put(c > 0 ? 'sign_chevron_i' : 'sign_chevron', t.x, t.z, { ry: along(s) + Math.PI, rad: 0.5 }); } } };
   paques(Z.cantonada[0] + 30, Z.muralla[1]); // en el campo y en la muralla, pacas de la fiesta en vez de neumaticos
   // las demas curvas cerradas: paneles por fuera y, entre algunos, un grupo distinto cada vez; con el muro encima, solo los paneles. [a, b, lado, m entre paneles, grupos: n neumaticos, v vallas, p pacas]
@@ -137,12 +137,12 @@ export function carrers(k, ctx) {
   for (const s of [214, 620, 1190, 1500, 1880, 2444, 2934]) posa(pick(['sign_30', 'sign_zombi', 'sign_30']), s, 1, 1.7, 've', { m: 0.3 });
   for (const [s, c, e, a] of [[1296, 1, 7.5, 2], [1838, -1, 7, 6], [2466, 1, 9, 7]]) posa('billboard', s, c, e, 've', { m: 3.2, dr: c * 0.4, a, dy: -0.2 });
 
-  verd(k, X); void at; void free; void take; void ground; void surf; void field; void guirnalda; void hw;
+  verd(k, X);
 }
 
 /** Playa del Miracle: clubes de sombrillas, toallas, guinguetas, socorristas, duchas, voley, barcas y palmeras. */
 function platja(k, X) {
-  const { T, Z } = X, { r, rnd, pick, wrap, put, at, free, face, along, ground, field, deco, solids, guirnalda, take } = k, aigua = (x, z) => T.coastZ(x) - z, gaps = X.ctx.terrain?.beachGaps ?? [], P0 = Z.paseo[0], PL = wrap(Z.paseo[1] - P0), caiguda = (x, z) => k.ramps.some((q) => { const u = x - q.x, v = z - q.z, c = Math.cos(q.heading), n = Math.sin(q.heading), d = u * n + v * c; return d > 0 && d < 125 && Math.abs(u * c - v * n) < 5 + d * 0.03; }) || ((p) => p.s > 136 && p.s < 178 && p.lat > 8 && p.lat < 26)(T.project(x, z, {})), /* donde se cae desde las rampas y la rampa de arena que sube al murete: solo cosas blandas */ prop = (s, d) => gaps.some((g) => Math.abs(X.gap(s, g.s)) < g.w / 2 + d), LAT = 17.6;
+  const { T, Z } = X, { r, rnd, pick, wrap, put, at, free, along, ground, field, deco, solids, guirnalda, take } = k, aigua = (x, z) => T.coastZ(x) - z, gaps = X.ctx.terrain?.beachGaps ?? [], P0 = Z.paseo[0], PL = wrap(Z.paseo[1] - P0), caiguda = (x, z) => k.ramps.some((q) => { const u = x - q.x, v = z - q.z, c = Math.cos(q.heading), n = Math.sin(q.heading), d = u * n + v * c; return d > 0 && d < 125 && Math.abs(u * c - v * n) < 5 + d * 0.03; }) || ((p) => p.s > 136 && p.s < 178 && p.lat > 8 && p.lat < 26)(T.project(x, z, {})), /* donde se cae desde las rampas y la rampa de arena que sube al murete: solo cosas blandas */ prop = (s, d) => gaps.some((g) => Math.abs(X.gap(s, g.s)) < g.w / 2 + d), LAT = 17.6;
   // pasillos de entrada y salida de la arena (los usa la IA, racingLine.js): libres
   for (const g of gaps) { const h = X.hw(g.s); for (let d = -14; d <= 26; d += 1.5) for (const [s, q] of [[g.s + d, 3.5], [g.s - d, -4]]) { const lat = Math.min(h + 8.1 + 0.42 * (d + q), h + 17); if (lat < h + 2.4) continue; const p = T.sample(wrap(s), lat, {}); take(p.x, p.z, 2.1); } }
   // guinguetas con su terraza y sus luces
@@ -182,7 +182,6 @@ function platja(k, X) {
   }
   for (const [x, z] of [[20, 122], [92, 132], [168, 132], [-120, 122]]) for (let i = 0; i < 4; i++) { const px = x + rnd(-2, 2), pz = z + rnd(-2, 2); if (free(px, pz, 0.4)) put(i < 2 ? 'barrel' : 'crate', px, pz, { ry: r() * 6, rad: 0.4 }); }
   for (let i = 0; i < 1500; i++) { const x = -140 + r() * 540, z = 109.6 + r() ** 1.6 * 17; if (fbm(x / 8, z / 8, 2, 90) < 0.13 || !free(x, z, 0.5) || aigua(x, z) < 22 || prop(T.project(x, z, {}).s, 0) && x < 250) continue; field.add(r() < 0.8 ? 'grass_dune' : 'grass_dry', x, ground(x, z) - 0.04, z, { ry: r() * 6.28, s: rnd(0.7, 1.4) }); }
-  void face;
 }
 
 /** Campamento de la fiesta romana, en el cesped de la cantonada. Antes del arco, solo cosas bajas a la izquierda, que no lo tapen; pasado el arco, las tiendas en calle, y una fila
@@ -195,12 +194,12 @@ function campament(k, X) {
   for (let i = 0; i < 7; i++) posa('ta_estaca', 1270 + i * 2.15, -1, 5.4, 'via', { m: 0.7, dr: rnd(-0.06, 0.06) });
   coses(-1, [['ta_amfores', 1258, 6], ['ta_amfores', 1261, 7.2], ['ta_escuts', 1266, 6.4], ['ta_escuts', 1290, 6], ['ta_catapulta', 1297, 8, 1.8, 'via', 0.3], ['ta_ninot', 1303, 7], ['ta_ninot', 1306, 8.6], ['ta_ninot', 1309, 6.8], ['ta_ninot', 1312, 8.4], ['ta_escuts', 1317, 6.2], ['ta_brasa', 1321, 6]]);
   // pasado el arco: calle de tiendas
-  for (const [s, e] of [[1351, 9.4], [1358, 9.8], [1365, 9.4], [1372, 9.8], [1379, 9.4], [1351, 15.6], [1358, 16], [1365, 15.6], [1372, 16], [1379, 15.6]]) posa('ta_carpa', s, -1, e, 'via', { m: 1.9, dr: rnd(-0.1, 0.1) });
+  for (const [s, e] of [[1351, 9.4], [1358, 9.8], [1365, 9.4], [1372, 9.8], [1379, 9.4], [1351, 15.6], [1358, 16], [1365, 15.6], [1372, 16], [1379, 15.6]]) posa('ta_carpa', s, -1, e, 'via', { m: 1.9, rad: 2.9, dr: rnd(-0.1, 0.1) });
   coses(-1, [['ta_escuts', 1355, 6.2], ['ta_brasa', 1361.5, 6.6], ['ta_escuts', 1368.5, 6.2], ['ta_brasa', 1375.5, 6.6], ['ta_carro', 1384.5, 8, 1.2, 'cami', 0.7], ['hay', 1385, 11], ['hay', 1386, 12.2], ['ta_amfores', 1382, 6.2]]);
   // publico pegado al seto: ve pasar los coches a salvo
   for (let i = 0; i < 26; i++) { const s = 1347.5 + i * 1.5 + rnd(-0.3, 0.3), q = lloc(s, -1, 4.9 + rnd(0, 0.35)), c = pick(['a', 'c', 'a']), u = r(), g = rnd(-0.5, 0.5), t = pick(['#ffffff', '#ffffff', '#e9d9c4', '#cfdfe2', '#e8c9c0']); if (u < 0.3 || (MOVIL && i % 5 > 2) || !k.free(q.x, q.z, 0.3)) continue; field.add('crowd_' + c, q.x, surf(q.x, q.z), q.z, { ry: k.face(s, 1) + g, s: rnd(0.94, 1.05), a: 2, tint: t }); }
   // derecha: mercado en la acera
-  coses(1, [['hay', 1278, 2.4], ['ta_tenda', 1283, 2.9, 1.5, 'via', 0], ['ta_tenda', 1287.4, 2.9, 1.5, 'via', 0.04], ['ta_amfores', 1291.2, 2.5], ['ta_amfores', 1294, 3.1], ['ta_ninot', 1312, 2.2], ['ta_ninot', 1315, 2.9], ['ta_ninot', 1318, 2.1], ['ta_retall', 1336, 2.6], ['ta_tenda', 1341, 2.9, 1.5, 'via', -0.04], ['ta_tenda', 1345.4, 2.9, 1.5, 'via', 0], ['ta_escuts', 1350, 2.7], ['ta_amfores', 1354, 2.6], ['ta_brasa', 1220, 2.6], ['ta_escuts', 1216, 2.7], ['ta_retall', 1243, 2.6]]);
+  coses(1, [['hay', 1278, 2.4], ['ta_tenda', 1283, 2.9, 1.5, 'via', 0], ['ta_tenda', 1287.4, 2.9, 1.5, 'via', 0.04], ['ta_amfores', 1291.2, 2.5], ['ta_amfores', 1294, 3.1], ['ta_ninot', 1312, 2.2], ['ta_ninot', 1315, 2.9], ['ta_ninot', 1318, 2.1], ['ta_retall', 1336, 2.6], ['ta_tenda', 1341, 2.9, 1.5, 'via', -0.04], ['ta_tenda', 1345.4, 2.9, 1.5, 'via', 0], ['ta_escuts', 1350, 2.7], ['ta_amfores', 1354, 2.6], ['ta_brasa', 1220, 2.6], ['ta_escuts', 1223, 2.7], ['ta_retall', 1243, 2.6]]);
 }
 
 /** Placa de la Font: terrazas de restaurante a los dos lados, paradas de la fiesta romana, candelabros, arboles y guirnaldas de lado a lado. */

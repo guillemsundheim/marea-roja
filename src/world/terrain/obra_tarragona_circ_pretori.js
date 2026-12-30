@@ -4,8 +4,8 @@ import * as THREE from 'three';
 import { MOVIL } from '../../core/device.js';
 import { L } from './textures.js';
 import { xoc } from './obra_nuria_comu.js';
-import { CAR, CIC, FOR, arcada, cami, capsa, h1, mata, megalits, muralla, pla, punt } from './obra_roma.js';
-import { O, T, V, clamp, fbm, lerp, smoothstep, vareta } from './obra_tarragona_comu.js';
+import { CAR, CIC, FOR, arcada, cami, capsa, h1, mata, megalits, muralla, punt } from './obra_roma.js';
+import { O, T, V, fbm, lerp, smoothstep, vareta } from './obra_tarragona_comu.js';
 import { mira } from './obra_tarragona_circ_comu.js';
 
 const S = O.PRETORI, Y0 = S.y, Y1 = Y0 + 24, YM = Y0 + 11.4; // YM: donde cambia el paramento

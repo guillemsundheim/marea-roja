@@ -1,7 +1,7 @@
 // Portal de Sant Antoni (1737): arco almohadillado, pilastras pareadas de fajas, entablamento con trofeos de armas y escudo de marmol con leones sobre la clave.
 // El porton de madera claveteada esta abierto de par en par sobre un paso a oscuras: por ahi entra la cohorte. El choque de la muralla no se interrumpe: ningun coche cabe.
 import { arcada, capsa, pla, punt } from './obra_roma.js';
-import { CARREU, FERRO, L, MARBRE, MOVIL, PEDRA, U1, V, clamp, h1, lerp, per, torn, vareta, T } from './obra_tarragona_comu.js';
+import { CARREU, FERRO, L, MOVIL, PEDRA, V, h1, lerp, per, vareta } from './obra_tarragona_comu.js';
 import { sAt } from './obra_comu.js';
 
 const OR = [1.08, 1.02, 0.92], MB = { layer: L.concrete, k: 0.6, tint: [1.40, 1.30, 1.10] }, MF = { ...MB, tint: [0.72, 0.66, 0.55] }, FUSTA = (k) => ({ layer: L.concrete, k: 0.5, tint: [0.30 * k, 0.185 * k, 0.105 * k] });

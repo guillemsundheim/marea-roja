@@ -2,9 +2,9 @@
 // gradas curvas sobre bovedas, arena hundida con sus muros y la torre de les Monges. Medidas: LLOC.CIRC; angulo f desde el eje, positivo hacia levante.
 import { MOVIL } from '../../core/device.js';
 import { L } from './textures.js';
-import { PORTAL_B, VAULT } from './layout.js';
+import { PORTAL_B } from './layout.js';
 import { xoc } from './obra_nuria_comu.js';
-import { CAR, CIC, FOR, arcada, cami, capsa, h1, mata, megalits, muralla, pedra, pla, punt } from './obra_roma.js';
+import { CAR, CIC, FOR, arcada, cami, capsa, h1, mata, megalits, muralla, pla, punt } from './obra_roma.js';
 import { O, T, V, at, clamp, fbm, lerp, smoothstep } from './obra_tarragona_comu.js';
 import { mira, nucli } from './obra_tarragona_circ_comu.js';
 import { MEGT } from './obra_tarragona_circ_volta.js';

@@ -173,9 +173,13 @@ export class Driver {
   /** Atajo de montana: { x, z, v, recta } a donde apuntar y a cuanto ir, o null por la calzada. Cada boca se sortea una vez, al llegar. */
   atajo(s, v, h, skill, list) {
     const { car } = this, q = this.cutPos;
+    if (!this.cut && !this.runS && Math.abs(car.trackPos.lat) > car.trackPos.hw + 2) { // se ha ido largo por la boca de un atajo con 'recull': sigue por el en vez de pelearse con el pretil que queda en medio
+      const r = dreceraRuns().find((e) => { if (!e.recull) return false; const d = deltaS(s, e.s0); return d > e.recull[0] && d < e.recull[1] && (dreceraPos(e, Math.round(d / e.dl), car.pos.x, car.pos.z, q), Math.abs(q.lat) < e.half + 2); });
+      if (r) { this.perfil(r); this.cut = this.lastCut = r; this.cutMark = q.i; this.cutOff = q.lat; }
+    }
     if (!this.cut) {
       const r = dreceraRuns().find((e) => { const d = deltaS(s, e.s0); return d >= 0 && d < 16; }); if (!r || r === this.lastCut) return null;
-      this.lastCut = r; if (!this.cutV.has(r)) { const V = dreceraSpeed(r, car.tune.mu * car.def.grip * 0.82, car.def.topSpeed * 0.93, car.tune.offroad, 6.2); V.gana = this.gana(r, V); this.cutV.set(r, V); }
+      this.lastCut = r; this.perfil(r);
       const ganas = (0.14 + 0.32 * this.who.beach) * clamp(1.1 + this.cutV.get(r).gana / 6, 0.35, 1.4); // el que pierde tiempo tambien se usa, pero poco
       if (this.mode !== 'race' || this.rnd() > (this.siempre ?? ganas)) return null;
       this.cut = r; q.i = this.cutMark = 0; dreceraPos(r, 4, car.pos.x, car.pos.z, q); this.cutOff = q.lat;
@@ -196,6 +200,9 @@ export class Driver {
     P.x = lerp(r.x[i], r.x[i + 1], t) - (dz / m) * this.cutOff; P.z = lerp(r.z[i], r.z[i + 1], t) + (dx / m) * this.cutOff;
     P.v = Math.min(V[j] * skill, tope); P.recta = V[Math.min(r.n, j + 14)] > v + 7; return P;
   }
+
+  /** Velocidades de este coche por un atajo, calculadas la primera vez. */
+  perfil(r) { const { car } = this; if (this.cutV.has(r)) return; const V = dreceraSpeed(r, car.tune.mu * car.def.grip * 0.82, car.def.topSpeed * 0.93, car.tune.offroad, 6.2); V.gana = this.gana(r, V); this.cutV.set(r, V); }
 
   /** Segundos que este coche gana (o pierde, < 0) por el atajo frente a la calzada, segun los dos perfiles. */
   gana(r, V) {

@@ -7,7 +7,7 @@ import { L } from './textures.js';
 import { at } from './mesher.js';
 import { V, cinta, sAt } from './obra_comu.js';
 import { CAR } from './obra_roma.js';
-import { CADENES, MURS, O, SOLERES, groundY, ground, hwAt, mirall, xoc } from './obra_nuria_comu.js';
+import { CADENES, MURS, O, SOLERES, ground, hwAt, mirall, xoc } from './obra_nuria_comu.js';
 
 /** Punto de la via: l m desde poniente, o a la derecha de la marcha (el mar), h sobre la cabeza del carril. */
 export const viaP = (l, o, h) => { const v = O.viaAt(l); return V(v.x - v.tz * o, v.y + h, v.z + v.tx * o); };
@@ -18,7 +18,7 @@ const pedra = (p, f = 1) => { const n = fbm((p.x + p.z) / 12, p.y / 5, 3, 191), 
 /** Tramo [l0, l1] sobre el atajo de la arena: alli no hay muro. */
 const ATALL = (() => { let a = null, b = null; for (let l = lDe(0); l < lDe(70); l += 0.5) { const v = O.viaAt(l), d = O.drecera(v.x, v.z); if (d && d.d < 0.4) { a ??= l; b = l; } } return [a, b]; })();
 /** Tramos [l0, l1] en los que la via va sobre un tablero y la caja del balasto se estrecha. */
-const PONT = (() => { const e = (l, o) => { const p = viaP(l, o, 0), q = T.project(p.x, p.z, {}); return Math.abs(q.lat) - q.hw; }, c = sAt(298, 75), lc = lDe(298); void c; const r = {}; for (const o of [-2.35, 0, 2.35]) { let a = lc, b = lc; while (e(a, o) < 3.4) a -= 0.25; while (e(b, o) < 3.4) b += 0.25; r[o] = [a, b]; } return r; })();
+const PONT = (() => { const e = (l, o) => { const p = viaP(l, o, 0), q = T.project(p.x, p.z, {}); return Math.abs(q.lat) - q.hw; }, lc = lDe(298); const r = {}; for (const o of [-2.35, 0, 2.35]) { let a = lc, b = lc; while (e(a, o) < 3.4) a -= 0.25; while (e(b, o) < 3.4) b += 0.25; r[o] = [a, b]; } return r; })();
 /** Corte de la arcada del terraplen: el mismo atajo, medido en la cara de la arcada, que queda 5 m mar adentro y el atajo cruza en diagonal. */
 const ATALL_MUR = (() => { let a = null, b = null; for (let l = lDe(0); l < lDe(70); l += 0.5) { const v = O.viaAt(l); if ([4.4, 5.7].some((o) => (O.drecera(v.x - v.tz * o, v.z + v.tx * o)?.d ?? 9) < 0.4)) { a ??= l; b = l; } } return [a, b]; })();
 export const estret = (l) => (l > PONT[2.35][0] - 1.5 && l < PONT[-2.35][1] + 1.5) || (l > ATALL[0] - 1 && l < ATALL[1] + 1);
@@ -75,7 +75,7 @@ function pontFerro(M) {
   for (let i = 0, m = 10; i < m; i++) { const l = (o, t) => lerp(PONT[o][0] - 1.4, PONT[o][1] + 1.4, t), c = []; for (const h of [-0.5, -0.2]) for (const [t, o] of [[i / m, -2.35], [(i + 1) / m, -2.35], [(i + 1) / m, 2.35], [i / m, 2.35]]) c.push(viaP(l(o, t), Math.sign(o) * 2.3, h)); M.hexa(s0, c, FER(0.65)); }
   // estribos: siguen el muro de la calzada, un palmo por delante, y suben hasta el apoyo; detras, el murete que aguanta el balasto
   for (const side of [-1, 1]) {
-    const e = 3.4, c = side < 0 ? 0 : 1, sa = sDe(PONT[side < 0 ? 2.35 : 2.35][c] + 0, 5.6 * 1), sb = sDe(PONT[-2.35][c], -5), [p, q] = [Math.min(sa, sb), Math.max(sa, sb)], top = (s) => { const v = at(s, side * (hwAt(s) + e), 0), y = v.y; return O.viaAt(O.via(v.x, v.z).l).y + HB - 0.1 - y; };
+    const e = 3.4, c = side < 0 ? 0 : 1, sa = sDe(PONT[2.35][c], 5.6), sb = sDe(PONT[-2.35][c], -5), [p, q] = [Math.min(sa, sb), Math.max(sa, sb)], top = (s) => { const v = at(s, side * (hwAt(s) + e), 0), y = v.y; return O.viaAt(O.via(v.x, v.z).l).y + HB - 0.1 - y; };
     M.ribbon(p, q, (s) => { const f = hwAt(s) + e - 0.14, t = top(s); return mirall(side, [[f, -0.6], [f, t - 0.5], [f - 0.12, t - 0.46], [f - 0.12, t], [f + 1.3, t], [f + 1.3, t + 0.68], [f + 1.7, t + 0.68]]); }, ((m) => (side > 0 ? m : m.reverse()))([(s) => ({ layer: L.masonry, tint: [0.93, 0.86, 0.74] }), sill(0.7), sill(1.0), sill(1.02), sill(0.9), sill(1.0)]), { step: 1.6 });
     for (const [s, d] of [[p, -1], [q, 1]]) { const f = hwAt(s) + e - 0.14, t = top(s), z = [[f, -0.6], [f + 1.7, -0.6], [f + 1.7, t + 0.68], [f + 1.3, t + 0.68], [f + 1.3, t], [f, t]]; M.cap(s, side > 0 ? z : z.map(([l, y]) => [-l, y]).reverse(), { layer: L.masonry, tint: [0.9, 0.83, 0.71] }, d); }
     CADENES.push([p, q, side, (s) => hwAt(s) + e - 0.16, -0.3, 4, 0.8, 'wall', 3]);
@@ -112,4 +112,3 @@ function boca(M) {
   for (const sg of [-1, 1]) { const A = viaP(L0 + 0.1, sg * 4.6, 0), C = viaP(L1, sg * 4.6, 0); MURS.push([A.x, A.y, A.z, C.x, C.y, C.z, 4.1, 0.8, HT, 'wall']); const D = viaP(L1, sg * 3.1, 0), E = viaP(FI, sg * 3.1, 0); xoc([[D.x, D.y, D.z], [E.x, E.y, E.z]], 1.2, 0.8, 5); }
   { const A = viaP(FI + 0.4, -3, 0), C = viaP(FI + 0.4, 3, 0); MURS.push([A.x, A.y, A.z, C.x, C.y, C.z, 0.8, 0.8, 5, 'wall']); const q = []; for (const [l, o] of [[L0 - 1, -3], [L0 - 1, 3], [FI, 3], [FI, -3]]) for (const h of [cim, cim - 1.8]) { const p = viaP(l, o, h); q.push(p.x, p.y, p.z); } SOLERES.push(q); }
 }
-void groundY;

@@ -26,7 +26,7 @@ export const guideOff = (s) => 2.43 + 2.0 * clamp((GUIDE.b - s) / (GUIDE.b - GUI
 const _t = {};
 /** 0 = luz de dia, 1 = lo mas oscuro del tunel. */
 export function tunnelDarkness(x, z) {
-  if (!tunnelBoxes.some((b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3])) return MT?.fosca?.(x, z) ?? 0; // fosca: bovedas fuera de la calzada
+  if (!tunnelBoxes.some((b) => x >= b[0] && x <= b[1] && z >= b[2] && z <= b[3])) return 0;
   const p = project(x, z, _t); if (Math.abs(p.lat) > p.hw + VAULT.half + 0.6) return 0;
   const d = tunnelDepth(p.s); return d <= 0 ? 0 : 0.96 * (1 - Math.exp(-d / 11));
 }

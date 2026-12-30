@@ -55,8 +55,8 @@ function tapa(M, side, C, d, mats) {
 /** Muro que sigue la calzada: cara en e(s), grueso g, remate a top(s), albardilla de cop m de alto que vuela v. Detras baja a back(s). */
 export const perfil = (e, g, top, { peu = -0.3, cop = 0.14, v = 0.05, back = () => -0.4, desplom = 0 } = {}) => (s) => { const a = e(s), h = top(s), q = a + desplom * h; return [[a, peu], [q, h - cop], [q - v, h - cop + 0.02], [q - v, h - 0.02], [q - v + 0.03, h], [a + g + v - 0.03, h], [a + g + v, h - 0.02], [a + g + v, h - cop + 0.02], [a + g, h - cop], [a + g, back(s)]]; };
 export const mats = (m, c = PEDRA, d = m) => [m, c, c, c, c, c, c, c, d];
-/** Solado entre la acera y el pie del muro, a la cota de la acera. */
-export function solat(M, side, s0, s1, fins, m, { des = null, solid = true, h = null } = {}) { faixa(M, side, s0, s1, (s) => { const y = h ? h(s) : vorada(s) - 0.004; return [[des ? des(s) : acera(s, side) - 0.03, y], [fins(s), y]]; }, [m], { solid: solid && [1], caps: null, to: NET }); }
+/** Solado entre la acera y el pie del muro, a la cota de la acera. Donde la acera cambia de ancho empieza un paso antes: si no, el corte en diagonal dejaba un triangulo de tierra. */
+export function solat(M, side, s0, s1, fins, m, { des = null, solid = true, h = null } = {}) { const st = MOVIL ? 5 : 2.5; faixa(M, side, s0, s1, (s) => { const y = h ? h(s) : vorada(s) - 0.004; return [[des ? des(s) : Math.min(acera(s - st, side), acera(s, side), acera(s + st, side)) - 0.03, y], [fins(s), y]]; }, [m], { solid: solid && [1], caps: null, to: NET }); }
 /** Choque a lo largo de la calzada con la cara en e(s). */
 export const cadena = (side, s0, s1, e, alt, gruix = 0.7, { baix = -0.5, step = 4, tipus = 'wall' } = {}) => CADENES.push([s0, s1, side, (s) => hw(s) + e(s), baix, alt, gruix, tipus, step]);
 

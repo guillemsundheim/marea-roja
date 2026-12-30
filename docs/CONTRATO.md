@@ -72,6 +72,9 @@ Hay cuatro: `sitges` (el primero, el que sale si no se dice nada), `montserrat`,
 | `volta` | bóveda propia en la zona `tunel`: `{ half, spring, top, roof, llum, talus, color, sol }` (medidas fuera del semiancho, altura de las lámparas, caída de la cubierta y color de la luz; `sol`: tiene ventanas, la sombra la dan los mapas de sombra) |
 | `voreres` | pavimento de las aceras por zona: `{ font: { layer: 'cobble', tint, sand } }`; los anchos siguen en `aceras` |
 | `ciutat`, `gespa` | suelo entre casas, sin matojos ni cunetas; `gespa: [x0, x1]`, césped regado hasta `x0` y monte seco desde `x1` |
+| `defensa` | `[[lado, s0, s1], …]`: quitamiedos puesto a mano; sustituye a los automáticos que toque en ese lado y tramo |
+| `teules` | m que la punta de atrás de cada caja de choque del muro se mete hacia fuera, tapada por la anterior, para que ninguna junta frene a quien roza; sin él, 0 |
+| `decals` | flechas y rótulos de la calzada, `[[s, lat, columna, escala], …]`; sin él, los de `terrain/decals.js` |
 | `llosat` | `[[x, z, rx, rz], …]`: elipses donde la tierra sin césped pasa a losas de calle (casco viejo, ensanche). En la obra, `fx: 5` es un hueco a oscuras (arcos y portales abiertos); solo existe con `ciutat` |
 | `fulla` | 0..1, cuánto brillo directo del sol devuelven las hojas (`props/assets.js`); sin él, entero |
 | `LOOK.ombra` | tinte `[r, g, b]` de los neutros oscuros en la gradación (`render/post.js`); sin él, el azulado de siempre |
@@ -80,7 +83,7 @@ Hay cuatro: `sitges` (el primero, el que sale si no se dice nada), `montserrat`,
 | `desnivells` | mapa con mar que además tiene muros y balcones: los zombis miran el suelo antes de andar y caen de verdad |
 | `sorra(s, T)` | arena en la calzada, 0..1 |
 
-**Rampas**: `k.rampAt(tipo, s, lat, giro, esc)` (`props/kit.js`). `esc`: altura respecto al modelo; con ella el choque es una pieza convexa (`solids.falca`) y el salto sale siempre igual. Sin `esc`, la malla de siempre (Sitges, Montserrat y Núria no cambian).
+**Rampas**: `k.rampAt(tipo, s, lat, giro, esc)` (`props/kit.js`). `esc`: altura respecto al modelo; con ella el choque es una pieza convexa (`solids.falca`) y el salto sale siempre igual. Sin `esc`, la malla de siempre (Sitges, Montserrat y Núria no cambian). La grúa no deja a nadie encima de una de estas.
 
 **Tren**: `world.tren` del decorado (`props/tren.js`: `createTren(ctx, {…})`) sale en `ctx.props.tren` (`vagons [{ position, quaternion, vel, def }]`, `vel`, `d`) y `ctx.props.passos` (`[{ s, half, d, tIn, tOut }]`, segundos hasta que el tren ocupa y deja cada paso a nivel). `props.js` le pasa `fixedUpdate`, `postPhysics`, `interpolate` y, en cada salida, `reset`. Son cuerpos cinemáticos del grupo `TREN`, que solo choca con coches enteros: ni fantasmas ni rayos de rueda.
 

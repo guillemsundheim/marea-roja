@@ -23,7 +23,8 @@ export class Batches {
       const mats = createMaterials(t, U), pon = (g, l, n, nom) => {
         const m = new THREE.InstancedMesh(g, mats.lit[l], n), at = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; };
         m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.customDepthMaterial = mats.depth[l]; m.castShadow = !MOVIL || l < 2; m.receiveShadow = true; m.frustumCulled = false; m.name = `zombi.${t.name}.${nom}`;
-        const e = { m, n: 0, cap: n, M: m.instanceMatrix, A: at('iA', 4), B: at('iB', 4), C: at('iC', 2) }; e.a = [[e.M, 16], [e.A, 4], [e.B, 4], [e.C, 2]]; if (l === 0 && ctx.track.LLOC) { m.onBeforeShadow = (_, __, ___, sc) => { if (sc.right > 130) m.count = 0; }; m.onAfterShadow = () => { m.count = e.n; }; } // el zombi de cerca no da sombra en las cascadas lejanas (la de 13-42 m llega a 83 a toda velocidad; la siguiente empieza en 139)
+        const e = { m, n: 1, cap: n, M: m.instanceMatrix, A: at('iA', 4), B: at('iB', 4), C: at('iC', 2) }; e.a = [[e.M, 16], [e.A, 4], [e.B, 4], [e.C, 2]]; if (l === 0 && ctx.track.LLOC) { m.onBeforeShadow = (_, __, ___, sc) => { if (sc.right > 130) m.count = 0; }; m.onAfterShadow = () => { m.count = e.n; }; } // el zombi de cerca no da sombra en las cascadas lejanas (la de 13-42 m llega a 83 a toda velocidad; la siguiente empieza en 139)
+        // n empieza en 1, como m.count: onAfterShadow repone la cuenta con el, y a cero el zombi de cerca no se dibujaba en precompile() en los mapas con LLOC. Su programa se compilaba al acercarse el primero, en plena carrera: un tiron de mas de una decima
         m.count = 1; m.setMatrixAt(0, zero); e.A.array[3] = -1; e.C.array[0] = FULL; this.tots.push(e); this.group.add(m); return e;
       };
       for (let l = 0; l < 3; l++) this.b.push(pon(t.geos[l], l, LOD_CAP[l], l));

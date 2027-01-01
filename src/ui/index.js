@@ -19,6 +19,8 @@ export async function createUi(ctx) {
   const root = el('<div id="ui"></div>'), layer = el('<div></div>'), curtain = el(`<div class="cortina">${curtainSvg()}<svg class="fondo" viewBox="-260 -20 520 560" aria-hidden="true">${sharkSvg(true)}</svg><p><b class="m"></b><span></span></p></div>`);
   document.getElementById('ui')?.remove(); await loadFont(); installTextures(root);
   const hud = createHud(ctx, root); root.append(layer, curtain); document.body.append(root);
+  // El «¡Písale!» de la salida (.cuenta3 b.ya) es el primer cartel que obliga al navegador a preparar como lo junta con lo demas: un tiron de 35 ms. Uno como el, del color del fondo y casi transparente, se lo deja hecho sobre la pantalla de carga. La opacidad tiene que ir en la animacion: fija y tan baja, el navegador ni lo pinta y no sirve
+  const ensayo = el(`<b class="ensayo" aria-hidden="true">${tr('hud.ya')}</b>`); document.body.append(ensayo); events.on('ready', () => ensayo.remove());
   const touch = createTouch(ctx, root, root.querySelector('.hud')), turn = el(`<div class="gira"><svg viewBox="0 0 100 100" aria-hidden="true"><g><path d="M29 6 70 3 73 95 31 97Z" fill="#0b2f36"/><path d="M34 14 66 12 68 84 36 86Z" fill="#f3e3c3"/><path d="M40 78C42 60 48 46 62 40 57 52 57 66 62 78Z" fill="#c4161c"/></g></svg><b class="m"></b><span></span></div>`);
   root.append(turn); turn.addEventListener('click', fullscreen);
   const nav = new Nav(events), G = () => ctx.game, busy = () => covered || !!G()?.loading; // con la marea subiendo no se toca nada

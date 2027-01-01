@@ -130,7 +130,8 @@ export class VolumeSystem {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     const ib = this.buffer = new THREE.InstancedInterleavedBuffer(this.gpu, STRIDE, 1); ib.setUsage(THREE.DynamicDrawUsage);
     ['aA', 'aB', 'aC', 'aD', 'aE', 'aF'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4)));
-    g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
+    // una vacia (tamano cero) hasta el primer update(): con cero instancias three no dibuja nada en precompile() y el controlador acaba de preparar el programa con el primer humo de la salida. gpu[7] es la vida: a cero, el sombreador dividiria por cero
+    g.instanceCount = 1; this.gpu[7] = 1; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e9);
     const s = { ...shared, puffGrid: textures.puffGrid };
     this.material = new THREE.ShaderMaterial({
       name: 'fx.volumen', vertexShader: vert(s), fragmentShader: frag(s), transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
